@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> | SRCA Admin</title>
+<link rel="icon" href="/img/favicon.png">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<% if (locals.preview) { %><div style="background:#F5C21B;color:#14213D;text-align:center;font-weight:700;padding:6px 12px;font-size:14px">Preview mode: sample data, nothing is saved</div><% } %>
+<div class="admin">
+  <nav class="admin-nav" aria-label="Admin">
+    <a href="/" style="margin-bottom:12px"><img src="/img/logo.png" alt="SRCA website" style="height:40px;background:#fff;border-radius:6px;padding:4px"></a>
+    <% [['/admin', 'Dashboard'], ['/admin/entries', 'Field entries'], ['/admin/inquiries', 'Inquiries'], ['/admin/projects', 'Projects & businesses']].forEach(([href, label]) => { %>
+      <a href="<%= href %>" <%- (href === '/admin' ? (path === '/admin' || path === '/admin/') : path.startsWith(href)) ? 'aria-current="page"' : '' %>><%= label %></a>
+    <% }) %>
+    <% if (isAdmin) { %><a href="/admin/users" <%- path.startsWith('/admin/users') ? 'aria-current="page"' : '' %>>Staff accounts</a><% } %>
+    <a href="/admin/mfa" <%- path.startsWith('/admin/mfa') ? 'aria-current="page"' : '' %>>Two-step login</a>
+    <p class="who">Logged in as <%= user.name %> (<%= user.role %>)</p>
+    <form method="post" action="/logout"><button type="submit">Log out</button></form>
+  </nav>
+  <main class="admin-main" id="main">
+    <% if (flash) { %><div class="alert alert--ok" role="status"><%= flash %></div><% } %>

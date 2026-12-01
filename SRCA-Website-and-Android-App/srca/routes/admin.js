@@ -1,0 +1,278 @@
+// Admin site for SRCA staff. Roles:
+//   admin  – everything, including users and CSV export
+//   editor – review entries, manage inquiries and projects
+//   viewer – read only
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const db = require('../db/knex');
+const { requireRole } = require('../lib/auth');
+const { getResults } = require('../lib/results');
+const totp = require('../lib/totp');
+
+const router = express.Router();
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+const STAFF = requireRole('admin', 'editor', 'viewer');
+const EDIT = requireRole('admin', 'editor');
+const ADMIN = requireRole('admin');
+
+const STATUSES = { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner: 'Partner/Donor', closed: 'Closed' };
+const TYPES = ['donor', 'funder', 'university', 'business', 'volunteer', 'other'];
+
+router.use(STAFF);
+router.use((req, res, next) => {
+  res.locals.statuses = STATUSES;
+  res.locals.canEdit = ['admin', 'editor'].includes(req.session.user.role);
+  res.locals.isAdmin = req.session.user.role === 'admin';
+  res.locals.mfaOn = Boolean(req.session.user.mfa);
+  // Set REQUIRE_MFA=true in .env to make every staff member turn on MFA before using the admin site
+  if (process.env.REQUIRE_MFA === 'true' && !req.session.user.mfa && req.path !== '/mfa') {
+    return res.redirect('/admin/mfa');
+  }
+  next();
+});
+
+function flash(req, msg) { req.session.flash = msg; }
+
+// ---------- MFA setup (authenticator app) ----------
+router.get('/mfa', wrap(async (req, res) => {
+  const user = await db('users').where('user_id', req.session.user.id).first();
+  if (user.mfa_enabled) return res.render('admin/mfa', { title: 'Two-step login', enabled: true, secret: null, url: null, error: null });
+  req.session.mfaSetup = req.session.mfaSetup || totp.newSecret();
+  res.render('admin/mfa', { title: 'Two-step login', enabled: false, secret: req.session.mfaSetup, url: totp.otpauthUrl(req.session.mfaSetup, user.email), error: null });
+}));
+
+router.post('/mfa', wrap(async (req, res) => {
+  const user = await db('users').where('user_id', req.session.user.id).first();
+  const secret = req.session.mfaSetup;
+  if (!secret || !totp.verify(secret, req.body.code)) {
+    return res.status(400).render('admin/mfa', { title: 'Two-step login', enabled: false, secret, url: secret ? totp.otpauthUrl(secret, user.email) : null, error: "That code didn't match. Type the newest code from the app." });
+  }
+  await db('users').where('user_id', user.user_id).update({ mfa_secret: secret, mfa_enabled: true });
+  delete req.session.mfaSetup;
+  req.session.user.mfa = true;
+  flash(req, 'Two-step login is on. You will be asked for a code each time you log in.');
+  res.redirect('/admin');
+}));
+
+// ---------- Dashboard (logged-in metric for IS 403) ----------
+router.get('/', wrap(async (req, res) => {
+  const [[{ pending }], [{ openInq }], [{ overdue }], results, recentEntries] = await Promise.all([
+    db('field_entries').where('review_status', 'pending').count({ pending: '*' }),
+    db('inquiries').whereNot('status', 'closed').count({ openInq: '*' }),
+    // Open inquiries with no staff update after 5 business days (~7 calendar days)
+    db('inquiries').where('status', 'new').where('created_at', '<', db.raw("now() - interval '7 days'")).count({ overdue: '*' }),
+    getResults(),
+    db('field_entries as e').join('projects as p', 'p.project_id', 'e.project_id').join('users as u', 'u.user_id', 'e.recorded_by')
+      .select('e.entry_id', 'e.entry_type', 'e.entry_date', 'e.review_status', 'p.name as project', 'u.full_name as recorder')
+      .orderBy('e.created_at', 'desc').limit(6),
+  ]);
+  res.render('admin/dashboard', { title: 'Dashboard', pending: Number(pending), openInq: Number(openInq), overdue: Number(overdue), results, recentEntries });
+}));
+
+// ---------- Field entry review ----------
+router.get('/entries', wrap(async (req, res) => {
+  const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+  const entries = await db('field_entries as e')
+    .join('projects as p', 'p.project_id', 'e.project_id')
+    .join('users as u', 'u.user_id', 'e.recorded_by')
+    .leftJoin('entry_photos as ph', 'ph.entry_id', 'e.entry_id')
+    .where('e.review_status', status)
+    .groupBy('e.entry_id', 'p.name', 'u.full_name')
+    .select('e.entry_id', 'e.entry_type', 'e.entry_date', 'e.people_served', 'e.employees', 'p.name as project', 'u.full_name as recorder')
+    .count({ photos: 'ph.photo_id' })
+    .orderBy('e.entry_date', 'desc');
+  res.render('admin/entries', { title: 'Field entries', entries, status });
+}));
+
+router.get('/entries/:id', wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const entry = await db('field_entries as e')
+    .join('projects as p', 'p.project_id', 'e.project_id')
+    .join('users as u', 'u.user_id', 'e.recorded_by')
+    .where('e.entry_id', id)
+    .select('e.*', 'p.name as project', 'p.village', 'p.province', 'u.full_name as recorder')
+    .first();
+  if (!entry) return res.status(404).render('error', { title: 'Not found', message: 'That entry does not exist.' });
+  const [photos, consents] = await Promise.all([
+    db('entry_photos').where('entry_id', id).select('photo_id', 'is_public'),
+    db('consents').where('entry_id', id).orderBy('consent_id'),
+  ]);
+  res.render('admin/entry', { title: `Entry #${id}`, entry, photos, consents });
+}));
+
+router.post('/entries/:id/review', EDIT, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const decision = req.body.decision === 'approved' ? 'approved' : 'rejected';
+  await db('field_entries').where('entry_id', id).update({
+    review_status: decision,
+    review_comment: (req.body.comment || '').slice(0, 300) || null,
+    reviewed_by: req.session.user.id,
+    reviewed_at: db.fn.now(),
+    updated_at: db.fn.now(),
+  });
+  flash(req, `Entry #${id} ${decision}.`);
+  res.redirect('/admin/entries');
+}));
+
+// Withdraw consent: the person's photos come off the public site right away
+router.post('/consents/:id/withdraw', EDIT, wrap(async (req, res) => {
+  const consent = await db('consents').where('consent_id', parseInt(req.params.id, 10) || 0).first();
+  if (!consent) return res.redirect('/admin/entries');
+  await db.transaction(async (trx) => {
+    await trx('consents').where('consent_id', consent.consent_id).update({ withdrawn_at: trx.fn.now(), consent_given: false });
+    await trx('entry_photos').where('entry_id', consent.entry_id).update({ is_public: false });
+  });
+  flash(req, 'Consent withdrawn. Photos from this entry are no longer public.');
+  res.redirect(`/admin/entries/${consent.entry_id}`);
+}));
+
+// ---------- Inquiries (lite CRM) ----------
+function inquiryQuery(q) {
+  const query = db('inquiries as i').leftJoin('users as u', 'u.user_id', 'i.owner_user_id')
+    .select('i.*', 'u.full_name as owner_name')
+    .select(db.raw("(i.status = 'new' AND i.created_at < now() - interval '7 days') AS overdue"))
+    .orderBy('i.created_at', 'desc');
+  if (TYPES.includes(q.type)) query.where('i.inquiry_type', q.type);
+  if (STATUSES[q.status]) query.where('i.status', q.status);
+  if (q.owner) query.where('i.owner_user_id', parseInt(q.owner, 10) || 0);
+  if (q.pillar) query.whereExists(db('inquiry_pillars as ip').whereRaw('ip.inquiry_id = i.inquiry_id').where('ip.pillar_id', parseInt(q.pillar, 10) || 0));
+  return query;
+}
+
+router.get('/inquiries', wrap(async (req, res) => {
+  const [inquiries, staff, pillars] = await Promise.all([
+    inquiryQuery(req.query),
+    db('users').whereIn('role', ['admin', 'editor']).where('is_active', true).select('user_id', 'full_name'),
+    db('pillars').orderBy('pillar_id'),
+  ]);
+  res.render('admin/inquiries', { title: 'Inquiries', inquiries, staff, pillars, types: TYPES, q: req.query });
+}));
+
+// CSV export (admins only)
+router.get('/inquiries.csv', ADMIN, wrap(async (req, res) => {
+  const rows = await inquiryQuery(req.query);
+  const cols = ['inquiry_id', 'created_at', 'inquiry_type', 'full_name', 'email', 'phone', 'organization', 'country', 'status', 'owner_name', 'message'];
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [cols.join(',')].concat(rows.map((r) => cols.map((c) => esc(r[c] instanceof Date ? r[c].toISOString() : r[c])).join(','))).join('\n');
+  res.set('Content-Type', 'text/csv');
+  res.set('Content-Disposition', 'attachment; filename="srca-inquiries.csv"');
+  res.send(csv);
+}));
+
+router.get('/inquiries/:id', wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const inquiry = await db('inquiries').where('inquiry_id', id).first();
+  if (!inquiry) return res.status(404).render('error', { title: 'Not found', message: 'That inquiry does not exist.' });
+  const [notes, staff, pillars, others] = await Promise.all([
+    db('inquiry_notes as n').join('users as u', 'u.user_id', 'n.user_id').where('n.inquiry_id', id).select('n.*', 'u.full_name').orderBy('n.created_at'),
+    db('users').whereIn('role', ['admin', 'editor']).where('is_active', true).select('user_id', 'full_name'),
+    db('inquiry_pillars as ip').join('pillars as p', 'p.pillar_id', 'ip.pillar_id').where('ip.inquiry_id', id).pluck('p.name'),
+    // Same person's other messages, matched by email
+    db('inquiries').whereRaw('lower(email) = lower(?)', [inquiry.email]).whereNot('inquiry_id', id).select('inquiry_id', 'created_at', 'status'),
+  ]);
+  res.render('admin/inquiry', { title: `Inquiry from ${inquiry.full_name}`, inquiry, notes, staff, pillars, others });
+}));
+
+router.post('/inquiries/:id', EDIT, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const update = { updated_at: db.fn.now() };
+  if (STATUSES[req.body.status]) update.status = req.body.status;
+  update.owner_user_id = parseInt(req.body.owner_user_id, 10) || null;
+  await db('inquiries').where('inquiry_id', id).update(update);
+  if (String(req.body.note || '').trim()) {
+    await db('inquiry_notes').insert({ inquiry_id: id, user_id: req.session.user.id, note: req.body.note.trim().slice(0, 4000) });
+  }
+  flash(req, 'Inquiry updated.');
+  res.redirect(`/admin/inquiries/${id}`);
+}));
+
+router.post('/inquiries/:id/delete', ADMIN, wrap(async (req, res) => {
+  await db('inquiries').where('inquiry_id', parseInt(req.params.id, 10) || 0).del();
+  flash(req, 'Inquiry deleted.');
+  res.redirect('/admin/inquiries');
+}));
+
+// ---------- Projects & businesses (what field staff can pick) ----------
+router.get('/projects', wrap(async (req, res) => {
+  const [projects, pillars] = await Promise.all([
+    db('projects as p').join('pillars as pl', 'pl.pillar_id', 'p.pillar_id').select('p.*', 'pl.name as pillar').orderBy('p.name'),
+    db('pillars').orderBy('pillar_id'),
+  ]);
+  res.render('admin/projects', { title: 'Projects & businesses', projects, pillars });
+}));
+
+function projectFromBody(b) {
+  const category = ['water', 'housing', 'education', 'business', 'humanitarian'].includes(b.category) ? b.category : 'water';
+  const round = (v) => (v === '' || v === undefined || Number.isNaN(Number(v)) ? null : Math.round(Number(v) * 100) / 100);
+  return {
+    name: String(b.name || '').trim().slice(0, 120),
+    pillar_id: parseInt(b.pillar_id, 10) || 1,
+    category,
+    project_type: category === 'business' ? 'business' : 'project',
+    village: (b.village || '').trim() || null,
+    province: (b.province || '').trim() || null,
+    latitude: round(b.latitude),
+    longitude: round(b.longitude),
+    start_date: b.start_date || null,
+    monthly_costs: b.monthly_costs === '' || b.monthly_costs === undefined ? null : Number(b.monthly_costs),
+    description: (b.description || '').trim() || null,
+    is_active: b.is_active !== 'false',
+  };
+}
+
+router.post('/projects', EDIT, wrap(async (req, res) => {
+  const p = projectFromBody(req.body);
+  if (!p.name) { flash(req, 'Name is required.'); return res.redirect('/admin/projects'); }
+  await db('projects').insert(p);
+  flash(req, `Added ${p.name}.`);
+  res.redirect('/admin/projects');
+}));
+
+router.post('/projects/:id', EDIT, wrap(async (req, res) => {
+  await db('projects').where('project_id', parseInt(req.params.id, 10) || 0).update(projectFromBody(req.body));
+  flash(req, 'Project saved.');
+  res.redirect('/admin/projects');
+}));
+
+// ---------- Users (admins only) ----------
+router.get('/users', ADMIN, wrap(async (req, res) => {
+  const users = await db('users').select('user_id', 'full_name', 'email', 'role', 'is_active', 'mfa_enabled', 'created_at').orderBy('full_name');
+  res.render('admin/users', { title: 'Staff accounts', users, error: null });
+}));
+
+router.post('/users', ADMIN, wrap(async (req, res) => {
+  const role = ['admin', 'editor', 'viewer', 'field'].includes(req.body.role) ? req.body.role : 'field';
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
+  if (!req.body.full_name || !email || password.length < 10) {
+    flash(req, 'Name, email and a password of at least 10 characters are required.');
+    return res.redirect('/admin/users');
+  }
+  try {
+    await db('users').insert({ full_name: req.body.full_name.trim(), email, role, password_hash: await bcrypt.hash(password, 12) });
+    flash(req, `Account created for ${email}.`);
+  } catch (err) {
+    if (err.code === '23505') flash(req, 'That email already has an account.'); else throw err;
+  }
+  res.redirect('/admin/users');
+}));
+
+router.post('/users/:id', ADMIN, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const update = {};
+  if (['admin', 'editor', 'viewer', 'field'].includes(req.body.role)) update.role = req.body.role;
+  if (req.body.is_active !== undefined) update.is_active = req.body.is_active === 'true';
+  if (String(req.body.password || '').length >= 10) update.password_hash = await bcrypt.hash(req.body.password, 12);
+  // Lost phone: an admin can switch MFA off so the person can set it up again
+  if (req.body.reset_mfa === 'true') { update.mfa_enabled = false; update.mfa_secret = null; }
+  if (id === req.session.user.id && (update.is_active === false || (update.role && update.role !== 'admin'))) {
+    flash(req, "You can't remove your own admin access.");
+  } else if (Object.keys(update).length) {
+    await db('users').where('user_id', id).update(update);
+    flash(req, 'Account updated.');
+  }
+  res.redirect('/admin/users');
+}));
+
+module.exports = router;

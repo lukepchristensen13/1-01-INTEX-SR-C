@@ -1,0 +1,63 @@
+// PREVIEW MODE: shows every screen with sample data, no database needed.
+// Start with:  npm run preview
+// Any login works. Nothing you submit is saved.
+const express = require('express');
+const S = require('../lib/sample-data');
+
+const router = express.Router();
+const ADMIN = { id: 2, name: 'Preview Admin', role: 'admin', mfa: true };
+const STATUSES = { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner: 'Partner/Donor', closed: 'Closed' };
+const TYPES = { donor: 'Individual donor', funder: 'Foundation or funder', university: 'University', business: 'Business or NGO', volunteer: 'Volunteer or mentor', other: 'Other' };
+
+// ---------- Public pages that normally read the database ----------
+router.get('/', (req, res) => res.render('home', { title: 'Home', results: S.results, businesses: S.businesses }));
+router.get('/our-work', (req, res) => res.render('our-work', { title: 'Our work', pillars: S.pillars, results: S.results }));
+router.get('/businesses', (req, res) => res.render('businesses', { title: 'Our businesses', businesses: S.businesses, results: S.results }));
+router.get('/contact', (req, res) => res.render('contact', { title: 'Contact us', pillars: S.pillars, types: TYPES, values: { inquiry_type: TYPES[req.query.type] ? req.query.type : '' }, errors: [], sent: req.query.sent === '1' }));
+router.post('/contact', (req, res) => res.redirect('/contact?sent=1'));
+router.get('/photos/:id', (req, res) => res.redirect(Number(req.params.id) % 2 ? '/img/home-after.jpg' : '/img/elderly.jpg'));
+
+// Any email/password logs you in as an admin
+router.post('/login', (req, res) => {
+  req.session.user = ADMIN;
+  res.redirect('/admin');
+});
+
+// ---------- Field app API ----------
+router.post('/api/field/login', (req, res) => {
+  req.session.user = { id: 3, name: 'Mary K.', role: 'field' };
+  res.json({ user: req.session.user });
+});
+router.get('/api/field/me', (req, res) => (req.session.user ? res.json({ user: req.session.user }) : res.status(401).json({ error: 'Please log in.' })));
+router.get('/api/field/projects', (req, res) => res.json(S.fieldProjects));
+router.get('/api/field/my-entries', (req, res) => res.json(S.myEntries));
+router.get('/api/field/overdue', (req, res) => res.json(S.overdue));
+router.post('/api/field/entries', (req, res) => res.status(201).json({ ok: true, entry_id: 0, preview: true }));
+router.get('/api/map/points', (req, res) => res.json(S.mapPoints));
+
+// ---------- Admin site ----------
+router.use('/admin', (req, res, next) => {
+  req.session.user = req.session.user && req.session.user.role !== 'field' ? req.session.user : ADMIN;
+  Object.assign(res.locals, { user: req.session.user, statuses: STATUSES, canEdit: true, isAdmin: true, mfaOn: true });
+  if (req.method === 'POST') {
+    req.session.flash = 'Preview mode: changes are not saved.';
+    return res.redirect(req.get('referer') || '/admin');
+  }
+  next();
+});
+router.get('/admin', (req, res) => res.render('admin/dashboard', { title: 'Dashboard', pending: 3, openInq: 3, overdue: 1, results: S.results, recentEntries: S.entries }));
+router.get('/admin/entries', (req, res) => {
+  const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+  res.render('admin/entries', { title: 'Field entries', entries: status === 'pending' ? S.entries : [], status });
+});
+router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents }));
+router.get('/admin/inquiries', (req, res) => res.render('admin/inquiries', { title: 'Inquiries', inquiries: S.inquiries, staff: S.staff, pillars: S.pillars, types: Object.keys(TYPES), q: req.query }));
+router.get('/admin/inquiries/:id', (req, res) => res.render('admin/inquiry', {
+  title: 'Inquiry', inquiry: S.inquiryDetail, staff: S.staff, pillars: ['Basic needs'], others: [],
+  notes: [{ full_name: 'SRCA Admin', created_at: new Date(), note: 'Sent the annual report. Follow up next week.' }],
+}));
+router.get('/admin/projects', (req, res) => res.render('admin/projects', { title: 'Projects & businesses', projects: S.projects, pillars: S.pillars }));
+router.get('/admin/users', (req, res) => res.render('admin/users', { title: 'Staff accounts', users: S.users, error: null }));
+router.get('/admin/mfa', (req, res) => res.render('admin/mfa', { title: 'Two-step login', enabled: false, secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', url: '#', error: null }));
+
+module.exports = router;

@@ -1,0 +1,50 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main id="main">
+  <section class="page-hero"><div class="wrap">
+    <h1>Contact us</h1>
+    <p>Tell us a little about yourself and how you'd like to help. A real person on our team will reply.</p>
+  </div></section>
+  <section class="section"><div class="wrap split" style="align-items:flex-start">
+    <div style="flex:0 1 320px">
+      <h2 style="font-size:1.4rem">Your contact at SRCA</h2>
+      <p>[Contact name]<br>[Role]</p>
+      <p><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a><br>+677 715 0132 · +677 756 6868</p>
+      <p class="small">Unit F, ACE Compound, Kukum Highway, Honiara<br>PO Box 739</p>
+    </div>
+    <div>
+      <% if (sent) { %>
+        <div class="alert alert--ok" role="status"><strong>Thank you!</strong> Your message has been sent. We'll reply by email.</div>
+      <% } %>
+      <% if (errors.length) { %>
+        <div class="alert alert--error" role="alert"><strong>Please fix:</strong><ul style="margin:6px 0 0"><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+      <% } %>
+      <form class="form" method="post" action="/contact" novalidate>
+        <label class="full">I am a…
+          <select name="inquiry_type" required>
+            <option value="">Choose one</option>
+            <% Object.entries(types).forEach(([k, v]) => { %><option value="<%= k %>" <%= values.inquiry_type === k ? 'selected' : '' %>><%= v %></option><% }) %>
+          </select>
+        </label>
+        <label>Name<input name="full_name" autocomplete="name" required value="<%= values.full_name || '' %>"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required value="<%= values.email || '' %>"></label>
+        <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></label>
+        <label>Organization and role (optional)<input name="organization" value="<%= values.organization || '' %>"></label>
+        <label class="full">Country or state<input name="country" autocomplete="country-name" required value="<%= values.country || '' %>"></label>
+        <fieldset class="full"><legend>Which areas interest you?</legend>
+          <% const chosen = [].concat(values.pillars || []).map(String); %>
+          <% pillars.forEach(p => { %>
+            <label class="check"><input type="checkbox" name="pillars" value="<%= p.pillar_id %>" <%= chosen.includes(String(p.pillar_id)) ? 'checked' : '' %>><%= p.name %></label>
+          <% }) %>
+        </fieldset>
+        <label class="full">Message<textarea name="message" rows="5" required><%= values.message || '' %></textarea></label>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <input type="hidden" name="source_page" value="<%= values.source_page || '' %>">
+        <label class="check full"><input type="checkbox" name="newsletter_opt_in" value="1" <%= values.newsletter_opt_in ? 'checked' : '' %>>Send me occasional updates</label>
+        <label class="check full"><input type="checkbox" name="consent_to_contact" value="1" required <%= values.consent_to_contact ? 'checked' : '' %>>I agree to be contacted by SRCA about my message (<a href="/privacy">privacy policy</a>)</label>
+        <div class="full"><button class="btn btn--green" type="submit">Send message</button></div>
+      </form>
+    </div>
+  </div></section>
+</main>
+<%- include('partials/footer') %>

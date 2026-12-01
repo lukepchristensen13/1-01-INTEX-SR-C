@@ -1,0 +1,18 @@
+<%
+  const links = [
+    ['/our-work', 'Our Work'], ['/impact-map', 'Impact Map'], ['/businesses', 'Our Businesses'],
+    ['/about', 'About'], ['/accountability', 'Accountability']
+  ];
+%>
+<header class="site-header" id="site-header">
+  <div class="wrap">
+    <a class="logo" href="/"><picture><source srcset="/img/logo.webp" type="image/webp"><img src="/img/logo.png" alt="Solomon Rise &amp; Care Association home" width="182" height="52"></picture></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" onclick="var h=document.getElementById('site-header');var o=h.classList.toggle('open');this.setAttribute('aria-expanded',o)">Menu</button>
+    <nav class="nav" id="main-nav" aria-label="Main">
+      <% links.forEach(([href, label]) => { %>
+        <a href="<%= href %>" <%- path.startsWith(href) ? 'aria-current="page"' : '' %>><%= label %></a>
+      <% }) %>
+    </nav>
+    <a class="btn btn--green" href="/contact">Contact us</a>
+  </div>
+</header>

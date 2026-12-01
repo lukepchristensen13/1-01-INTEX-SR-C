@@ -1,0 +1,21 @@
+<%- include('_top') %>
+<h1>Two-step login</h1>
+<% if (enabled) { %>
+  <div class="alert alert--ok">Two-step login is on for your account.</div>
+  <p>If you lose your phone, ask an admin to reset it on the Staff accounts page.</p>
+<% } else { %>
+  <p class="lead">Protect donor data: after your password, you'll also type a 6-digit code from your phone.</p>
+  <ol style="max-width:640px;line-height:1.8">
+    <li>Install <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> on your phone.</li>
+    <li>In the app, choose <strong>Add account → Enter a setup key</strong>.</li>
+    <li>Account name: <strong>SRCA</strong>. Key: <code style="font-size:1.1rem;background:#fff;padding:4px 8px;border:1px solid var(--line);border-radius:6px;word-break:break-all"><%= secret %></code> (time-based).</li>
+    <li>On a phone with the app, you can tap this instead: <a href="<%= url %>">Add to authenticator app</a></li>
+    <li>Type the 6-digit code the app shows:</li>
+  </ol>
+  <% if (error) { %><div class="alert alert--error" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/admin/mfa" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+    <label class="field-label">6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+    <button class="btn btn--green" type="submit">Turn on</button>
+  </form>
+<% } %>
+<%- include('_bottom') %>

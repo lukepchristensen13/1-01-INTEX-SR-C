@@ -1,0 +1,25 @@
+<%- include('_top') %>
+<h1>Field entries</h1>
+<nav class="tabs" aria-label="Filter by status">
+  <% ['pending', 'approved', 'rejected'].forEach(s => { %>
+    <a href="/admin/entries?status=<%= s %>" <%- status === s ? 'aria-current="page"' : '' %>><%= s[0].toUpperCase() + s.slice(1) %></a>
+  <% }) %>
+</nav>
+<div class="table-wrap"><table>
+  <thead><tr><th>Date</th><th>Project / business</th><th>Type</th><th>Numbers</th><th>Photos</th><th>Recorded by</th><th></th></tr></thead>
+  <tbody>
+  <% entries.forEach(e => { %>
+    <tr>
+      <td><%= new Date(e.entry_date).toLocaleDateString('en-AU') %></td>
+      <td><%= e.project %></td>
+      <td><%= e.entry_type.replace('_', ' ') %></td>
+      <td><%= e.people_served != null ? `${e.people_served} served` : '' %><%= e.employees != null ? `${e.employees} employees` : '' %></td>
+      <td><%= e.photos %></td>
+      <td><%= e.recorder %></td>
+      <td><a href="/admin/entries/<%= e.entry_id %>"><%= status === 'pending' && canEdit ? 'Review' : 'View' %></a></td>
+    </tr>
+  <% }) %>
+  <% if (!entries.length) { %><tr><td colspan="7">Nothing here.</td></tr><% } %>
+  </tbody>
+</table></div>
+<%- include('_bottom') %>

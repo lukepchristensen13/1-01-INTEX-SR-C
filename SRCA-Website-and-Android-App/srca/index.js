@@ -1,0 +1,145 @@
+// ============================================================
+// Solomon Rise & Care Association (SRCA)
+// Public website + admin site + offline field app API
+// Stack: Node.js, Express, EJS, Knex, PostgreSQL
+// Start locally: npm install, copy .env.example to .env, npm start
+// ============================================================
+require('dotenv').config();
+const path = require('path');
+const express = require('express');
+const session = require('express-session');
+const PgSession = require('connect-pg-simple')(session);
+const bcrypt = require('bcryptjs');
+
+const db = require('./db/knex');
+const { connectionSettings } = require('./db/knex');
+
+const app = express();
+const isProd = process.env.NODE_ENV === 'production';
+// Preview mode (npm run preview): sample data, no database needed
+const PREVIEW = process.argv.includes('--preview') || process.env.PREVIEW_MODE === 'true';
+
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+
+// AWS load balancers forward the original protocol in X-Forwarded-Proto.
+// "trust proxy" lets secure cookies and the HTTPS redirect work behind it.
+app.set('trust proxy', 1);
+
+// Send any plain-HTTP visitor to HTTPS once the site is live on AWS.
+app.use((req, res, next) => {
+  if (isProd && req.get('x-forwarded-proto') === 'http') {
+    return res.redirect(301, `https://${req.get('host')}${req.originalUrl}`);
+  }
+  next();
+});
+
+// Basic security headers (no extra package needed)
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (isProd) res.set('Strict-Transport-Security', 'max-age=31536000');
+  next();
+});
+
+// Health check for the AWS load balancer (does not touch the database)
+app.get('/health', (req, res) => res.json({ ok: true }));
+
+// The field app's service worker must never be cached, so updates reach phones
+app.get('/field/sw.js', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'public', 'field', 'sw.js'));
+});
+// Static files: cache for a week to save data in the Solomon Islands
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '7d',
+  setHeaders(res, filePath) {
+    // Field app files are cached by its service worker instead, so updates arrive quickly
+    if (filePath.includes(`${path.sep}field${path.sep}`)) res.set('Cache-Control', 'no-cache');
+  },
+}));
+
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+// Field app uploads compressed photos as base64, so allow a bigger JSON body
+app.use(express.json({ limit: '6mb' }));
+
+// Login sessions are stored in Postgres (table "session"), which keeps
+// people logged in even when AWS runs several servers behind a load balancer.
+app.use(session({
+  // In preview mode sessions live in memory; otherwise in Postgres
+  store: PREVIEW ? undefined : new PgSession({ conObject: connectionSettings(), tableName: 'session' }),
+  name: 'srca.sid',
+  secret: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
+  resave: false,
+  saveUninitialized: false,
+  rolling: true,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,                      // cookies only over HTTPS in production
+    maxAge: 1000 * 60 * 60 * 24 * 30,    // 30 days, so field staff stay logged in offline
+  },
+}));
+
+// Values every page can use
+app.use((req, res, next) => {
+  res.locals.user = req.session.user || null;
+  res.locals.path = req.path;
+  res.locals.mapsKey = process.env.GOOGLE_MAPS_API_KEY || '';
+  // Simple cookie (IS 403): remembers that the visitor closed the privacy notice
+  res.locals.privacyOk = /(?:^|;\s*)srca_privacy_ok=1/.test(req.headers.cookie || '');
+  res.locals.preview = PREVIEW;
+  res.locals.flash = req.session.flash || null;
+  delete req.session.flash;
+  next();
+});
+
+if (PREVIEW) app.use('/', require('./routes/preview'));
+app.use('/', require('./routes/public'));
+app.use('/api', require('./routes/api'));
+app.use('/admin', require('./routes/admin'));
+
+app.use((req, res) => res.status(404).render('error', { title: 'Page not found', message: "We couldn't find that page." }));
+
+// Friendly error page. If the database isn't reachable yet, say so clearly.
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  console.error(err);
+  const dbDown = ['ECONNREFUSED', '28P01', '3D000', 'ENOTFOUND', '42P01'].includes(err.code);
+  const message = dbDown
+    ? 'The website could not reach its database. Check the DB_* settings in .env and that db/schema.sql has been run in pgAdmin.'
+    : 'Something went wrong. Please try again.';
+  if (req.path.startsWith('/api/')) return res.status(500).json({ error: message });
+  res.status(500).render('error', { title: 'Something went wrong', message });
+});
+
+// Create the first admin from .env if there are no admin accounts yet
+async function ensureAdmin() {
+  const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password) return;
+  const existing = await db('users').where({ role: 'admin' }).first();
+  if (existing) return;
+  await db('users').insert({
+    full_name: process.env.ADMIN_NAME || 'SRCA Admin',
+    email,
+    password_hash: await bcrypt.hash(password, 12),
+    role: 'admin',
+  });
+  console.log(`Created first admin account: ${email}`);
+}
+
+const port = process.env.PORT || 3000;
+app.listen(port, async () => {
+  console.log(`SRCA site running at http://localhost:${port}`);
+  if (PREVIEW) {
+    console.log('PREVIEW MODE: sample data, no database. Any email/password logs in.');
+    return;
+  }
+  try {
+    await ensureAdmin();
+  } catch (err) {
+    console.warn('Database not ready yet:', err.message);
+    console.warn('Run "npm run db:check" for help connecting to Postgres.');
+  }
+});

@@ -1,0 +1,35 @@
+<%- include('_top') %>
+<h1>Staff accounts</h1>
+<p class="lead">Field officers use the "field" role: they can only use the field app. Editors review entries and handle inquiries. Viewers can only look.</p>
+<div class="table-wrap" style="margin-bottom:28px"><table>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>2-step</th><th>Change</th></tr></thead>
+  <tbody>
+  <% users.forEach(u => { %>
+    <tr>
+      <td><%= u.full_name %></td><td><%= u.email %></td><td><%= u.role %></td><td><%= u.is_active ? 'Yes' : 'No' %></td><td><%= u.mfa_enabled ? 'On' : 'Off' %></td>
+      <td>
+        <form class="inline-form" method="post" action="/admin/users/<%= u.user_id %>">
+          <label class="visually-hidden" for="role-<%= u.user_id %>">Role</label>
+          <select id="role-<%= u.user_id %>" name="role"><% ['admin', 'editor', 'viewer', 'field'].forEach(r => { %><option <%= u.role === r ? 'selected' : '' %>><%= r %></option><% }) %></select>
+          <label class="visually-hidden" for="act-<%= u.user_id %>">Active</label>
+          <select id="act-<%= u.user_id %>" name="is_active"><option value="true" <%= u.is_active ? 'selected' : '' %>>Active</option><option value="false" <%= !u.is_active ? 'selected' : '' %>>Disabled</option></select>
+          <label class="visually-hidden" for="pw-<%= u.user_id %>">New password</label>
+          <input id="pw-<%= u.user_id %>" name="password" type="password" placeholder="New password (optional)" autocomplete="new-password">
+          <% if (u.mfa_enabled) { %><label class="check" style="font-size:.85rem"><input type="checkbox" name="reset_mfa" value="true">Reset 2-step</label><% } %>
+          <button class="btn btn--outline" type="submit" style="min-height:0;padding:8px 14px">Save</button>
+        </form>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+
+<h2>Add an account</h2>
+<form method="post" action="/admin/users" class="form card" style="padding:20px;max-width:720px">
+  <label>Full name<input name="full_name" required></label>
+  <label>Email<input name="email" type="email" required></label>
+  <label>Role<select name="role"><option>field</option><option>editor</option><option>viewer</option><option>admin</option></select></label>
+  <label>Password (10+ characters)<input name="password" type="password" minlength="10" required autocomplete="new-password"></label>
+  <div><button class="btn btn--green" type="submit">Create account</button></div>
+</form>
+<%- include('_bottom') %>

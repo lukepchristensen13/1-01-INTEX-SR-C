@@ -1,0 +1,7 @@
+<div class="results">
+  <div><div class="num"><%= results.waterStations %></div><div class="label">water stations</div></div>
+  <div><div class="num"><%= results.students %></div><div class="label">students supported</div></div>
+  <div><div class="num"><%= results.jobs %></div><div class="label">local jobs</div></div>
+  <div><div class="num"><%= results.homesRepaired %></div><div class="label">homes repaired</div></div>
+  <p class="asof">Calculated from approved field entries<%= results.asOf ? ` · as of ${results.asOf.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}` : '' %></p>
+</div>

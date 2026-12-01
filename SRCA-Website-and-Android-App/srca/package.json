@@ -1,0 +1,26 @@
+{
+  "name": "srca-website",
+  "version": "1.0.0",
+  "description": "Solomon Rise & Care Association: public website, admin site and offline field app (PWA)",
+  "main": "index.js",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "preview": "node index.js --preview",
+    "db:check": "node scripts/db-check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^9.0.1",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1",
+    "knex": "^3.1.0",
+    "pg": "^8.13.1"
+  }
+}

@@ -1,0 +1,26 @@
+<%- include('_top') %>
+<h1>Inquiries</h1>
+<form class="filters" method="get" action="/admin/inquiries">
+  <label>Type<select name="type"><option value="">All</option><% types.forEach(t => { %><option value="<%= t %>" <%= q.type === t ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+  <label>Status<select name="status"><option value="">All</option><% Object.entries(statuses).forEach(([k, v]) => { %><option value="<%= k %>" <%= q.status === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
+  <label>Pillar<select name="pillar"><option value="">All</option><% pillars.forEach(p => { %><option value="<%= p.pillar_id %>" <%= String(q.pillar) === String(p.pillar_id) ? 'selected' : '' %>><%= p.name %></option><% }) %></select></label>
+  <label>Owner<select name="owner"><option value="">Anyone</option><% staff.forEach(s => { %><option value="<%= s.user_id %>" <%= String(q.owner) === String(s.user_id) ? 'selected' : '' %>><%= s.full_name %></option><% }) %></select></label>
+  <button class="btn btn--outline" type="submit" style="min-height:0;padding:10px 16px">Filter</button>
+  <% if (isAdmin) { %><a class="btn btn--outline" style="min-height:0;padding:10px 16px" href="/admin/inquiries.csv?<%= new URLSearchParams(q).toString() %>">Export CSV</a><% } %>
+</form>
+<div class="table-wrap"><table>
+  <thead><tr><th>Received</th><th>Name</th><th>Type</th><th>Status</th><th>Owner</th></tr></thead>
+  <tbody>
+  <% inquiries.forEach(i => { %>
+    <tr>
+      <td><%= new Date(i.created_at).toLocaleDateString('en-AU') %></td>
+      <td><a href="/admin/inquiries/<%= i.inquiry_id %>"><%= i.full_name %></a><br><span class="small"><%= i.organization || i.email %></span></td>
+      <td><%= i.inquiry_type %></td>
+      <td><span class="badge badge--<%= i.status %>"><%= statuses[i.status] %></span><% if (i.overdue) { %> <span class="badge badge--late">No reply 5+ days</span><% } %></td>
+      <td><%= i.owner_name || '—' %></td>
+    </tr>
+  <% }) %>
+  <% if (!inquiries.length) { %><tr><td colspan="5">No inquiries match.</td></tr><% } %>
+  </tbody>
+</table></div>
+<%- include('_bottom') %>

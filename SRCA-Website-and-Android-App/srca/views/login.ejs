@@ -1,0 +1,16 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main id="main">
+  <section class="section"><div class="wrap" style="max-width:460px">
+    <h1>Staff login</h1>
+    <% if (error) { %><div class="alert alert--error" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/login" style="display:flex;flex-direction:column;gap:16px">
+      <input type="hidden" name="next" value="<%= next %>">
+      <label class="field-label">Email<input name="email" type="email" autocomplete="username" required></label>
+      <label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn--green" type="submit">Log in</button>
+    </form>
+    <p class="small" style="margin-top:20px">Field staff: use the <a href="/field/">field app</a> on your phone.</p>
+  </div></section>
+</main>
+<%- include('partials/footer') %>

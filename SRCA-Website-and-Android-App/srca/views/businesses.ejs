@@ -1,0 +1,33 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main id="main">
+  <section class="page-hero"><div class="wrap">
+    <h1>Our businesses</h1>
+    <p>Each SRCA business hires local people and teaches them to run a business. Our goal is for every one to pay its own way.</p>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <ol class="ladder" style="margin-bottom:40px">
+      <li><span class="step">1</span><h3><%= results.jobs %> people</h3><p>working at SRCA businesses now</p></li>
+      <li><span class="step">2</span><h3>Learn skills</h3><p>reliability, money and customers</p></li>
+      <li><span class="step">3</span><h3><%= results.graduateBusinesses %> graduates</h3><p>have started their own business</p></li>
+      <li><span class="step">4</span><h3>Hire others</h3><p>and the cycle repeats</p></li>
+    </ol>
+    <div class="grid">
+      <% businesses.forEach((b) => { %>
+        <article class="card"><div class="card__body">
+          <h2 style="font-size:1.3rem"><%= b.name %></h2>
+          <p><%= b.description %></p>
+          <p class="small"><%= [b.village, b.province].filter(Boolean).join(', ') %><%= b.start_date ? ` · Started ${new Date(b.start_date).toLocaleDateString('en-AU', { month: 'short', year: 'numeric' })}` : '' %></p>
+          <p><strong><%= b.employees ?? '–' %></strong> employees · <strong><%= b.graduates %></strong> graduates now run their own business</p>
+          <% if (b.progress !== null) { %>
+            <div class="bar" role="img" aria-label="<%= b.progress %>% of costs covered by its own revenue"><span style="width:<%= b.progress %>%"></span></div>
+            <p class="small" style="margin-top:6px"><%= b.progress %>% of monthly costs covered by its own revenue<%= b.last_report ? ` (report ${new Date(b.last_report).toLocaleDateString('en-AU')})` : '' %></p>
+          <% } %>
+        </div></article>
+      <% }) %>
+    </div>
+    <% if (!businesses.length) { %><p>Business profiles will appear here once SRCA adds them.</p><% } %>
+    <p style="margin-top:32px"><a class="btn btn--outline" href="/contact?type=volunteer">Offer to mentor a new owner</a></p>
+  </div></section>
+</main>
+<%- include('partials/footer') %>
