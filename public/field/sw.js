@@ -1,6 +1,6 @@
 // SRCA Field App service worker: keeps the app working with no signal.
 // Bump VERSION whenever you change app files so phones get the update.
-const VERSION = 'srca-field-v5';
+const VERSION = 'srca-field-v6';
 const SHELL = [
     '/field/',
     '/field/index.html',
@@ -11,6 +11,7 @@ const SHELL = [
     '/field/icons/icon-512.png',
     '/field/logo.svg',
     '/field/logo-mark.svg',
+    '/js/read-aloud.js', // Listen button (shared with the website)
 ];
 
 self.addEventListener('install', (event) => {
@@ -30,7 +31,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(req.url);
     // Never cache API calls; the app handles offline itself (outbox in IndexedDB)
     if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return;
-    if (!url.pathname.startsWith('/field/')) return;
+    if (!url.pathname.startsWith('/field/') && url.pathname !== '/js/read-aloud.js') return;
 
     // App files: serve from cache first (fast, works offline), refresh in background
     event.respondWith(

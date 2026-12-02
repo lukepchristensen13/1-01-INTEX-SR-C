@@ -8,13 +8,13 @@
 <link rel="icon" href="/img/favicon.png">
 <link rel="stylesheet" href="/css/site.css?v=admin-layout-2026-12-02">
 </head>
-<body class="admin-body">
+<body class="admin-body" data-session-minutes="30">
 <a class="skip" href="#main">Skip to content</a>
 <div class="admin-shell">
   <aside class="admin-sidebar" aria-label="Admin workspace">
-    <a class="admin-brand" href="/" aria-label="Solomon Rise &amp; Care Association website">
+    <a class="admin-brand" href="/">
       <img src="/img/logo.png" alt="Solomon Rise &amp; Care Association">
-      <span>Staff Workspace</span>
+      <span>Staff Workspace</span><span class="visually-hidden"> (opens the public website)</span>
     </a>
     <p class="admin-nav-label">Workspace</p>
     <nav class="admin-nav" aria-label="Admin">
@@ -43,6 +43,7 @@
     <% if (locals.preview) { %><div class="admin-preview" role="status">Preview Mode · Sample Data · Changes Are Not Saved</div><% } %>
     <header class="admin-topbar">
       <div class="admin-breadcrumb"><span>SRCA</span><span aria-hidden="true">/</span><strong>Admin Workspace</strong></div>
+      <button class="listen" id="listen-page" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></svg><span class="listen__text">Listen</span><span class="visually-hidden"> to this page</span></button>
       <div class="admin-topbar-user"><span class="admin-topbar-avatar" aria-hidden="true"><%= user.name.charAt(0).toUpperCase() %></span><span><strong><%= user.name %></strong><small><%= user.role %></small></span></div>
     </header>
     <main class="admin-main" id="main">

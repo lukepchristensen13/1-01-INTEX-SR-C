@@ -33,6 +33,15 @@ Admin → Staff accounts → their row → *Reset two-step login*. They set it u
 ## Change the Google Maps key
 Google Cloud console → *APIs & Services → Credentials*. Restrict the key to the site's domain and to the Maps JavaScript API. Put it in the Beanstalk property `GOOGLE_MAPS_API_KEY`.
 
+## Voice-note transcripts (AI, on the server)
+Field voice notes and spoken consent get an AI transcript written **on this server** (`lib/transcribe.js`, Whisper via transformers.js). No recording is sent to an outside AI company.
+- **Turn on:** Beanstalk property `TRANSCRIBE_AUDIO=true` (and optionally `TRANSCRIBE_MODEL`). Off by default.
+- **Model:** `Xenova/whisper-base` (about 80 MB, fine on a 2 GB instance such as t3.small). `Xenova/whisper-small` is more accurate but needs about 4 GB (t3.medium). The model downloads once from Hugging Face after each deploy, the first time a clip arrives.
+- **Install size:** the speech libraries are about 380 MB in `node_modules`. Let Beanstalk run `npm install`; don't zip `node_modules` into the upload. They are *optional* dependencies: if they fail to install, the site still runs and transcripts just stay "coming".
+- **Check it:** the server log says `Voice transcripts on`. If the model can't download, the admin entry page shows the reason, clips wait (no tries used up), and the server tries again every 5 minutes.
+- **A transcript failed** (bad recording): the entry page says so after 3 tries. Staff can type the transcript, or click *Ask the AI to transcribe it again*.
+- Pijin is not one of Whisper's languages: it writes the closest English. Transcripts are drafts; the recording is the record.
+
 ## Backups and restore
 - **Automatic:** RDS takes a daily snapshot and keeps transaction logs, so the database can be restored to any second in the last 7 days (*Backup retention period*, RDS → Modify; we recommend 7).
 - **Before risky changes:** RDS → `srca-db` → *Actions* → **Take snapshot**.

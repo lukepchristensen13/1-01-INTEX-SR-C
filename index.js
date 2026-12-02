@@ -161,4 +161,8 @@ app.listen(port, async () => {
     console.warn('Database not ready yet:', err.message);
     console.warn('Run "npm run db:check" for help connecting to Postgres.');
   }
+  // AI transcripts of voice notes, made on this server (TRANSCRIBE_AUDIO=true to turn on)
+  const transcribe = require('./lib/transcribe');
+  transcribe.start(db);
+  if (transcribe.status().enabled) console.log(`Voice transcripts on (${transcribe.status().model}).`);
 });

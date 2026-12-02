@@ -20,6 +20,7 @@ For SRCA staff. No technical knowledge needed. The admin site is at **https://YO
 1. **Field entries** → *Pending*.
 2. Open an entry. Check the numbers, the note, the photos, and that **every person shown has consent** (a guardian for children).
    - **Voice recordings**: press play to hear the field officer's voice note, or a person saying YES to sharing their photo ("Spoken consent"). Recordings are for staff only and never appear on the public site.
+   - Under each recording is an **AI transcript**, written on SRCA's own server a minute or two after the recording arrives. It is a draft: Pijin in particular comes out as rough English. Listen to check anything important, and use **Correct the transcript** to fix it (your name is shown as the person who corrected it).
    - Money is in Solomon dollars, with the US dollar amount next to it for donor reports (the rate is set by `SBD_TO_USD`, see the runbook).
    - If it says "2 of 3 photos received" (or voice recordings), the rest are still on the phone. Wait for them before approving.
 3. Click **Approve**, or **Reject** with a short reason (the field officer sees it in the app).

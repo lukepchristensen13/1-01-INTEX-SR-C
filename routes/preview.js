@@ -72,7 +72,7 @@ router.get('/admin/entries', (req, res) => {
   const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
   res.render('admin/entries', { title: 'Field entries', entries: status === 'pending' ? S.entries : [], status });
 });
-router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents, audio: [], money: require('../lib/money') }));
+router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents, audio: [], money: require('../lib/money'), transcripts: { enabled: false } }));
 router.get('/admin/inquiries', (req, res) => res.render('admin/inquiries', { title: 'Inquiries', inquiries: S.inquiries, staff: S.staff, pillars: S.pillars, types: Object.keys(TYPES), q: req.query }));
 router.get('/admin/inquiries/:id', (req, res) => res.render('admin/inquiry', {
   title: 'Inquiry', inquiry: S.inquiryDetail, staff: S.staff, pillars: ['Basic needs'], others: [],

@@ -121,9 +121,18 @@ CREATE TABLE entry_audio (
   seconds         INT,
   mime_type       VARCHAR(60) NOT NULL,
   data            BYTEA NOT NULL,
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- AI transcript made on this server (lib/transcribe.js); staff can correct it
+  transcript           TEXT,
+  transcript_status    VARCHAR(10) NOT NULL DEFAULT 'pending',  -- pending | working | done | failed
+  transcript_attempts  INT NOT NULL DEFAULT 0,
+  transcript_model     VARCHAR(80),
+  transcript_error     VARCHAR(300),
+  transcribed_at       TIMESTAMPTZ,
+  transcript_edited_by INT REFERENCES users(user_id)
 );
 CREATE INDEX entry_audio_entry_idx ON entry_audio (entry_id);
+CREATE INDEX entry_audio_waiting_idx ON entry_audio (audio_id) WHERE transcript_status = 'pending';
 
 -- One row per person shown in an entry's photos or story
 CREATE TABLE consents (

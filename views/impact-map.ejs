@@ -14,6 +14,21 @@
       <li><span class="dot" style="background:#2E7D32"></span>SRCA business</li>
     </ul>
     <p class="small">To protect families, locations are shown at village level, never exact homes.</p>
+
+    <h2 id="map-list" style="margin-top:32px">Projects on the map</h2>
+    <p class="small">The same projects as the map, as a list.</p>
+    <% const kind = (p) => (p.type === 'business' ? 'SRCA business' : ({ water: 'Clean water', housing: 'Home repair', education: 'Education', humanitarian: 'Emergency help' }[p.category] || 'Project')); %>
+    <% if (points.length) { %>
+    <div class="table-wrap"><table>
+      <caption class="visually-hidden">SRCA projects shown on the map</caption>
+      <thead><tr><th scope="col">Project</th><th scope="col">Type</th><th scope="col">Place</th><th scope="col">People served</th><th scope="col">Last update</th></tr></thead>
+      <tbody>
+        <% points.forEach(p => { %>
+          <tr><th scope="row"><%= p.name %></th><td><%= kind(p) %></td><td><%= p.place || '—' %></td><td><%= p.type === 'business' ? '—' : Number(p.peopleServed).toLocaleString() %></td><td><%= p.lastUpdate ? new Date(p.lastUpdate).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—' %></td></tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% } else { %><p>No approved projects to show yet.</p><% } %>
   </div></section>
 </main>
 <script src="/js/map.js" defer></script>
