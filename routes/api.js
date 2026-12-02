@@ -118,7 +118,8 @@ router.post('/field/entries', requireLogin, wrap(async (req, res) => {
   const consents = (Array.isArray(b.consents) ? b.consents : [])
     .filter((c) => c && String(c.person_name || '').trim());
 
-  if ((photos.length || b.entry_type === 'story') && consents.length === 0) {
+const noPeople = b.photos_without_people === true;
+  if (((photos.length && !noPeople) || b.entry_type === 'story') && consents.length === 0) {
     errors.push('Record consent for each person in the photos or story.');
   }
   for (const c of consents) {
@@ -161,7 +162,7 @@ router.post('/field/entries', requireLogin, wrap(async (req, res) => {
     }
 
     // A photo is public only if everyone recorded for the entry said yes
-    const everyoneAgreed = consents.length > 0 && consents.every((c) => c.consent_given);
+    const everyoneAgreed = consents.length ? consents.every((c) => c.consent_given) : noPeople;
     for (const dataUrl of photos) {
       const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(dataUrl));
       if (!m) continue;
