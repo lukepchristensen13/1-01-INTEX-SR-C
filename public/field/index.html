@@ -11,107 +11,20 @@
 <link rel="stylesheet" href="/field/app.css">
 </head>
 <body>
+<!--
+  SRCA Field App: one simple question per screen, big picture buttons, few words.
+  All screens are drawn by app.js (so English and Pijin can switch with one tap).
+-->
 <header class="top">
-  <div>
-    <span class="top__app">SRCA Field App</span>
-    <h1 id="hello">Hello</h1>
-  </div>
-  <span id="net" class="pill pill--off" role="status">Offline</span>
+  <button id="back" class="back" type="button" hidden><span aria-hidden="true">←</span> <span id="back-text">Back</span></button>
+  <span id="title" class="top__title">SRCA</span>
+  <span id="net" class="pill pill--off" role="status" aria-live="polite">No signal</span>
 </header>
 
-<!-- ============ LOGIN ============ -->
-<section id="screen-login" class="screen" hidden>
-  <h2>Log in</h2>
-  <p class="muted">You need signal the first time you log in. After that the app works with no signal.</p>
-  <form id="login-form" class="stack">
-    <label>Email<input name="email" type="email" autocomplete="username" required></label>
-    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-    <label id="code-wrap" hidden>6-digit code from your authenticator app<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
-    <p id="login-error" class="error" role="alert" hidden></p>
-    <button class="btn btn--green" type="submit">Log in</button>
-  </form>
-</section>
-
-<!-- ============ HOME ============ -->
-<section id="screen-home" class="screen" hidden>
-  <div id="outbox-banner" class="banner" role="status" hidden></div>
-  <div class="stack">
-    <button class="big big--green" type="button" data-go="visit">
-      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      <span><span class="big__title">Record a visit</span><span class="big__sub">Water, home, school or story</span></span>
-    </button>
-    <button class="big big--outline" type="button" data-go="business">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-      <span><span class="big__title">Log business numbers</span><span class="big__sub big__sub--dark">Employees, hours, monthly revenue</span></span>
-    </button>
-  </div>
-  <div id="overdue" class="alert" hidden></div>
-  <h2 class="label">My entries</h2>
-  <ul id="entries" class="list"></ul>
-  <p id="last-sync" class="muted center"></p>
-  <p class="center"><button id="logout" class="link" type="button">Log out</button></p>
-</section>
-
-<!-- ============ ENTRY FORM (visit or business) ============ -->
-<section id="screen-form" class="screen" hidden>
-  <button class="link back" type="button" data-go="home">← Back</button>
-  <h2 id="form-title">Record a visit</h2>
-  <form id="entry-form" class="stack" novalidate>
-    <label>Project or business
-      <select name="project_id" id="project" required></select>
-    </label>
-    <label id="type-wrap">What did you do?
-      <select name="entry_type" id="entry-type">
-        <option value="visit">Visit (water, home or other work)</option>
-        <option value="people_served">People served (e.g. school fees)</option>
-        <option value="story">A story with photos</option>
-      </select>
-    </label>
-    <label>Date<input name="entry_date" type="date" required></label>
-
-    <div id="people-wrap"><label>How many people were helped?<input name="people_served" type="number" inputmode="numeric" min="0"></label></div>
-
-    <div id="business-wrap" class="stack" hidden>
-      <div class="two">
-        <label>Employees<input name="employees" type="number" inputmode="numeric" min="0"></label>
-        <label>Hours worked<input name="hours_worked" type="number" inputmode="numeric" min="0"></label>
-      </div>
-      <label>Money earned this month (SBD)<input name="monthly_revenue" type="number" inputmode="decimal" min="0"></label>
-      <fieldset class="box"><legend>Job ladder</legend>
-        <label class="check"><input type="checkbox" name="graduate_started_business">A worker left to start their own business</label>
-      </fieldset>
-    </div>
-
-    <fieldset class="box"><legend>Photos</legend>
-      <div id="thumbs" class="thumbs"></div>
-      <label class="btn btn--outline file-btn">Add photo<input id="photo-input" type="file" accept="image/*" capture="environment" multiple></label>
-      <p class="muted small">Photos are shrunk on the phone to save data.</p>
-    </fieldset>
-
-    <fieldset class="box" id="consent-box"><legend>People in photos or story</legend>
-      <div id="people" class="stack"></div>
-      <button type="button" id="add-person" class="link">+ Add a person</button>
-      <p class="muted small">Ask each person if SRCA can share their photo or story. A guardian must agree for children.</p>
-    </fieldset>
-
-    <label>Short note (optional)<textarea name="note" rows="3"></textarea></label>
-    <p id="gps" class="muted small">Getting location…</p>
-    <p id="form-error" class="error" role="alert" hidden></p>
-    <button class="btn btn--green" type="submit">Save on phone</button>
-  </form>
-</section>
-
-<template id="person-tpl">
-  <div class="person">
-    <label>Name<input data-f="person_name"></label>
-    <label class="check"><input type="checkbox" data-f="consent_given">They said yes to sharing</label>
-    <label class="check"><input type="checkbox" data-f="is_child">This is a child</label>
-    <label class="guardian" hidden>Guardian who agreed<input data-f="guardian_name"></label>
-    <button type="button" class="link remove">Remove</button>
-  </div>
-</template>
+<main id="view" tabindex="-1"></main>
 
 <div id="toast" class="toast" role="status" hidden></div>
+<noscript>This app needs JavaScript turned on.</noscript>
 <script src="/field/app.js"></script>
 </body>
 </html>
