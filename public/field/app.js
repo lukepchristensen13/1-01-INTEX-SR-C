@@ -50,6 +50,94 @@
     }));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // ---------- icons ----------
+  // Lucide icons (lucide.dev, ISC licence, (c) Lucide Icons and Contributors), drawn inline
+  // so they work offline and take the text colour. ic('💧') or ic('droplet').
+  const ICON_PATHS = {
+    "droplet": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\" />",
+    "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />",
+    "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\" /> <path d=\"M22 10v6\" /> <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\" />",
+    "hand-heart": "<path d=\"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\" /> <path d=\"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\" /> <path d=\"m2 15 6 6\" /> <path d=\"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\" />",
+    "store": "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\" /> <path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\" /> <path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\" />",
+    "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />",
+    "baby": "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\" /> <path d=\"M15 12h.01\" /> <path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\" /> <path d=\"M9 12h.01\" />",
+    "hard-hat": "<path d=\"M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5\" /> <path d=\"M14 6a6 6 0 0 1 6 6v3\" /> <path d=\"M4 15v-3a6 6 0 0 1 6-6\" /> <rect x=\"2\" y=\"15\" width=\"20\" height=\"4\" rx=\"1\" />",
+    "timer": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />",
+    "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" /> <path d=\"M6 12h.01M18 12h.01\" />",
+    "square": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" />",
+    "mic": "<path d=\"M12 19v3\" /> <path d=\"M19 10v2a7 7 0 0 1-14 0v-2\" /> <rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\" />",
+    "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />",
+    "check": "<path d=\"M20 6 9 17l-5-5\" />",
+    "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />",
+    "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /> <line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />",
+    "key-round": "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" /> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />",
+    "wifi": "<path d=\"M12 20h.01\" /> <path d=\"M2 8.82a15 15 0 0 1 20 0\" /> <path d=\"M5 12.859a10 10 0 0 1 14 0\" /> <path d=\"M8.5 16.429a5 5 0 0 1 7 0\" />",
+    "upload": "<path d=\"M12 3v12\" /> <path d=\"m17 8-5-5-5 5\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />",
+    "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />",
+    "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />",
+    "clipboard-list": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />",
+    "users-round": "<path d=\"M18 21a8 8 0 0 0-16 0\" /> <circle cx=\"10\" cy=\"8\" r=\"5\" /> <path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\" />",
+    "user-round": "<circle cx=\"12\" cy=\"8\" r=\"5\" /> <path d=\"M20 21a8 8 0 0 0-16 0\" />",
+    "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /> <circle cx=\"12\" cy=\"10\" r=\"3\" />",
+    "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />",
+    "sprout": "<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\" /> <path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\" /> <path d=\"M5 21h14\" />",
+    "camera": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" /> <circle cx=\"12\" cy=\"13\" r=\"3\" />",
+    "trash-2": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />",
+    "calendar": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" />",
+    "map": "<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\" /> <path d=\"M15 5.764v15\" /> <path d=\"M9 3.236v15\" />",
+    "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" /> <path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\" /> <path d=\"M7 3v4a1 1 0 0 0 1 1h7\" />",
+    "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />",
+    "hourglass": "<path d=\"M5 22h14\" /> <path d=\"M5 2h14\" /> <path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\" /> <path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\" />",
+    "building-2": "<path d=\"M10 12h4\" /> <path d=\"M10 8h4\" /> <path d=\"M14 21v-3a2 2 0 0 0-4 0v3\" /> <path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\" /> <path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\" />",
+    "lock-keyhole": "<circle cx=\"12\" cy=\"16\" r=\"1\" /> <rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\" /> <path d=\"M7 10V7a5 5 0 0 1 10 0v3\" />",
+    "message-square-text": "<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\" /> <path d=\"M7 11h10\" /> <path d=\"M7 15h6\" /> <path d=\"M7 7h8\" />",
+  };
+  const EMOJI_ICON = {
+    "💧": "droplet",
+    "🏠": "house",
+    "🎓": "graduation-cap",
+    "🍚": "hand-heart",
+    "🏪": "store",
+    "👪": "users",
+    "🧒": "baby",
+    "👷": "hard-hat",
+    "⏱": "timer",
+    "💵": "banknote",
+    "⏹": "square",
+    "🎤": "mic",
+    "📱": "smartphone",
+    "👍": "check",
+    "✋": "x",
+    "🤔": "circle-alert",
+    "🔑": "key-round",
+    "📶": "wifi",
+    "📤": "upload",
+    "✅": "circle-check",
+    "➕": "plus",
+    "📋": "clipboard-list",
+    "👥": "users-round",
+    "👋": "user-round",
+    "📍": "map-pin",
+    "✏": "pencil",
+    "🚀": "sprout",
+    "📷": "camera",
+    "🗑": "trash-2",
+    "📅": "calendar",
+    "🗺": "map",
+    "💾": "save",
+    "📝": "file-text",
+    "⏳": "hourglass",
+    "🏢": "building-2",
+    "🔢": "lock-keyhole",
+    "💬": "message-square-text",
+  };
+  function ic(name, cls) {
+    const key = String(name || '').replace(/\ufe0f/g, '');
+    const n = EMOJI_ICON[key] || key;
+    if (!ICON_PATHS[n]) return '';
+    return `<svg class="ic ic--${n}${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_PATHS[n]}</svg>`;
+  }
+
   // ---------- words (English + DRAFT Pijin) ----------
   const T = {
     en: {
@@ -546,12 +634,12 @@
   // One record / stop / play-and-remove control. key: 'note' or 'c<photo number>'
   function recorderHtml(key, clip, label) {
     if (rec && state.recKey === key) {
-      return `<button type="button" class="recbtn recbtn--on" data-rec-stop><span class="pic" aria-hidden="true">⏹️</span><span>${esc(t('recording'))} <strong id="rec-time">0:00</strong></span></button>`;
+      return `<button type="button" class="recbtn recbtn--on" data-rec-stop><span class="pic" aria-hidden="true">${ic('⏹')}</span><span>${esc(t('recording'))} <strong id="rec-time">0:00</strong></span></button>`;
     }
     if (clip) {
-      return `<div class="clip"><audio controls preload="metadata" src="${clip.data}"></audio><span class="small muted">${clock(clip.seconds)}</span><button type="button" class="link" data-rec-del="${key}">🗑️ ${esc(t('removeVoice'))}</button></div>`;
+      return `<div class="clip"><audio controls preload="metadata" src="${clip.data}"></audio><span class="small muted">${clock(clip.seconds)}</span><button type="button" class="link" data-rec-del="${key}">${ic('🗑')} ${esc(t('removeVoice'))}</button></div>`;
     }
-    return canRecord() ? `<button type="button" class="recbtn" data-rec="${key}"><span class="pic" aria-hidden="true">🎤</span><span>${esc(label)}</span></button>` : '';
+    return canRecord() ? `<button type="button" class="recbtn" data-rec="${key}"><span class="pic" aria-hidden="true">${ic('🎤')}</span><span>${esc(label)}</span></button>` : '';
   }
   function bindRecorder(setClip) {
     view.querySelectorAll('[data-rec]').forEach((b) => b.addEventListener('click', async () => {
@@ -597,7 +685,7 @@
   function paint() {
     const n = state.queue.length;
     const net = $('#net');
-    net.textContent = (navigator.onLine ? t('signal') : t('noSignal')) + (n ? ` · 📱 ${n}` : '');
+    net.textContent = (navigator.onLine ? t('signal') : t('noSignal')) + (n ? ` · ${n}` : '');
     net.className = `pill ${navigator.onLine ? 'pill--on' : 'pill--off'}`;
   }
 
@@ -608,7 +696,7 @@
     const noBack = ['home', 'done'].concat(me() || officers().length ? [] : ['login'], state.locked || !me() ? ['people'] : [], state.afterPin ? [] : ['pinset']);
     $('#back').hidden = noBack.includes(r);
     $('#back-text').textContent = t('back');
-    $('#title').textContent = ['home', 'done', 'login', 'people'].includes(r) ? t('app') : 'SRCA';
+    $('#title').textContent = ['home', 'done', 'login', 'people'].includes(r) ? t('app') : 'SRCA Field';
     paint();
     // Nobody using the phone: log in, or (if others are still on it) pick who you are
     if (!me() && r !== 'login' && !(officers().length && ['people', 'pin'].includes(r))) return officers().length ? screens.people() : screens.login();
@@ -618,8 +706,8 @@
   }
 
   const dots = (n) => `<div class="dots" aria-label="Step ${n} of 4">${[1, 2, 3, 4].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
-  const yn = (key, val) => `<div class="yn"><button type="button" class="yes" data-yn="${key}" data-v="1" aria-pressed="${val === true}"><span class="pic">👍</span>${esc(t('yes'))}</button>`
-    + `<button type="button" class="no" data-yn="${key}" data-v="0" aria-pressed="${val === false}"><span class="pic">✋</span>${esc(t('no'))}</button></div>`;
+  const yn = (key, val) => `<div class="yn"><button type="button" class="yes" data-yn="${key}" data-v="1" aria-pressed="${val === true}"><span class="pic">${ic('👍')}</span>${esc(t('yes'))}</button>`
+    + `<button type="button" class="no" data-yn="${key}" data-v="0" aria-pressed="${val === false}"><span class="pic">${ic('✋')}</span>${esc(t('no'))}</button></div>`;
   const projectsFor = (kind) => store.get('srca.projects', []).filter((p) => (kind === 'business' ? p.type === 'business' : p.type !== 'business' && p.category === kind));
 
   function statusCard() {
@@ -629,26 +717,26 @@
     // Reports already sent, only photos/voice left, and the phone is on data with "Wi-Fi only" on
     const held = holdMedia() ? waitingItems.filter((i) => i.op === 'create' && i.created && mediaLeft(i)) : [];
     if (conflicts) {
-      return `<div class="status status--bad"><span class="ico">🤔</span><div><strong>${esc(t('chooseN', conflicts))}</strong>${esc(t('chooseWhy'))}<br><button class="link" type="button" data-go="conflict">${esc(t('choose'))}</button></div></div>`;
+      return `<div class="status status--bad"><span class="ico">${ic('🤔')}</span><div><strong>${esc(t('chooseN', conflicts))}</strong>${esc(t('chooseWhy'))}<br><button class="link" type="button" data-go="conflict">${esc(t('choose'))}</button></div></div>`;
     }
     if (needsLogin() && waitingItems.some(isMine)) {
-      return `<div class="status status--bad"><span class="ico">🔑</span><div><strong>${esc(t('signInAgain'))}</strong>${esc(t('signInWhy'))}<br><button class="link" type="button" data-go="login">${esc(t('loginBtn'))}</button></div></div>`;
+      return `<div class="status status--bad"><span class="ico">${ic('🔑')}</span><div><strong>${esc(t('signInAgain'))}</strong>${esc(t('signInWhy'))}<br><button class="link" type="button" data-go="login">${esc(t('loginBtn'))}</button></div></div>`;
     }
     if (held.length && held.length === waiting && !state.sending) {
       const files = held.reduce((n, i) => n + mediaLeft(i), 0);
-      return `<div class="status status--wait"><span class="ico">📶</span><div><strong>${esc(t('heldN', files))}</strong>${esc(t('heldWhy'))}</div></div>`;
+      return `<div class="status status--wait"><span class="ico">${ic('📶')}</span><div><strong>${esc(t('heldN', files))}</strong>${esc(t('heldWhy'))}</div></div>`;
     }
-    if (waiting && state.sending) return `<div class="status status--send"><span class="ico">📤</span><div><strong>${esc(t('sendingN', waiting))}</strong>${esc(t('keepOpen'))}</div></div>`;
-    if (waiting) return `<div class="status status--wait"><span class="ico">📱</span><div><strong>${esc(t('savedN', waiting))}</strong>${esc(t('willSend'))}</div></div>`;
+    if (waiting && state.sending) return `<div class="status status--send"><span class="ico">${ic('📤')}</span><div><strong>${esc(t('sendingN', waiting))}</strong>${esc(t('keepOpen'))}</div></div>`;
+    if (waiting) return `<div class="status status--wait"><span class="ico">${ic('📱')}</span><div><strong>${esc(t('savedN', waiting))}</strong>${esc(t('willSend'))}</div></div>`;
     const last = store.get('srca.lastSync', null);
-    if (!last) return `<div class="status status--ok"><span class="ico">👍</span><div><strong>${esc(t('ready'))}</strong>${esc(t('noneWaiting'))}</div></div>`;
-    return `<div class="status status--ok"><span class="ico">✅</span><div><strong>${esc(t('allSent'))}</strong>${esc(t('lastSent'))}: ${esc(new Date(last).toLocaleString())}</div></div>`;
+    if (!last) return `<div class="status status--ok"><span class="ico">${ic('👍')}</span><div><strong>${esc(t('ready'))}</strong>${esc(t('noneWaiting'))}</div></div>`;
+    return `<div class="status status--ok"><span class="ico">${ic('✅')}</span><div><strong>${esc(t('allSent'))}</strong>${esc(t('lastSent'))}: ${esc(new Date(last).toLocaleString())}</div></div>`;
   }
 
   const screens = {
     // ----- Log in (once, with signal) -----
     login() {
-      view.innerHTML = `<h1>🔑 ${esc(state.adding ? t('addPersonTitle') : t('loginTitle'))}</h1><p class="muted">${esc(t('loginHelp'))}</p>
+      view.innerHTML = `${state.adding ? '' : '<div class="brandmark"><img src="/field/logo.svg" alt="Solomon Rise &amp; Care Association" width="280" height="80"></div>'}<h1>${state.adding ? `${ic('👥')} ${esc(t('addPersonTitle'))}` : esc(t('loginTitle'))}</h1><p class="muted">${esc(t('loginHelp'))}</p>
         <form id="login-form" novalidate>
           <div class="field"><label for="email">${esc(t('email'))}</label><input class="text" id="email" name="email" type="email" autocomplete="username" required></div>
           <div class="field"><label for="password">${esc(t('password'))}</label><input class="text" id="password" name="password" type="password" autocomplete="current-password" required></div>
@@ -696,21 +784,21 @@
       const shared = officers().length > 1;
       const overdue = store.get('srca.overdue', []);
       const resume = state.draft && state.draft.mode !== 'edit' && state.draft.kind && state.draft.project_id;
-      view.innerHTML = `${user ? `<p class="muted" style="margin:4px 0 12px">👋 ${esc(user.name.split(' ')[0])}</p>` : ''}
+      view.innerHTML = `${user ? `<p class="muted" style="margin:4px 0 12px">${ic('👋')} ${esc(user.name.split(' ')[0])}</p>` : ''}
         ${statusCard()}
-        ${resume ? `<button class="big big--outline" type="button" id="resume"><span class="ico">${KINDS[state.draft.kind].pic}</span>${esc(state.draft.project_name)} …</button>` : ''}
-        <button class="big" type="button" id="new"><span class="ico">➕</span>${esc(t('newEntry'))}</button>
-        <button class="big big--outline" type="button" data-go="list"><span class="ico">📋</span>${esc(t('myEntries'))}${fixN ? `<span class="badge">${fixN}</span>` : ''}</button>
-        ${shared ? `<button class="big big--outline" type="button" data-go="people"><span class="ico">👥</span>${esc(t('switchPerson'))}</button>` : ''}
-        ${overdue.length ? `<div class="tip">💧 ${esc(t('overdue', overdue.length))} ${esc(overdue.slice(0, 3).map((o) => o.name).join(', '))}${overdue.length > 3 ? '…' : ''}</div>` : ''}
+        ${resume ? `<button class="big big--outline" type="button" id="resume"><span class="ico">${ic(KINDS[state.draft.kind].pic)}</span>${esc(state.draft.project_name)} …</button>` : ''}
+        <button class="big" type="button" id="new"><span class="ico">${ic('➕')}</span>${esc(t('newEntry'))}</button>
+        <button class="big big--outline" type="button" data-go="list"><span class="ico">${ic('📋')}</span>${esc(t('myEntries'))}${fixN ? `<span class="badge">${fixN}</span>` : ''}</button>
+        ${shared ? `<button class="big big--outline" type="button" data-go="people"><span class="ico">${ic('👥')}</span>${esc(t('switchPerson'))}</button>` : ''}
+        ${overdue.length ? `<div class="tip">${ic('💧')} ${esc(t('overdue', overdue.length))} ${esc(overdue.slice(0, 3).map((o) => o.name).join(', '))}${overdue.length > 3 ? '…' : ''}</div>` : ''}
         ${!navigator.onLine ? `<div class="tip">${esc(t('tipOffline'))}</div>` : ''}
         <div class="lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="${lang === 'en'}">English</button><button type="button" data-l="pjn" aria-pressed="${lang === 'pjn'}">Pijin</button></div>
         ${lang === 'pjn' ? `<p class="small muted center" style="margin-top:8px">${esc(t('draftLang'))}</p>` : ''}
         <div class="setting">
-          <label class="switch"><input type="checkbox" id="wifi-only" ${wifiOnly() ? 'checked' : ''}><span>📶 ${esc(t('wifiOnly'))}</span></label>
+          <label class="switch"><input type="checkbox" id="wifi-only" ${wifiOnly() ? 'checked' : ''}><span>${ic('📶')} ${esc(t('wifiOnly'))}</span></label>
           <p class="small muted">${esc(t('wifiWhy'))}<br>${esc(t('dataUsed'))}: <strong id="data-used">${esc(fmtBytes(dataThisMonth()))}</strong></p>
         </div>
-        <p class="center">${shared ? '' : `<button id="add-person" class="link" type="button">👥 ${esc(t('addPerson'))}</button> · `}<button id="logout" class="link" type="button">${esc(t('logOut'))}</button></p>`;
+        <p class="center">${shared ? '' : `<button id="add-person" class="link" type="button">${ic('👥')} ${esc(t('addPerson'))}</button> · `}<button id="logout" class="link" type="button">${esc(t('logOut'))}</button></p>`;
       $('#new').addEventListener('click', () => { state.draft = newDraft(); keep(); go('work'); });
       if (resume) $('#resume').addEventListener('click', () => go('count'));
       $('#logout').addEventListener('click', logout);
@@ -724,7 +812,7 @@
       if (!state.draft) { state.draft = newDraft(); keep(); }
       const d = state.draft;
       const kinds = Object.keys(KINDS).filter((k) => projectsFor(k).length || !store.get('srca.projects', []).length);
-      view.innerHTML = `${dots(1)}<h1>${esc(t('q1'))}</h1><div class="tiles">${kinds.map((k) => `<button type="button" class="tile" data-k="${k}" aria-pressed="${d.kind === k}"><span class="pic" aria-hidden="true">${KINDS[k].pic}</span>${esc(kindName(k))}</button>`).join('')}</div>`;
+      view.innerHTML = `${dots(1)}<h1>${esc(t('q1'))}</h1><div class="tiles">${kinds.map((k) => `<button type="button" class="tile" data-k="${k}" aria-pressed="${d.kind === k}"><span class="pic" aria-hidden="true">${ic(KINDS[k].pic)}</span>${esc(kindName(k))}</button>`).join('')}</div>`;
       view.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
         if (d.kind !== b.dataset.k) { d.metrics = {}; d.graduate = null; d.project_id = null; d.project_name = ''; }
         d.kind = b.dataset.k;
@@ -740,8 +828,8 @@
       const d = state.draft;
       if (!d || !d.kind) return go('work');
       const list = projectsFor(d.kind);
-      view.innerHTML = `${dots(1)}<h1>${KINDS[d.kind].pic} ${esc(t('q1b'))}</h1>${list.length
-        ? list.map((p) => `<button type="button" class="choice" data-p="${p.id}"><span class="pic" aria-hidden="true">📍</span><span>${esc(p.name)}<small>${esc([p.village, p.province].filter(Boolean).join(', '))}</small></span></button>`).join('')
+      view.innerHTML = `${dots(1)}<h1>${ic(KINDS[d.kind].pic)} ${esc(t('q1b'))}</h1>${list.length
+        ? list.map((p) => `<button type="button" class="choice" data-p="${p.id}"><span class="pic" aria-hidden="true">${ic('📍')}</span><span>${esc(p.name)}<small>${esc([p.village, p.province].filter(Boolean).join(', '))}</small></span></button>`).join('')
         : `<p class="alert">${esc(t('noProjects'))}</p>`}`;
       view.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => {
         const p = list.find((x) => String(x.id) === b.dataset.p);
@@ -754,12 +842,12 @@
       const d = state.draft;
       if (!d || !d.project_id) return go('work');
       const qs = questions(d.kind);
-      view.innerHTML = `${d.mode === 'edit' ? `<p class="small muted" style="margin:0 0 6px">✏️ ${esc(t('fixTitle'))}</p>` : dots(2)}<h1>${KINDS[d.kind].pic} ${esc(d.project_name)}</h1>
-        ${qs.map((q) => `<div class="q"><label for="m-${q.key}"><span class="pic" aria-hidden="true">${q.pic}</span>${esc(q.text)}</label><div class="stepper">
+      view.innerHTML = `${d.mode === 'edit' ? `<p class="small muted" style="margin:0 0 6px">${ic('✏')} ${esc(t('fixTitle'))}</p>` : dots(2)}<h1>${ic(KINDS[d.kind].pic)} ${esc(d.project_name)}</h1>
+        ${qs.map((q) => `<div class="q"><label for="m-${q.key}"><span class="pic" aria-hidden="true">${ic(q.pic)}</span>${esc(q.text)}</label><div class="stepper">
           <button type="button" data-k="${q.key}" data-d="-${q.step}" aria-label="Less">−</button>
           <input id="m-${q.key}" data-k="${q.key}" inputmode="numeric" pattern="[0-9]*" value="${d.metrics[q.key] == null ? 0 : d.metrics[q.key]}">
           <button type="button" data-k="${q.key}" data-d="${q.step}" aria-label="More">+</button></div></div>`).join('')}
-        ${KINDS[d.kind].biz ? `<div class="q"><span class="q__label"><span class="pic" aria-hidden="true">🚀</span>${esc(t('graduate'))}</span>${yn('graduate', d.graduate)}</div>` : ''}
+        ${KINDS[d.kind].biz ? `<div class="q"><span class="q__label"><span class="pic" aria-hidden="true">${ic('🚀')}</span>${esc(t('graduate'))}</span>${yn('graduate', d.graduate)}</div>` : ''}
         <button class="big big--go" type="button" id="next">${esc(t('next'))} →</button>`;
       view.querySelectorAll('button[data-d]').forEach((b) => b.addEventListener('click', () => {
         const input = $(`#m-${b.dataset.k}`);
@@ -778,7 +866,7 @@
     photo() {
       const d = state.draft;
       if (!d || !d.project_id) return go('work');
-      let html = `${dots(3)}<h1>📷 ${esc(t('q3'))}</h1>`;
+      let html = `${dots(3)}<h1>${ic('📷')} ${esc(t('q3'))}</h1>`;
       d.photos.forEach((p, i) => {
         html += `<div class="shot" data-i="${i}"><img src="${p.data}" alt="Photo ${i + 1}"><div class="shot__body">
           <div class="q"><span class="q__label">${esc(t('personInPhoto'))}</span>${yn('person', p.person)}</div>`;
@@ -799,10 +887,10 @@
             }
           }
         }
-        html += `<button type="button" class="remove" data-rm="${i}">🗑️ ${esc(t('removePhoto'))}</button></div></div>`;
+        html += `<button type="button" class="remove" data-rm="${i}">${ic('🗑')} ${esc(t('removePhoto'))}</button></div></div>`;
       });
       if (d.photos.length < 3) {
-        html += `<label class="camera"><span class="pic" aria-hidden="true">📷</span>${esc(d.photos.length ? t('anotherPhoto') : t('takePhoto'))}<input id="photo-input" type="file" accept="image/*" capture="environment"></label>`;
+        html += `<label class="camera"><span class="pic" aria-hidden="true">${ic('📷')}</span>${esc(d.photos.length ? t('anotherPhoto') : t('takePhoto'))}<input id="photo-input" type="file" accept="image/*" capture="environment"></label>`;
       }
       html += `<p id="err" class="alert" role="alert" hidden></p><button class="big big--go" type="button" id="next">${esc(d.photos.length ? t('next') : t('noPhoto'))} →</button>`;
       view.innerHTML = html;
@@ -834,27 +922,27 @@
     check() {
       const d = state.draft;
       if (!d || !d.project_id) return go('work');
-      const nums = questions(d.kind).map((q) => `<div class="row"><span class="pic">${q.pic}</span><span>${esc(q.text)} <strong>${esc(q.key === 'monthly_revenue' ? money(d.metrics[q.key]) : d.metrics[q.key] || 0)}</strong></span></div>`).join('');
+      const nums = questions(d.kind).map((q) => `<div class="row"><span class="pic">${ic(q.pic)}</span><span>${esc(q.text)} <strong>${esc(q.key === 'monthly_revenue' ? money(d.metrics[q.key]) : d.metrics[q.key] || 0)}</strong></span></div>`).join('');
       // What this report will cost to send (photos and voice are most of it)
       const clips = [d.voice].concat(d.photos.map((p) => p.consentAudio)).filter(Boolean);
       const bytes = 3000 + d.photos.reduce((n, p) => n + p.data.length, 0) + clips.reduce((n, c) => n + c.data.length, 0);
-      const gps = { ok: `📍 ${esc(t('gpsOk'))}`, wait: `📍 ${esc(t('gpsWait'))}`, no: esc(t('gpsNo')) }[d.gpsState] || '';
+      const gps = { ok: esc(t('gpsOk')), wait: esc(t('gpsWait')), no: esc(t('gpsNo')) }[d.gpsState] || '';
       const editing = d.mode === 'edit';
-      view.innerHTML = `${editing ? '' : dots(4)}<h1>${editing ? `✏️ ${esc(t('fixTitle'))}` : `✅ ${esc(t('q4'))}`}</h1>
+      view.innerHTML = `${editing ? '' : dots(4)}<h1>${editing ? `${ic('✏')} ${esc(t('fixTitle'))}` : `${ic('✅')} ${esc(t('q4'))}`}</h1>
         <div class="summary">
-          <div class="row"><span class="pic">${KINDS[d.kind].pic}</span><strong>${esc(d.project_name)}</strong></div>
+          <div class="row"><span class="pic">${ic(KINDS[d.kind].pic)}</span><strong>${esc(d.project_name)}</strong></div>
           ${nums}
-          ${KINDS[d.kind].biz && d.graduate != null ? `<div class="row"><span class="pic">🚀</span><span>${esc(t('graduate'))} <strong>${esc(d.graduate ? t('yes') : t('no'))}</strong></span></div>` : ''}
-          ${editing ? `<div class="row"><span class="pic">📷</span><span>${esc(t('fixNote'))}</span></div>` : `<div class="row"><span class="pic">📷</span><span>${esc(t('photos'))}: <strong>${d.photos.length || esc(t('none'))}</strong></span></div>`}
-          <div class="row"><span class="pic">📅</span><span>${esc(d.date === today() ? t('today') : d.date)}</span><button class="link" type="button" id="ch-date">${esc(t('change'))}</button></div>
-          ${editing ? '' : `<div class="row"><span class="pic">🗺️</span><span>${gps}</span></div>`}
-          ${!editing && d.voice ? `<div class="row"><span class="pic">🎤</span><span>${esc(t('voiceNoteShort'))} <strong>${clock(d.voice.seconds)}</strong></span></div>` : ''}
-          ${editing ? '' : `<div class="row"><span class="pic">📶</span><span>${esc(t2('toSend', { s: fmtBytes(bytes) }))}${holdMedia() && (d.photos.length || clips.length) ? ` · ${esc(t('heldOne'))}` : ''}</span></div>`}
+          ${KINDS[d.kind].biz && d.graduate != null ? `<div class="row"><span class="pic">${ic('🚀')}</span><span>${esc(t('graduate'))} <strong>${esc(d.graduate ? t('yes') : t('no'))}</strong></span></div>` : ''}
+          ${editing ? `<div class="row"><span class="pic">${ic('📷')}</span><span>${esc(t('fixNote'))}</span></div>` : `<div class="row"><span class="pic">${ic('📷')}</span><span>${esc(t('photos'))}: <strong>${d.photos.length || esc(t('none'))}</strong></span></div>`}
+          <div class="row"><span class="pic">${ic('📅')}</span><span>${esc(d.date === today() ? t('today') : d.date)}</span><button class="link" type="button" id="ch-date">${esc(t('change'))}</button></div>
+          ${editing ? '' : `<div class="row"><span class="pic">${ic('🗺')}</span><span>${gps}</span></div>`}
+          ${!editing && d.voice ? `<div class="row"><span class="pic">${ic('🎤')}</span><span>${esc(t('voiceNoteShort'))} <strong>${clock(d.voice.seconds)}</strong></span></div>` : ''}
+          ${editing ? '' : `<div class="row"><span class="pic">${ic('📶')}</span><span>${esc(t2('toSend', { s: fmtBytes(bytes) }))}${holdMedia() && (d.photos.length || clips.length) ? ` · ${esc(t('heldOne'))}` : ''}</span></div>`}
         </div>
         <div class="q" id="date-box" hidden><label for="date">${esc(t('date'))}</label><input class="text" type="date" id="date" value="${esc(d.date)}" max="${today()}"></div>
         <div class="q"><label for="note">${esc(t('note'))}</label><textarea class="text" id="note" maxlength="2000">${esc(d.note)}</textarea></div>
-        ${editing ? '' : `<div class="q"><span class="q__label">🎤 ${esc(t('voiceNote'))}</span>${recorderHtml('note', d.voice, t('recordVoice'))}</div>`}
-        <button class="big big--go" type="button" id="save">💾 ${esc(t('save'))}</button>`;
+        ${editing ? '' : `<div class="q"><span class="q__label">${ic('🎤')} ${esc(t('voiceNote'))}</span>${recorderHtml('note', d.voice, t('recordVoice'))}</div>`}
+        <button class="big big--go" type="button" id="save">${ic('💾')} ${esc(t('save'))}</button>`;
       $('#ch-date').addEventListener('click', () => { $('#date-box').hidden = false; $('#date').focus(); });
       $('#date').addEventListener('change', (e) => { d.date = e.target.value || today(); keep(); });
       $('#note').addEventListener('input', (e) => { d.note = e.target.value; keep(); });
@@ -865,9 +953,9 @@
     // ----- Saved -----
     done() {
       const fixed = state.lastSave === 'edit';
-      view.innerHTML = `<div class="done"><div class="pic">✅</div><h1>${esc(fixed ? t('fixSaved') : t('savedTitle'))}</h1><p>${esc(t('savedText'))}</p></div>
-        <button class="big" type="button" id="again"><span class="ico">➕</span>${esc(t('another'))}</button>
-        <button class="big big--outline" type="button" data-go="home"><span class="ico">🏠</span>${esc(t('home'))}</button>`;
+      view.innerHTML = `<div class="done"><div class="pic">${ic('✅')}</div><h1>${esc(fixed ? t('fixSaved') : t('savedTitle'))}</h1><p>${esc(t('savedText'))}</p></div>
+        <button class="big" type="button" id="again"><span class="ico">${ic('➕')}</span>${esc(t('another'))}</button>
+        <button class="big big--outline" type="button" data-go="home"><span class="ico">${ic('🏠')}</span>${esc(t('home'))}</button>`;
       $('#again').addEventListener('click', () => { state.draft = newDraft(); keep(); go('work'); });
     },
 
@@ -878,33 +966,33 @@
       const others = state.queue.filter((i) => !isMine(i));
       const gone = others.filter((i) => !officerById(i.officer_id)).length;
       const phoneRows = state.queue.filter(isMine).map((i) => {
-        let chip = `<span class="chip chip--phone">📱 ${esc(t('onPhone'))}</span>`;
+        let chip = `<span class="chip chip--phone">${ic('📱')} ${esc(t('onPhone'))}</span>`;
         let extra = '';
         if (i.status === 'error') {
-          chip = `<span class="chip chip--error">✏️ ${esc(t('error'))}</span>`;
-          extra = `<div class="note">💬 ${esc(i.error)}</div><button type="button" class="link" data-del="${esc(i.client_uuid)}">🗑️ ${esc(t('removeIt'))}</button>`;
+          chip = `<span class="chip chip--error">${ic('✏')} ${esc(t('error'))}</span>`;
+          extra = `<div class="note">${ic('💬')} ${esc(i.error)}</div><button type="button" class="link" data-del="${esc(i.client_uuid)}">${ic('🗑')} ${esc(t('removeIt'))}</button>`;
         } else if (i.status === 'conflict') {
-          chip = `<span class="chip chip--error">🤔 ${esc(t('choose'))}</span>`;
+          chip = `<span class="chip chip--error">${ic('🤔')} ${esc(t('choose'))}</span>`;
           extra = `<button type="button" class="link" data-go="conflict">${esc(t('twoVersions'))}</button>`;
         } else if (i.op === 'update') {
-          chip = `<span class="chip chip--phone">✏️ ${esc(t('fixWaiting'))}</span>`;
+          chip = `<span class="chip chip--phone">${ic('✏')} ${esc(t('fixWaiting'))}</span>`;
         } else if (i.op === 'create' && i.created && ((i.photos || []).length || (i.audio || []).length)) {
-          extra = `<div class="small muted" style="flex-basis:100%">${(i.photos || []).length ? `📷 ${esc(t2('photosSent', { a: i.sentPhotos.length, b: i.photos.length }))}` : ''}${(i.audio || []).length ? ` 🎤 ${(i.sentAudio || []).length}/${i.audio.length}` : ''}${holdMedia() && mediaLeft(i) ? ` · 📶 ${esc(t('heldOne'))}` : ''}</div>`;
+          extra = `<div class="small muted" style="flex-basis:100%">${(i.photos || []).length ? `${ic('📷')} ${esc(t2('photosSent', { a: i.sentPhotos.length, b: i.photos.length }))}` : ''}${(i.audio || []).length ? ` ${ic('🎤')} ${(i.sentAudio || []).length}/${i.audio.length}` : ''}${holdMedia() && mediaLeft(i) ? ` · ${ic('📶')} ${esc(t('heldOne'))}` : ''}</div>`;
         }
         const date = i.payload.entry_date || '';
-        return `<div class="report"><span class="pic">${pic(i.kind)}</span><div class="what"><strong>${esc(i.project_name || i.label)}</strong><span class="small muted">${esc(date)}</span></div>${chip}${extra}</div>`;
+        return `<div class="report"><span class="pic">${ic(pic(i.kind))}</span><div class="what"><strong>${esc(i.project_name || i.label)}</strong><span class="small muted">${esc(date)}</span></div>${chip}${extra}</div>`;
       });
       const serverRows = store.get(mineKey(), []).map((m) => {
         const canFix = m.review_status !== 'approved' && !fixing.has(m.client_uuid) && m.version != null;
-        return `<div class="report"><span class="pic">${pic(kindOfReport(m))}</span><div class="what"><strong>${esc(m.project)}</strong><span class="small muted">${esc(String(m.entry_date).slice(0, 10))}</span></div>
-          <span class="chip chip--${esc(m.review_status)}">${{ approved: '✅', pending: '⏳', rejected: '✏️' }[m.review_status] || ''} ${esc(t(m.review_status))}</span>
-          ${m.review_status === 'rejected' && m.review_comment ? `<div class="note">💬 ${esc(m.review_comment)}</div>` : ''}
-          ${canFix ? `<button type="button" class="fixbtn" data-fix="${esc(m.client_uuid)}">✏️ ${esc(t('fix'))}</button>` : ''}</div>`;
+        return `<div class="report"><span class="pic">${ic(pic(kindOfReport(m)))}</span><div class="what"><strong>${esc(m.project)}</strong><span class="small muted">${esc(String(m.entry_date).slice(0, 10))}</span></div>
+          <span class="chip chip--${esc(m.review_status)}">${ic({ approved: '✅', pending: '⏳', rejected: '✏️' }[m.review_status] || '')} ${esc(t(m.review_status))}</span>
+          ${m.review_status === 'rejected' && m.review_comment ? `<div class="note">${ic('💬')} ${esc(m.review_comment)}</div>` : ''}
+          ${canFix ? `<button type="button" class="fixbtn" data-fix="${esc(m.client_uuid)}">${ic('✏')} ${esc(t('fix'))}</button>` : ''}</div>`;
       });
       const last = store.get('srca.lastSync', null);
-      view.innerHTML = `<h1>📋 ${esc(t('myEntries'))}</h1>${phoneRows.concat(serverRows).join('') || `<p class="muted">${esc(t('nothingYet'))}</p>`}
-        ${others.length - gone ? `<p class="small muted">📱 ${esc(t('othersN', others.length - gone))}</p>` : ''}
-        ${gone ? `<p class="small muted">📱 ${esc(t('loggedOutN', gone))}</p>` : ''}
+      view.innerHTML = `<h1>${ic('📋')} ${esc(t('myEntries'))}</h1>${phoneRows.concat(serverRows).join('') || `<p class="muted">${esc(t('nothingYet'))}</p>`}
+        ${others.length - gone ? `<p class="small muted">${ic('📱')} ${esc(t('othersN', others.length - gone))}</p>` : ''}
+        ${gone ? `<p class="small muted">${ic('📱')} ${esc(t('loggedOutN', gone))}</p>` : ''}
         <p class="center small muted">${esc(t('lastSent'))}: ${esc(last ? new Date(last).toLocaleString() : t('never'))}</p>`;
       view.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm(t('removeAsk'))) return;
@@ -926,14 +1014,14 @@
       const office = item.server;
       const rows = conflictRows(kind, mine, office);
       const card = (cls, title, vals, btn) => `<div class="ver ver--${cls}"><div class="ver__head">${title}</div>
-        ${rows.map((r) => `<div class="ver__row${r.differs ? ' ver__row--diff' : ''}"><span class="ver__label">${r.pic} ${esc(r.label)}</span><strong>${esc(r.fmt(vals[r.key]))}</strong></div>`).join('')}
+        ${rows.map((r) => `<div class="ver__row${r.differs ? ' ver__row--diff' : ''}"><span class="ver__label">${ic(r.pic)} ${esc(r.label)}</span><strong>${esc(r.fmt(vals[r.key]))}</strong></div>`).join('')}
         ${btn}</div>`;
-      view.innerHTML = `<h1>🤔 ${esc(t('twoVersions'))}</h1>
+      view.innerHTML = `<h1>${ic('🤔')} ${esc(t('twoVersions'))}</h1>
         <p class="muted">${esc(t('twoWhy'))}</p>
-        <p style="margin:0 0 12px"><strong>${KINDS[kind] ? KINDS[kind].pic : ''} ${esc(item.project_name || item.label)}</strong></p>
+        <p style="margin:0 0 12px"><strong>${KINDS[kind] ? ic(KINDS[kind].pic) : ''} ${esc(item.project_name || item.label)}</strong></p>
         <div class="versions">
-          ${card('mine', `📱 ${esc(t('yourPhone'))}`, mine, `<button class="big big--go" type="button" id="keep-mine">${esc(t('keepMine'))}</button>`)}
-          ${card('office', `🏢 ${esc(t('office'))}${office.updated_by ? ` · ${esc(office.updated_by)}` : ''}`, office, `<button class="big big--outline big--go" type="button" id="keep-office">${esc(t('keepOffice'))}</button>`)}
+          ${card('mine', `${ic('📱')} ${esc(t('yourPhone'))}`, mine, `<button class="big big--go" type="button" id="keep-mine">${esc(t('keepMine'))}</button>`)}
+          ${card('office', `${ic('🏢')} ${esc(t('office'))}${office.updated_by ? ` · ${esc(office.updated_by)}` : ''}`, office, `<button class="big big--outline big--go" type="button" id="keep-office">${esc(t('keepOffice'))}</button>`)}
         </div>`;
       $('#keep-mine').addEventListener('click', async () => {
         item.payload = { ...item.payload, base_version: office.version };
@@ -959,12 +1047,12 @@
       const u = me();
       const waitingFor = (id) => state.queue.filter((i) => i.officer_id === id).length;
       const gone = state.queue.filter((i) => i.officer_id && !officerById(i.officer_id)).length;
-      view.innerHTML = `<h1>👥 ${esc(t('whoUses'))}</h1>
+      view.innerHTML = `<h1>${ic('👥')} ${esc(t('whoUses'))}</h1>
         ${officers().map((o) => `<button class="big ${u && u.id === o.id && !state.locked ? '' : 'big--outline'}" type="button" data-person="${o.id}">
           <span class="ico avatar" aria-hidden="true">${esc((o.name || '?').trim()[0].toUpperCase())}</span>
-          <span>${esc(o.name)}${o.expired ? `<small class="sub">🔑 ${esc(t('needsLogin'))}</small>` : ''}${waitingFor(o.id) ? `<small class="sub">📱 ${esc(t('waitingN', waitingFor(o.id)))}</small>` : ''}</span></button>`).join('')}
-        <button class="big big--outline" type="button" id="add-person"><span class="ico">➕</span><span>${esc(t('addPerson'))}<small class="sub">📶 ${esc(t('addNeedsSignal'))}</small></span></button>
-        ${gone ? `<p class="small muted">📱 ${esc(t('loggedOutN', gone))}</p>` : ''}`;
+          <span>${esc(o.name)}${o.expired ? `<small class="sub">${ic('🔑')} ${esc(t('needsLogin'))}</small>` : ''}${waitingFor(o.id) ? `<small class="sub">${ic('📱')} ${esc(t('waitingN', waitingFor(o.id)))}</small>` : ''}</span></button>`).join('')}
+        <button class="big big--outline" type="button" id="add-person"><span class="ico">${ic('➕')}</span><span>${esc(t('addPerson'))}<small class="sub">${ic('📶')} ${esc(t('addNeedsSignal'))}</small></span></button>
+        ${gone ? `<p class="small muted">${ic('📱')} ${esc(t('loggedOutN', gone))}</p>` : ''}`;
       view.querySelectorAll('[data-person]').forEach((b) => b.addEventListener('click', () => {
         const id = Number(b.dataset.person);
         if (u && u.id === id && !state.locked) return go('home');
@@ -1012,7 +1100,7 @@
   // Big number pad for PINs. onDone(pin) returns true if it moved on, false to clear and try again.
   function keypad(title, sub, onDone) {
     let digits = '';
-    view.innerHTML = `<h1>🔢 ${esc(title)}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}
+    view.innerHTML = `<h1>${ic('🔢')} ${esc(title)}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}
       <div class="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <p id="pin-msg" class="alert" role="alert" hidden></p>
       <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}<span></span><button type="button" data-n="0">0</button><button type="button" data-del aria-label="Delete">⌫</button></div>`;
@@ -1040,7 +1128,7 @@
     state.locked = false; state.needLogin = false;
     touch();
     try { state.draft = (await kvGet(draftKey())) || null; } catch (e) { state.draft = null; }
-    toast(`👋 ${o.name.split(' ')[0]}`);
+    toast(o.name.split(' ')[0]);
     go('home');
     if (navigator.onLine) { refreshFromServer().then(() => { if (route() === 'home') render(); }); trySync(); }
   }
