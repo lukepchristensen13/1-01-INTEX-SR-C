@@ -3,7 +3,8 @@
 <h1><%= entry.project %></h1>
 <p><span class="badge badge--<%= entry.review_status %>"><%= entry.review_status %></span>
   · <%= entry.entry_type.replace('_', ' ') %> · <%= new Date(entry.entry_date).toLocaleDateString('en-AU') %>
-  · recorded by <%= entry.recorder %></p>
+  · recorded by <%= entry.recorder %>
+  · version <%= entry.version || 1 %><%= entry.updater ? ` (last changed by ${entry.updater})` : '' %></p>
 
 <div class="table-wrap" style="max-width:720px;margin-bottom:24px"><table>
   <tr><th scope="row">Place</th><td><%= [entry.village, entry.province].filter(Boolean).join(', ') %><%= entry.latitude ? ` (GPS ${entry.latitude}, ${entry.longitude})` : '' %></td></tr>
@@ -17,6 +18,12 @@
 </table></div>
 
 <h2>Photos</h2>
+<% const expected = Math.max(entry.photo_count || 0, photos.length); %>
+<% if (expected > photos.length) { %>
+  <p class="alert alert--error" style="max-width:720px"><%= photos.length %> of <%= expected %> photos received. The rest are still on the field officer's phone and will arrive when it has signal. Wait for them before approving.</p>
+<% } else if (expected) { %>
+  <p class="small">All <%= expected %> photo<%= expected === 1 ? '' : 's' %> received.</p>
+<% } %>
 <div class="photos">
   <% photos.forEach(p => { %>
     <figure style="margin:0"><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= p.photo_id %>"><figcaption class="small"><%= p.is_public ? 'Can be public' : 'Private (no consent)' %></figcaption></figure>
@@ -42,6 +49,19 @@
 </table></div>
 
 <% if (canEdit) { %>
+<details style="margin-top:24px;max-width:720px">
+  <summary>Correct the numbers or note</summary>
+  <p class="small">Saving makes a new version. If the field officer is fixing this report on their phone at the same time, their phone will show both versions and let them choose.</p>
+  <form method="post" action="/admin/entries/<%= entry.entry_id %>/edit" class="form" style="margin-top:12px">
+    <label>Date<input type="date" name="entry_date" value="<%= new Date(entry.entry_date).toISOString().slice(0, 10) %>"></label>
+    <label>People served<input type="number" min="0" name="people_served" value="<%= entry.people_served ?? '' %>"></label>
+    <label>Employees<input type="number" min="0" name="employees" value="<%= entry.employees ?? '' %>"></label>
+    <label>Hours worked<input type="number" min="0" name="hours_worked" value="<%= entry.hours_worked ?? '' %>"></label>
+    <label>Monthly revenue (SBD)<input type="number" min="0" step="0.01" name="monthly_revenue" value="<%= entry.monthly_revenue ?? '' %>"></label>
+    <label class="full">Note<textarea name="note" rows="3" maxlength="2000"><%= entry.note || '' %></textarea></label>
+    <div><button class="btn btn--outline" type="submit">Save correction</button></div>
+  </form>
+</details>
 <h2 style="margin-top:24px">Review</h2>
 <form method="post" action="/admin/entries/<%= entry.entry_id %>/review" style="display:flex;flex-direction:column;gap:12px;max-width:560px">
   <label class="field-label">Comment for the field officer (optional)<input name="comment" maxlength="300" value="<%= entry.review_comment || '' %>"></label>

@@ -43,7 +43,9 @@ Open http://localhost:3000. Every page shows sample data. Any email/password log
    DB_USER=postgres
    DB_PASSWORD=your_pgadmin_password
    ```
-5. Run `npm run db:check`. It says **Connected** and lists every table as **OK**.
+5. Run `npm run db:check`. It says **Connected** and lists every table and column as **OK**.
+
+> **Database made before December 2, 2026 (including the shared AWS RDS one)?** Run `db/migrations/002-field-sync.sql` once in the Query Tool. It adds four columns the field app needs and keeps all your data. It is safe to run twice. `npm run db:check` tells you if it is still needed.
 
 > Want a teammate's or a cloud database instead? Set `DATABASE_URL=postgres://user:pass@host:5432/srca` in `.env` and it takes priority.
 
@@ -72,7 +74,13 @@ The map opens on the whole Solomon Islands. Pins come from approved field entrie
 
 1. Run `npm start` on your laptop and open `http://<your-laptop-IP>:3000/field/` on an Android phone on the same Wi-Fi. (Install-to-home-screen and offline mode need HTTPS or localhost, so they fully work once it's on AWS with HTTPS.)
 2. Log in once with a `field` account, then in Chrome: **⋮ → Add to Home screen / Install app**.
-3. **Acceptance test:** turn on airplane mode, record 10 entries with photos, turn airplane mode off. They send by themselves. Check **Admin → Field entries**: all 10 are there with no duplicates (each entry carries its own id, so a retry can't double-save).
+3. **Acceptance test:** turn on airplane mode, record 10 entries with photos, turn airplane mode off. They send by themselves. Check **Admin → Field entries**: all 10 are there with no duplicates (each entry carries its own id, so a retry can't double-save). Step-by-step script for recording it on a phone: `docs/field-app-acceptance-test.md`.
+
+How sending works:
+
+- **No duplicates:** every report and every photo gets its own id on the phone. Sending again never saves twice.
+- **Photos resume:** the report goes first, then each photo on its own (`POST /api/field/entries/:uuid/photos`). If the signal drops, the phone remembers which photos arrived and carries on from the next one. While photos are still coming, the admin entry page says "2 of 3 photos received".
+- **Two versions, pick one:** a field officer can **Fix** a report that is waiting or was sent back (`PUT /api/field/entries/:uuid`). Staff can also **Correct the numbers** on the admin entry page. Every change adds 1 to the entry's `version`. If both changed the same report, the phone shows the two versions side by side (differences highlighted) and the officer taps **Keep mine** or **Keep office**. In preview mode, fixing the sample "Home repair – Kukum" report shows this screen.
 
 How it stays light on data: photos are shrunk on the phone to about 150 KB, the app's files are cached after the first visit, and the GPS uses low-accuracy mode to save battery.
 
@@ -123,6 +131,6 @@ Search the views for `[` to find them: contact person name/role, board members, 
 ## Not built yet (from your MoSCoW board)
 
 - Auto-reply and staff email alerts, AI draft replies: **Won't Have** this version.
-- Edit-after-sync conflict screen: entries are create-only from the phone, so two people can't overwrite each other. If you add editing, compare `updated_at` and show both versions.
+- Changing photos in a fix: a fix changes the numbers, date and note; the photos stay as sent.
 - Site management with drafts/version history for page text (pages are EJS templates today).
 - CSRF tokens: cookies are `SameSite=Lax`, which blocks most cross-site form posts. Add a CSRF package if your instructors require it.

@@ -32,7 +32,16 @@ router.get('/api/field/me', (req, res) => (req.session.user ? res.json({ user: r
 router.get('/api/field/projects', (req, res) => res.json(S.fieldProjects));
 router.get('/api/field/my-entries', (req, res) => res.json(S.myEntries));
 router.get('/api/field/overdue', (req, res) => res.json(S.overdue));
-router.post('/api/field/entries', (req, res) => res.status(201).json({ ok: true, entry_id: 0, preview: true }));
+router.post('/api/field/entries', (req, res) => res.status(201).json({ ok: true, entry_id: 0, version: 1, photos_received: [], preview: true }));
+router.post('/api/field/entries/:uuid/photos', (req, res) => res.status(201).json({ ok: true, photo_id: 0, preview: true }));
+// Preview: fixing the sample "Home repair" report shows the two-versions screen, as if the office changed it too
+router.put('/api/field/entries/:uuid', (req, res) => {
+  const e = S.myEntries.find((m) => m.client_uuid === req.params.uuid);
+  if (e && e.preview_conflict && Number(req.body.base_version) < 2) {
+    return res.status(409).json({ conflict: true, server: { ...e.preview_conflict, version: 2, updated_by: 'Preview Admin' } });
+  }
+  res.json({ ok: true, version: (Number(req.body.base_version) || 1) + 1, preview: true });
+});
 router.get('/api/map/points', (req, res) => res.json(S.mapPoints));
 
 // ---------- Admin site ----------

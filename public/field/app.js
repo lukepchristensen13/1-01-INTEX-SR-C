@@ -17,480 +17,405 @@
 // Talks to the same API as before (routes/api.js): /api/field/login, /me, /projects,
 // /my-entries, /overdue and POST /api/field/entries. The outbox format is unchanged,
 // so entries saved by the previous version of the app still send.
-(function() {
-        'use strict';
+//
+// Version 3 adds:
+//  - Photos send ONE AT A TIME after the report. If the signal drops, sending carries
+//    on from the next photo instead of starting again (POST /api/field/entries/:uuid/photos).
+//  - "Fix" for a report already sent. If the office changed the same report meanwhile,
+//    the phone shows both versions side by side and the field officer picks one.
+(function () {
+  'use strict';
 
-        // ---------- small helpers ----------
-        const $ = (sel) => document.querySelector(sel);
-        const store = {
-            get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
-            set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+  // ---------- small helpers ----------
+  const $ = (sel) => document.querySelector(sel);
+  const store = {
+    get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+    set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+  };
+  const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (crypto.getRandomValues(new Uint8Array(1))[0] & 15);
+      return (c === 'x' ? r : (r & 3) | 8).toString(16);
+    }));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- words (English + DRAFT Pijin) ----------
+  const T = {
+    en: {
+      app: 'SRCA Field App', back: 'Back', signal: 'Signal', noSignal: 'No signal',
+      newEntry: 'New report', myEntries: 'My reports', logOut: 'Log out',
+      ready: 'Ready to work', noneWaiting: 'No reports waiting.',
+      allSent: 'All reports sent', lastSent: 'Last sent', never: 'not yet',
+      savedN: '{n} saved on phone', willSend: 'They send by themselves when there is signal.',
+      sendingN: 'Sending {n}…', keepOpen: 'Please keep the app open.',
+      signInAgain: 'Log in again to send', signInWhy: 'Your reports are safe on this phone. Ask your supervisor to log in.',
+      tipOffline: 'No signal is OK. Keep working. Reports wait on the phone.',
+      overdue: '{n} water station(s) need a visit:',
+      q1: 'What work did you do?', q1b: 'Which one?', q2: 'Count', q3: 'Take a photo', q4: 'Check and save',
+      noProjects: 'No projects of this kind on this phone yet. Connect to signal once to download the list, or ask the office.',
+      next: 'Next', noPhoto: 'No photo', save: 'Save report',
+      savedTitle: 'Saved on phone', savedText: 'It sends by itself when there is signal.', another: 'New report', home: 'Home',
+      takePhoto: 'Take photo', anotherPhoto: 'Take another photo', removePhoto: 'Remove photo',
+      personInPhoto: 'Is there a person in the photo?', saidYes: 'Did they say YES to sharing the photo?',
+      personName: "Person's name", isChild: 'Is this person a child?', parentYes: 'Did the mother or father say YES?',
+      parentName: "Mother or father's name", cannotUse: 'We cannot use this photo. Remove it, or take a photo with no people.',
+      answer: 'Please tap YES or NO for each question.', needName: 'Please write the name of each person in the photos.',
+      yes: 'YES', no: 'NO', date: 'Date', today: 'Today', change: 'Change',
+      gpsOk: 'Location saved', gpsWait: 'Finding location…', gpsNo: 'No location found. That is OK.',
+      note: 'Anything to say? (you can skip this)', photos: 'Photos', none: 'none',
+      onPhone: 'On phone', pending: 'Being checked', approved: 'Approved', rejected: 'Needs fixing', error: 'Needs fixing',
+      removeIt: 'Remove from phone', removeAsk: 'Remove this report from the phone? It has not been sent.',
+      nothingYet: 'No reports yet.',
+      workers: 'How many workers this month?', hours: 'How many hours did they work?', money: 'Money earned this month (SBD)',
+      graduate: 'Did a worker leave to start their own business?',
+      loginTitle: 'Log in', loginHelp: 'A supervisor logs this phone in once, with signal. After that the app works with no signal.',
+      email: 'Email', password: 'Password', code: '6-digit code from the authenticator app', loginBtn: 'Log in',
+      needSignalLogin: 'You need signal to log in.', sentN: '{n} report(s) sent to the office',
+      logoutAsk: '{n} report(s) are still on this phone. They will send after the next person logs in. Log out?',
+      phoneFull: 'The phone is full. Delete some photos from the phone and try again.',
+      draftLang: '',
+      fix: 'Fix', fixTitle: 'Fix report', fixNote: 'Photos stay the same.', fixSaved: 'Fix saved on phone',
+      fixWaiting: 'Fix waiting to send', photosSent: '{a} of {b} photos sent',
+      chooseN: '{n} report(s) waiting for you to choose', chooseWhy: 'The office changed a report you fixed.', choose: 'Choose',
+      twoVersions: 'Two versions. Pick one.', twoWhy: 'The office changed this report while you were fixing it.',
+      yourPhone: 'Your phone', office: 'Office', keepMine: 'Keep mine', keepOffice: 'Keep office',
+      keptMine: 'Your version will be sent.', keptOffice: 'Office version kept.', noteShort: 'Note', changedBy: 'Changed by',
+    },
+    pjn: {
+      app: 'SRCA Fild App', back: 'Go bak', signal: 'Netwok', noSignal: 'No netwok',
+      newEntry: 'Niu ripot', myEntries: 'Ripot blong mi', logOut: 'Lusim app',
+      ready: 'Redi fo wok', noneWaiting: 'No eni ripot hem weit.',
+      allSent: 'Evri ripot hem go finis', lastSent: 'Las taem hem go', never: 'no yet',
+      savedN: '{n} stap long fon', willSend: 'Bae olketa go seleva taem netwok hem kam.',
+      sendingN: 'Sendim {n}…', keepOpen: 'Plis lusim app hem open.',
+      signInAgain: 'Saen in moa fo sendim', signInWhy: 'Ripot blong iu sef long fon ia. Askem supavaesa fo saen in.',
+      tipOffline: 'No netwok hem oraet. Gohed wok. Ripot weit long fon.',
+      overdue: '{n} wota stesin nidim visit:',
+      q1: 'Wanem wok nao iu duim?', q1b: 'Wanem wan?', q2: 'Kaontim', q3: 'Tekem foto', q4: 'Jekem an sevem',
+      noProjects: 'No eni projek olsem long fon ia yet. Konek long netwok wantaem, o askem ofis.',
+      next: 'Go hed', noPhoto: 'No foto', save: 'Sevem ripot',
+      savedTitle: 'Hem sev long fon', savedText: 'Bae hem go seleva taem netwok hem kam.', another: 'Niu ripot', home: 'Hom',
+      takePhoto: 'Tekem foto', anotherPhoto: 'Tekem nara foto', removePhoto: 'Tekaotem foto',
+      personInPhoto: 'Eniwan stap long foto?', saidYes: 'Olketa talem YES fo serem foto?',
+      personName: 'Nem blong man o mere', isChild: 'Hem pikinini?', parentYes: 'Mami o dadi talem YES?',
+      parentName: 'Nem blong mami o dadi', cannotUse: 'Iumi no save iusim foto ia. Tekaotem, o tekem foto wea no eni pipol.',
+      answer: 'Plis tapim YES o NO fo evri kwestin.', needName: 'Plis raetem nem blong evriwan long foto.',
+      yes: 'YES', no: 'NO', date: 'Det', today: 'Tude', change: 'Senisim',
+      gpsOk: 'Ples hem sev', gpsWait: 'Lukaotem ples…', gpsNo: 'No faendem ples. Hem oraet.',
+      note: 'Eni samting fo talem? (iu save skipim)', photos: 'Foto', none: 'nating',
+      onPhone: 'Stap long fon', pending: 'Olketa lukluk', approved: 'Olketa agri', rejected: 'Mas fiksim', error: 'Mas fiksim',
+      removeIt: 'Tekaotem long fon', removeAsk: 'Tekaotem ripot ia long fon? Hem no go yet.',
+      nothingYet: 'No eni ripot yet.',
+      workers: 'Hamas wakaman long mans ia?', hours: 'Hamas aoa olketa wok?', money: 'Mani kam insaed long mans ia (SBD)',
+      graduate: 'Wanfala wakaman hem lusim fo statem bisnis blong hem?',
+      loginTitle: 'Saen in', loginHelp: 'Supavaesa saen in fo fon ia wantaem, taem netwok hem stap. Afta, app hem wok nomata no netwok.',
+      email: 'Imel', password: 'Paswod', code: '6-namba kod', loginBtn: 'Saen in',
+      needSignalLogin: 'Iu nidim netwok fo saen in.', sentN: '{n} ripot hem go long ofis',
+      logoutAsk: '{n} ripot stap long fon yet. Olketa bae go afta nara man saen in. Lusim app?',
+      phoneFull: 'Fon hem ful. Tekaotem samfala foto long fon an traem moa.',
+      draftLang: 'Pijin hem draft nomoa. Honiara tim mas jekem.',
+      fix: 'Fiksim', fixTitle: 'Fiksim ripot', fixNote: 'Foto hem stap semsem.', fixSaved: 'Senis hem sev long fon',
+      fixWaiting: 'Senis weit fo go', photosSent: '{a} long {b} foto hem go',
+      chooseN: '{n} ripot nidim iu fo jusim', chooseWhy: 'Ofis senisim wanfala ripot wea iu fiksim.', choose: 'Jusim',
+      twoVersions: 'Tufala kaen. Jusim wanfala.', twoWhy: 'Ofis senisim ripot ia taem iu fiksim.',
+      yourPhone: 'Fon blong iu', office: 'Ofis', keepMine: 'Kipim blong mi', keepOffice: 'Kipim blong ofis',
+      keptMine: 'Bae blong iu go.', keptOffice: 'Blong ofis nao stap.', noteShort: 'Not', changedBy: 'Hu senisim',
+    },
+  };
+  let lang = (document.cookie.match(/(?:^|;\s*)srca_lang=(\w+)/) || [])[1] || 'en';
+  if (!T[lang]) lang = 'en';
+  function t(k, n) {
+    const s = String(T[lang][k] != null ? T[lang][k] : T.en[k]).replace('{n}', n);
+    return lang === 'en' ? s.replace('(s)', n === 1 ? '' : 's') : s.replace('(s)', '');
+  }
+  // Words with two numbers, e.g. "2 of 3 photos sent"
+  function t2(k, vars) { return Object.keys(vars).reduce((s, v) => s.replace(`{${v}}`, vars[v]), t(k)); }
+  function setLang(l) {
+    lang = l;
+    // Cookie (IS 403) so the choice is remembered on this phone
+    document.cookie = `srca_lang=${l}; path=/; max-age=31536000; SameSite=Lax`;
+    render();
+  }
+
+  // ---------- kinds of work (match projects.category in the database) ----------
+  // Each kind has a picture and 1-2 simple questions mapped to field_entries columns.
+  const KINDS = {
+    water: { pic: '💧', en: 'Water', pjn: 'Wota', type: 'visit',
+      qs: [['people_served', '👪', 'How many people will use the water?', 'Hamas pipol bae iusim wota?']] },
+    housing: { pic: '🏠', en: 'House repair', pjn: 'Fiksim haos', type: 'visit',
+      qs: [['people_served', '👪', 'How many people live in the house?', 'Hamas pipol stap long haos?']] },
+    education: { pic: '🎓', en: 'School', pjn: 'Skul', type: 'people_served',
+      qs: [['people_served', '🧒', 'How many children did we help?', 'Hamas pikinini iumi helpem?']] },
+    humanitarian: { pic: '🍚', en: 'Emergency help', pjn: 'Help long hadtaem', type: 'people_served',
+      qs: [['people_served', '👪', 'How many people got help?', 'Hamas pipol kasem help?']] },
+    business: { pic: '🏪', en: 'Business', pjn: 'Bisnis', type: 'business_metrics', biz: true },
+  };
+  const BIZ_QS = [['employees', '👷', 'workers', 1], ['hours_worked', '⏱️', 'hours', 10], ['monthly_revenue', '💵', 'money', 100]];
+  const kindName = (k) => (KINDS[k] ? KINDS[k][lang] : k);
+  const questions = (k) => (KINDS[k].biz
+    ? BIZ_QS.map((q) => ({ key: q[0], pic: q[1], text: t(q[2]), step: q[3] }))
+    : KINDS[k].qs.map((q) => ({ key: q[0], pic: q[1], text: lang === 'pjn' ? q[3] : q[2], step: 1 })));
+
+  // ---------- storage on the phone (IndexedDB: outbox + draft) ----------
+  // Version 2 adds the "kv" store for the unfinished draft. The "outbox" from version 1 is kept as is.
+  let dbPromise;
+  function idb() {
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open('srca-field', 2);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains('outbox')) d.createObjectStore('outbox', { keyPath: 'client_uuid' });
+          if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
         };
-        const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
-        const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
-            'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-                const r = (crypto.getRandomValues(new Uint8Array(1))[0] & 15);
-                return (c === 'x' ? r : (r & 3) | 8).toString(16);
-            }));
-        const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    return dbPromise;
+  }
+  async function tx(name, mode, fn) {
+    const d = await idb();
+    return new Promise((resolve, reject) => {
+      const x = d.transaction(name, mode);
+      const result = fn(x.objectStore(name));
+      x.oncomplete = () => resolve(result && 'result' in result ? result.result : undefined);
+      x.onerror = () => reject(x.error);
+    });
+  }
+  const outboxAll = () => tx('outbox', 'readonly', (s) => s.getAll());
+  const outboxPut = (item) => tx('outbox', 'readwrite', (s) => s.put(item));
+  const outboxDelete = (id) => tx('outbox', 'readwrite', (s) => s.delete(id));
+  const kvGet = (k) => tx('kv', 'readonly', (s) => s.get(k));
+  const kvSet = (k, v) => tx('kv', 'readwrite', (s) => s.put(v, k));
+  const kvDel = (k) => tx('kv', 'readwrite', (s) => s.delete(k));
+  // Ask Android not to clear our data when the phone is low on space
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-        // ---------- words (English + DRAFT Pijin) ----------
-        const T = {
-            en: {
-                app: 'SRCA Field App',
-                back: 'Back',
-                signal: 'Signal',
-                noSignal: 'No signal',
-                newEntry: 'New report',
-                myEntries: 'My reports',
-                logOut: 'Log out',
-                ready: 'Ready to work',
-                noneWaiting: 'No reports waiting.',
-                allSent: 'All reports sent',
-                lastSent: 'Last sent',
-                never: 'not yet',
-                savedN: '{n} saved on phone',
-                willSend: 'They send by themselves when there is signal.',
-                sendingN: 'Sending {n}…',
-                keepOpen: 'Please keep the app open.',
-                signInAgain: 'Log in again to send',
-                signInWhy: 'Your reports are safe on this phone. Ask your supervisor to log in.',
-                tipOffline: 'No signal is OK. Keep working. Reports wait on the phone.',
-                overdue: '{n} water station(s) need a visit:',
-                q1: 'What work did you do?',
-                q1b: 'Which one?',
-                q2: 'Count',
-                q3: 'Take a photo',
-                q4: 'Check and save',
-                noProjects: 'No projects of this kind on this phone yet. Connect to signal once to download the list, or ask the office.',
-                next: 'Next',
-                noPhoto: 'No photo',
-                save: 'Save report',
-                savedTitle: 'Saved on phone',
-                savedText: 'It sends by itself when there is signal.',
-                another: 'New report',
-                home: 'Home',
-                takePhoto: 'Take photo',
-                anotherPhoto: 'Take another photo',
-                removePhoto: 'Remove photo',
-                personInPhoto: 'Is there a person in the photo?',
-                saidYes: 'Did they say YES to sharing the photo?',
-                personName: "Person's name",
-                isChild: 'Is this person a child?',
-                parentYes: 'Did the mother or father say YES?',
-                parentName: "Mother or father's name",
-                cannotUse: 'We cannot use this photo. Remove it, or take a photo with no people.',
-                answer: 'Please tap YES or NO for each question.',
-                needName: 'Please write the name of each person in the photos.',
-                yes: 'YES',
-                no: 'NO',
-                date: 'Date',
-                today: 'Today',
-                change: 'Change',
-                gpsOk: 'Location saved',
-                gpsWait: 'Finding location…',
-                gpsNo: 'No location found. That is OK.',
-                note: 'Anything to say? (you can skip this)',
-                photos: 'Photos',
-                none: 'none',
-                onPhone: 'On phone',
-                pending: 'Being checked',
-                approved: 'Approved',
-                rejected: 'Needs fixing',
-                error: 'Needs fixing',
-                removeIt: 'Remove from phone',
-                removeAsk: 'Remove this report from the phone? It has not been sent.',
-                nothingYet: 'No reports yet.',
-                workers: 'How many workers this month?',
-                hours: 'How many hours did they work?',
-                money: 'Money earned this month (SBD)',
-                graduate: 'Did a worker leave to start their own business?',
-                loginTitle: 'Log in',
-                loginHelp: 'A supervisor logs this phone in once, with signal. After that the app works with no signal.',
-                email: 'Email',
-                password: 'Password',
-                code: '6-digit code from the authenticator app',
-                loginBtn: 'Log in',
-                needSignalLogin: 'You need signal to log in.',
-                sentN: '{n} report(s) sent to the office',
-                logoutAsk: '{n} report(s) are still on this phone. They will send after the next person logs in. Log out?',
-                phoneFull: 'The phone is full. Delete some photos from the phone and try again.',
-                draftLang: '',
-            },
-            pjn: {
-                app: 'SRCA Fild App',
-                back: 'Go bak',
-                signal: 'Netwok',
-                noSignal: 'No netwok',
-                newEntry: 'Niu ripot',
-                myEntries: 'Ripot blong mi',
-                logOut: 'Lusim app',
-                ready: 'Redi fo wok',
-                noneWaiting: 'No eni ripot hem weit.',
-                allSent: 'Evri ripot hem go finis',
-                lastSent: 'Las taem hem go',
-                never: 'no yet',
-                savedN: '{n} stap long fon',
-                willSend: 'Bae olketa go seleva taem netwok hem kam.',
-                sendingN: 'Sendim {n}…',
-                keepOpen: 'Plis lusim app hem open.',
-                signInAgain: 'Saen in moa fo sendim',
-                signInWhy: 'Ripot blong iu sef long fon ia. Askem supavaesa fo saen in.',
-                tipOffline: 'No netwok hem oraet. Gohed wok. Ripot weit long fon.',
-                overdue: '{n} wota stesin nidim visit:',
-                q1: 'Wanem wok nao iu duim?',
-                q1b: 'Wanem wan?',
-                q2: 'Kaontim',
-                q3: 'Tekem foto',
-                q4: 'Jekem an sevem',
-                noProjects: 'No eni projek olsem long fon ia yet. Konek long netwok wantaem, o askem ofis.',
-                next: 'Go hed',
-                noPhoto: 'No foto',
-                save: 'Sevem ripot',
-                savedTitle: 'Hem sev long fon',
-                savedText: 'Bae hem go seleva taem netwok hem kam.',
-                another: 'Niu ripot',
-                home: 'Hom',
-                takePhoto: 'Tekem foto',
-                anotherPhoto: 'Tekem nara foto',
-                removePhoto: 'Tekaotem foto',
-                personInPhoto: 'Eniwan stap long foto?',
-                saidYes: 'Olketa talem YES fo serem foto?',
-                personName: 'Nem blong man o mere',
-                isChild: 'Hem pikinini?',
-                parentYes: 'Mami o dadi talem YES?',
-                parentName: 'Nem blong mami o dadi',
-                cannotUse: 'Iumi no save iusim foto ia. Tekaotem, o tekem foto wea no eni pipol.',
-                answer: 'Plis tapim YES o NO fo evri kwestin.',
-                needName: 'Plis raetem nem blong evriwan long foto.',
-                yes: 'YES',
-                no: 'NO',
-                date: 'Det',
-                today: 'Tude',
-                change: 'Senisim',
-                gpsOk: 'Ples hem sev',
-                gpsWait: 'Lukaotem ples…',
-                gpsNo: 'No faendem ples. Hem oraet.',
-                note: 'Eni samting fo talem? (iu save skipim)',
-                photos: 'Foto',
-                none: 'nating',
-                onPhone: 'Stap long fon',
-                pending: 'Olketa lukluk',
-                approved: 'Olketa agri',
-                rejected: 'Mas fiksim',
-                error: 'Mas fiksim',
-                removeIt: 'Tekaotem long fon',
-                removeAsk: 'Tekaotem ripot ia long fon? Hem no go yet.',
-                nothingYet: 'No eni ripot yet.',
-                workers: 'Hamas wakaman long mans ia?',
-                hours: 'Hamas aoa olketa wok?',
-                money: 'Mani kam insaed long mans ia (SBD)',
-                graduate: 'Wanfala wakaman hem lusim fo statem bisnis blong hem?',
-                loginTitle: 'Saen in',
-                loginHelp: 'Supavaesa saen in fo fon ia wantaem, taem netwok hem stap. Afta, app hem wok nomata no netwok.',
-                email: 'Imel',
-                password: 'Paswod',
-                code: '6-namba kod',
-                loginBtn: 'Saen in',
-                needSignalLogin: 'Iu nidim netwok fo saen in.',
-                sentN: '{n} ripot hem go long ofis',
-                logoutAsk: '{n} ripot stap long fon yet. Olketa bae go afta nara man saen in. Lusim app?',
-                phoneFull: 'Fon hem ful. Tekaotem samfala foto long fon an traem moa.',
-                draftLang: 'Pijin hem draft nomoa. Honiara tim mas jekem.',
-            },
-        };
-        let lang = (document.cookie.match(/(?:^|;\s*)srca_lang=(\w+)/) || [])[1] || 'en';
-        if (!T[lang]) lang = 'en';
+  // ---------- state ----------
+  const state = { queue: [], sending: false, needLogin: false, draft: null };
 
-        function t(k, n) {
-            const s = String(T[lang][k] != null ? T[lang][k] : T.en[k]).replace('{n}', n);
-            return lang === 'en' ? s.replace('(s)', n === 1 ? '' : 's') : s.replace('(s)', '');
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg; el.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { el.hidden = true; }, 3500);
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* no body */ }
+    return { status: res.status, ok: res.ok, body };
+  }
+
+  // ---------- data from the server (cached for offline use) ----------
+  async function refreshFromServer() {
+    if (!navigator.onLine) return;
+    try {
+      const [projects, mine, overdue] = await Promise.all([
+        api('/api/field/projects'), api('/api/field/my-entries'), api('/api/field/overdue'),
+      ]);
+      if (projects.status === 401) { state.needLogin = true; return; }
+      if (projects.ok) store.set('srca.projects', projects.body);
+      if (mine.ok) store.set('srca.mine', mine.body);
+      if (overdue.ok) store.set('srca.overdue', overdue.body);
+    } catch (e) { /* stay with cached data */ }
+  }
+
+  // ---------- sending to the office ----------
+  // Outbox items (IndexedDB "outbox"):
+  //  - op 'create': a new report. The report goes first, then each photo on its own.
+  //    sentPhotos remembers which photos arrived, so a dropped signal resumes, never restarts.
+  //  - op 'update': a fix to a report already sent (base_version = the version it started from).
+  //  - no op: a report saved by app version 2, with photos inside; still sends as before.
+  // status: 'waiting' | 'error' (server said something is missing) | 'conflict' (pick a version)
+  const ENTRY_URL = '/api/field/entries';
+  const STOP = 'stop';
+  const NEXT = 'next';
+  const DONE = 'done';
+
+  async function markError(item, r) {
+    item.status = 'error';
+    item.error = ((r.body && r.body.errors) || ['Something is missing.']).join(' ');
+    await outboxPut(item);
+    return NEXT;
+  }
+
+  async function sendCreate(item) {
+    if (!item.created) {
+      const r = await api(ENTRY_URL, { method: 'POST', body: JSON.stringify(item.payload) });
+      if (r.status === 401) { state.needLogin = true; return STOP; }
+      if (r.status === 400) return markError(item, r);
+      if (!r.ok) return STOP;
+      item.created = true;
+      item.sentPhotos = (r.body && r.body.photos_received) || [];
+      await outboxPut(item);
+    }
+    for (const photo of item.photos || []) {
+      if (item.sentPhotos.includes(photo.id)) continue;
+      const r = await api(`${ENTRY_URL}/${item.payload.client_uuid}/photos`, {
+        method: 'POST', body: JSON.stringify({ client_photo_id: photo.id, data: photo.data }),
+      });
+      if (r.status === 401) { state.needLogin = true; return STOP; }
+      if (r.status === 400) return markError(item, r);
+      if (!r.ok) return STOP;
+      item.sentPhotos.push(photo.id);
+      await outboxPut(item); // remember after EVERY photo: the next try starts from the one after
+      paint();
+    }
+    return DONE;
+  }
+
+  async function sendUpdate(item) {
+    const r = await api(`${ENTRY_URL}/${item.entry_uuid}`, { method: 'PUT', body: JSON.stringify(item.payload) });
+    if (r.status === 401) { state.needLogin = true; return STOP; }
+    if (r.status === 400 || r.status === 404) return markError(item, r);
+    if (r.status === 409) {
+      if (!r.body || !r.body.server) return NEXT; // changed in the same instant: try again next time
+      item.status = 'conflict';
+      item.server = r.body.server;
+      await outboxPut(item);
+      return NEXT;
+    }
+    if (!r.ok) return STOP;
+    updateCachedReport(item.entry_uuid, { ...item.payload, version: r.body.version, review_status: 'pending' });
+    return DONE;
+  }
+
+  async function sendLegacy(item) {
+    const r = await api(ENTRY_URL, { method: 'POST', body: JSON.stringify(item.payload) });
+    if (r.status === 401) { state.needLogin = true; return STOP; }
+    if (r.status === 400) return markError(item, r);
+    return r.ok ? DONE : STOP;
+  }
+
+  async function trySync() {
+    if (state.sending || !navigator.onLine || !store.get('srca.user', null)) return;
+    const items = (await outboxAll()).filter((i) => i.status !== 'error' && i.status !== 'conflict').sort((a, b) => a.savedAt - b.savedAt);
+    if (!items.length) { await refreshFromServer(); return refreshQueue(); }
+    state.sending = true; paint();
+    let sent = 0;
+    try {
+      for (const item of items) {
+        let result;
+        try {
+          if (item.op === 'update') result = await sendUpdate(item);
+          else if (item.op === 'create') result = await sendCreate(item);
+          else result = await sendLegacy(item);
+        } catch (netErr) {
+          result = STOP; // signal dropped: try again later, nothing lost
         }
+        if (result === DONE) { await outboxDelete(item.client_uuid); sent += 1; }
+        if (result === STOP) break;
+      }
+      if (sent) {
+        state.needLogin = false;
+        store.set('srca.lastSync', Date.now());
+        toast(t('sentN', sent));
+      }
+      await refreshFromServer();
+    } finally {
+      state.sending = false;
+      await refreshQueue();
+    }
+  }
 
-        function setLang(l) {
-            lang = l;
-            // Cookie (IS 403) so the choice is remembered on this phone
-            document.cookie = `srca_lang=${l}; path=/; max-age=31536000; SameSite=Lax`;
-            render();
-        }
+  // Keep the cached copy of "my reports" in step after a fix is sent or a version is chosen
+  function updateCachedReport(uuid, values) {
+    const mine = store.get('srca.mine', []);
+    const m = mine.find((x) => x.client_uuid === uuid);
+    if (!m) return;
+    ['entry_date', 'people_served', 'employees', 'hours_worked', 'monthly_revenue', 'graduate_started_business', 'note', 'version', 'review_status']
+      .forEach((k) => { if (values[k] !== undefined) m[k] = values[k]; });
+    store.set('srca.mine', mine);
+  }
 
-        // ---------- kinds of work (match projects.category in the database) ----------
-        // Each kind has a picture and 1-2 simple questions mapped to field_entries columns.
-        const KINDS = {
-            water: {
-                pic: '💧',
-                en: 'Water',
-                pjn: 'Wota',
-                type: 'visit',
-                qs: [
-                    ['people_served', '👪', 'How many people will use the water?', 'Hamas pipol bae iusim wota?']
-                ]
-            },
-            housing: {
-                pic: '🏠',
-                en: 'House repair',
-                pjn: 'Fiksim haos',
-                type: 'visit',
-                qs: [
-                    ['people_served', '👪', 'How many people live in the house?', 'Hamas pipol stap long haos?']
-                ]
-            },
-            education: {
-                pic: '🎓',
-                en: 'School',
-                pjn: 'Skul',
-                type: 'people_served',
-                qs: [
-                    ['people_served', '🧒', 'How many children did we help?', 'Hamas pikinini iumi helpem?']
-                ]
-            },
-            humanitarian: {
-                pic: '🍚',
-                en: 'Emergency help',
-                pjn: 'Help long hadtaem',
-                type: 'people_served',
-                qs: [
-                    ['people_served', '👪', 'How many people got help?', 'Hamas pipol kasem help?']
-                ]
-            },
-            business: { pic: '🏪', en: 'Business', pjn: 'Bisnis', type: 'business_metrics', biz: true },
-        };
-        const BIZ_QS = [
-            ['employees', '👷', 'workers', 1],
-            ['hours_worked', '⏱️', 'hours', 10],
-            ['monthly_revenue', '💵', 'money', 100]
-        ];
-        const kindName = (k) => (KINDS[k] ? KINDS[k][lang] : k);
-        const questions = (k) => (KINDS[k].biz ?
-            BIZ_QS.map((q) => ({ key: q[0], pic: q[1], text: t(q[2]), step: q[3] })) :
-            KINDS[k].qs.map((q) => ({ key: q[0], pic: q[1], text: lang === 'pjn' ? q[3] : q[2], step: 1 })));
+  async function refreshQueue() {
+    state.queue = await outboxAll();
+    paint();
+    if (['home', 'list'].includes(route())) render();
+  }
 
-        // ---------- storage on the phone (IndexedDB: outbox + draft) ----------
-        // Version 2 adds the "kv" store for the unfinished draft. The "outbox" from version 1 is kept as is.
-        let dbPromise;
+  // ---------- photo: made small ON THE PHONE (about 150 KB) ----------
+  function compress(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        let q = 0.6;
+        let data = c.toDataURL('image/jpeg', q);
+        while (data.length * 0.75 > 200 * 1024 && q > 0.3) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+        resolve({ data, kb: Math.round((data.length * 0.75) / 1024) });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that photo.')); };
+      img.src = url;
+    });
+  }
 
-        function idb() {
-            if (!dbPromise) {
-                dbPromise = new Promise((resolve, reject) => {
-                    const req = indexedDB.open('srca-field', 2);
-                    req.onupgradeneeded = () => {
-                        const d = req.result;
-                        if (!d.objectStoreNames.contains('outbox')) d.createObjectStore('outbox', { keyPath: 'client_uuid' });
-                        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
-                    };
-                    req.onsuccess = () => resolve(req.result);
-                    req.onerror = () => reject(req.error);
-                });
-            }
-            return dbPromise;
-        }
-        async function tx(name, mode, fn) {
-            const d = await idb();
-            return new Promise((resolve, reject) => {
-                const x = d.transaction(name, mode);
-                const result = fn(x.objectStore(name));
-                x.oncomplete = () => resolve(result && 'result' in result ? result.result : undefined);
-                x.onerror = () => reject(x.error);
-            });
-        }
-        const outboxAll = () => tx('outbox', 'readonly', (s) => s.getAll());
-        const outboxPut = (item) => tx('outbox', 'readwrite', (s) => s.put(item));
-        const outboxDelete = (id) => tx('outbox', 'readwrite', (s) => s.delete(id));
-        const kvGet = (k) => tx('kv', 'readonly', (s) => s.get(k));
-        const kvSet = (k, v) => tx('kv', 'readwrite', (s) => s.put(v, k));
-        const kvDel = (k) => tx('kv', 'readwrite', (s) => s.delete(k));
-        // Ask Android not to clear our data when the phone is low on space
-        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  // ---------- the unfinished report (saved on every tap) ----------
+  const newDraft = () => ({ client_uuid: uuid(), kind: '', project_id: null, project_name: '', metrics: {}, graduate: null,
+    date: today(), gps: null, gpsState: 'wait', note: '', photos: [] });
+  const keep = () => { if (state.draft) kvSet('draft', state.draft).catch(() => {}); };
+  const dropDraft = () => { state.draft = null; kvDel('draft').catch(() => {}); };
+  function getLocation(d) {
+    if (!navigator.geolocation) { d.gpsState = 'no'; return; }
+    d.gpsState = 'wait';
+    // Low accuracy saves battery; we only need village level (the server rounds it to ~1 km)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { d.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude }; d.gpsState = 'ok'; keep(); if (route() === 'check') render(); },
+      () => { d.gpsState = 'no'; keep(); if (route() === 'check') render(); },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 }
+    );
+  }
 
-        // ---------- state ----------
-        const state = { queue: [], sending: false, needLogin: false, draft: null };
+  // ---------- screens ----------
+  const view = $('#view');
+  const route = () => location.hash.replace('#', '') || 'home';
+  function go(r) { if (route() === r) render(); else location.hash = r; }
+  window.addEventListener('hashchange', () => { render(); view.focus(); window.scrollTo(0, 0); });
+  $('#back').addEventListener('click', () => {
+    const editing = state.draft && state.draft.mode === 'edit';
+    const prev = { work: 'home', project: 'work', count: editing ? 'list' : 'project', photo: 'count', check: editing ? 'count' : 'photo', list: 'home', login: 'home', conflict: 'list' }[route()] || 'home';
+    if (editing && route() === 'count') { dropDraft(); return go('list'); }
+    go(prev === 'project' && state.draft && projectsFor(state.draft.kind).length < 2 ? 'work' : prev);
+  });
 
-        function toast(msg) {
-            const el = $('#toast');
-            el.textContent = msg;
-            el.hidden = false;
-            clearTimeout(toast.timer);
-            toast.timer = setTimeout(() => { el.hidden = true; }, 3500);
-        }
+  function paint() {
+    const n = state.queue.length;
+    const net = $('#net');
+    net.textContent = (navigator.onLine ? t('signal') : t('noSignal')) + (n ? ` · 📱 ${n}` : '');
+    net.className = `pill ${navigator.onLine ? 'pill--on' : 'pill--off'}`;
+  }
 
-        async function api(path, opts = {}) {
-            const res = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
-            let body = null;
-            try { body = await res.json(); } catch (e) { /* no body */ }
-            return { status: res.status, ok: res.ok, body };
-        }
+  function render() {
+    const r = route();
+    document.documentElement.lang = lang === 'pjn' ? 'pis' : 'en';
+    $('#back').hidden = ['home', 'done', 'login'].includes(r);
+    $('#back-text').textContent = t('back');
+    $('#title').textContent = ['home', 'done', 'login'].includes(r) ? t('app') : 'SRCA';
+    paint();
+    if (!store.get('srca.user', null) && r !== 'login') return screens.login();
+    (screens[r] || screens.home)();
+  }
 
-        // ---------- data from the server (cached for offline use) ----------
-        async function refreshFromServer() {
-            if (!navigator.onLine) return;
-            try {
-                const [projects, mine, overdue] = await Promise.all([
-                    api('/api/field/projects'), api('/api/field/my-entries'), api('/api/field/overdue'),
-                ]);
-                if (projects.status === 401) { state.needLogin = true; return; }
-                if (projects.ok) store.set('srca.projects', projects.body);
-                if (mine.ok) store.set('srca.mine', mine.body);
-                if (overdue.ok) store.set('srca.overdue', overdue.body);
-            } catch (e) { /* stay with cached data */ }
-        }
-
-        // ---------- sending to the office ----------
-        async function trySync() {
-            if (state.sending || !navigator.onLine || !store.get('srca.user', null)) return;
-            const items = (await outboxAll()).filter((i) => i.status !== 'error').sort((a, b) => a.savedAt - b.savedAt);
-            if (!items.length) { await refreshFromServer(); return refreshQueue(); }
-            state.sending = true;
-            paint();
-            let sent = 0;
-            try {
-                for (const item of items) {
-                    let r;
-                    try {
-                        r = await api('/api/field/entries', { method: 'POST', body: JSON.stringify(item.payload) });
-                    } catch (netErr) {
-                        break; // signal dropped: try again later, nothing lost
-                    }
-                    if (r.ok) {
-                        await outboxDelete(item.client_uuid);
-                        sent += 1;
-                    } else if (r.status === 401) {
-                        state.needLogin = true; // keep everything on the phone until someone logs in again
-                        break;
-                    } else if (r.status === 400) {
-                        item.status = 'error';
-                        item.error = ((r.body && r.body.errors) || ['Something is missing.']).join(' ');
-                        await outboxPut(item);
-                    } else {
-                        break; // server problem: try again later
-                    }
-                }
-                if (sent) {
-                    state.needLogin = false;
-                    store.set('srca.lastSync', Date.now());
-                    toast(t('sentN', sent));
-                }
-                await refreshFromServer();
-            } finally {
-                state.sending = false;
-                await refreshQueue();
-            }
-        }
-        async function refreshQueue() {
-            state.queue = await outboxAll();
-            paint();
-            if (['home', 'list'].includes(route())) render();
-        }
-
-        // ---------- photo: made small ON THE PHONE (about 150 KB) ----------
-        function compress(file) {
-            return new Promise((resolve, reject) => {
-                const url = URL.createObjectURL(file);
-                const img = new Image();
-                img.onload = () => {
-                    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
-                    const c = document.createElement('canvas');
-                    c.width = Math.round(img.width * scale);
-                    c.height = Math.round(img.height * scale);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    URL.revokeObjectURL(url);
-                    let q = 0.6;
-                    let data = c.toDataURL('image/jpeg', q);
-                    while (data.length * 0.75 > 200 * 1024 && q > 0.3) {
-                        q -= 0.1;
-                        data = c.toDataURL('image/jpeg', q);
-                    }
-                    resolve({ data, kb: Math.round((data.length * 0.75) / 1024) });
-                };
-                img.onerror = () => {
-                    URL.revokeObjectURL(url);
-                    reject(new Error('Could not read that photo.'));
-                };
-                img.src = url;
-            });
-        }
-
-        // ---------- the unfinished report (saved on every tap) ----------
-        const newDraft = () => ({
-            client_uuid: uuid(),
-            kind: '',
-            project_id: null,
-            project_name: '',
-            metrics: {},
-            graduate: null,
-            date: today(),
-            gps: null,
-            gpsState: 'wait',
-            note: '',
-            photos: []
-        });
-        const keep = () => { if (state.draft) kvSet('draft', state.draft).catch(() => {}); };
-        const dropDraft = () => {
-            state.draft = null;
-            kvDel('draft').catch(() => {});
-        };
-
-        function getLocation(d) {
-            if (!navigator.geolocation) { d.gpsState = 'no'; return; }
-            d.gpsState = 'wait';
-            // Low accuracy saves battery; we only need village level (the server rounds it to ~1 km)
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    d.gps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-                    d.gpsState = 'ok';
-                    keep();
-                    if (route() === 'check') render();
-                },
-                () => {
-                    d.gpsState = 'no';
-                    keep();
-                    if (route() === 'check') render();
-                }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 }
-            );
-        }
-
-        // ---------- screens ----------
-        const view = $('#view');
-        const route = () => location.hash.replace('#', '') || 'home';
-
-        function go(r) {
-            if (route() === r) render();
-            else location.hash = r;
-        }
-        window.addEventListener('hashchange', () => {
-            render();
-            view.focus();
-            window.scrollTo(0, 0);
-        });
-        $('#back').addEventListener('click', () => {
-            const prev = { work: 'home', project: 'work', count: 'project', photo: 'count', check: 'photo', list: 'home', login: 'home' }[route()] || 'home';
-            go(prev === 'project' && state.draft && projectsFor(state.draft.kind).length < 2 ? 'work' : prev);
-        });
-
-        function paint() {
-            const n = state.queue.length;
-            const net = $('#net');
-            net.textContent = (navigator.onLine ? t('signal') : t('noSignal')) + (n ? ` · 📱 ${n}` : '');
-            net.className = `pill ${navigator.onLine ? 'pill--on' : 'pill--off'}`;
-        }
-
-        function render() {
-            const r = route();
-            document.documentElement.lang = lang === 'pjn' ? 'pis' : 'en';
-            $('#back').hidden = ['home', 'done', 'login'].includes(r);
-            $('#back-text').textContent = t('back');
-            $('#title').textContent = ['home', 'done', 'login'].includes(r) ? t('app') : 'SRCA';
-            paint();
-            if (!store.get('srca.user', null) && r !== 'login') return screens.login();
-            (screens[r] || screens.home)();
-        }
-
-        const dots = (n) => `<div class="dots" aria-label="Step ${n} of 4">${[1, 2, 3, 4].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
+  const dots = (n) => `<div class="dots" aria-label="Step ${n} of 4">${[1, 2, 3, 4].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
   const yn = (key, val) => `<div class="yn"><button type="button" class="yes" data-yn="${key}" data-v="1" aria-pressed="${val === true}"><span class="pic">👍</span>${esc(t('yes'))}</button>`
     + `<button type="button" class="no" data-yn="${key}" data-v="0" aria-pressed="${val === false}"><span class="pic">✋</span>${esc(t('no'))}</button></div>`;
   const projectsFor = (kind) => store.get('srca.projects', []).filter((p) => (kind === 'business' ? p.type === 'business' : p.type !== 'business' && p.category === kind));
 
   function statusCard() {
-    const waiting = state.queue.filter((i) => i.status !== 'error').length;
+    const waiting = state.queue.filter((i) => i.status !== 'error' && i.status !== 'conflict').length;
+    const conflicts = state.queue.filter((i) => i.status === 'conflict').length;
+    if (conflicts) {
+      return `<div class="status status--bad"><span class="ico">🤔</span><div><strong>${esc(t('chooseN', conflicts))}</strong>${esc(t('chooseWhy'))}<br><button class="link" type="button" data-go="conflict">${esc(t('choose'))}</button></div></div>`;
+    }
     if (state.needLogin && waiting) {
       return `<div class="status status--bad"><span class="ico">🔑</span><div><strong>${esc(t('signInAgain'))}</strong>${esc(t('signInWhy'))}<br><button class="link" type="button" data-go="login">${esc(t('loginBtn'))}</button></div></div>`;
     }
@@ -539,7 +464,7 @@
       const mine = store.get('srca.mine', []);
       const fixN = mine.filter((m) => m.review_status === 'rejected').length + state.queue.filter((i) => i.status === 'error').length;
       const overdue = store.get('srca.overdue', []);
-      const resume = state.draft && state.draft.kind && state.draft.project_id;
+      const resume = state.draft && state.draft.mode !== 'edit' && state.draft.kind && state.draft.project_id;
       view.innerHTML = `${user ? `<p class="muted" style="margin:4px 0 12px">👋 ${esc(user.name.split(' ')[0])}</p>` : ''}
         ${statusCard()}
         ${resume ? `<button class="big big--outline" type="button" id="resume"><span class="ico">${KINDS[state.draft.kind].pic}</span>${esc(state.draft.project_name)} …</button>` : ''}
@@ -591,7 +516,7 @@
       const d = state.draft;
       if (!d || !d.project_id) return go('work');
       const qs = questions(d.kind);
-      view.innerHTML = `${dots(2)}<h1>${KINDS[d.kind].pic} ${esc(d.project_name)}</h1>
+      view.innerHTML = `${d.mode === 'edit' ? `<p class="small muted" style="margin:0 0 6px">✏️ ${esc(t('fixTitle'))}</p>` : dots(2)}<h1>${KINDS[d.kind].pic} ${esc(d.project_name)}</h1>
         ${qs.map((q) => `<div class="q"><label for="m-${q.key}"><span class="pic" aria-hidden="true">${q.pic}</span>${esc(q.text)}</label><div class="stepper">
           <button type="button" data-k="${q.key}" data-d="-${q.step}" aria-label="Less">−</button>
           <input id="m-${q.key}" data-k="${q.key}" inputmode="numeric" pattern="[0-9]*" value="${d.metrics[q.key] == null ? 0 : d.metrics[q.key]}">
@@ -608,7 +533,7 @@
         input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); d.metrics[input.dataset.k] = Number(input.value || 0); keep(); });
       });
       bindYesNo((key, v) => { d[key] = v; });
-      $('#next').addEventListener('click', () => go('photo'));
+      $('#next').addEventListener('click', () => go(d.mode === 'edit' ? 'check' : 'photo'));
     },
 
     // ----- Step 3: photo, with consent as YES / NO -----
@@ -667,14 +592,15 @@
       if (!d || !d.project_id) return go('work');
       const nums = questions(d.kind).map((q) => `<div class="row"><span class="pic">${q.pic}</span><span>${esc(q.text)} <strong>${d.metrics[q.key] || 0}</strong></span></div>`).join('');
       const gps = { ok: `📍 ${esc(t('gpsOk'))}`, wait: `📍 ${esc(t('gpsWait'))}`, no: esc(t('gpsNo')) }[d.gpsState] || '';
-      view.innerHTML = `${dots(4)}<h1>✅ ${esc(t('q4'))}</h1>
+      const editing = d.mode === 'edit';
+      view.innerHTML = `${editing ? '' : dots(4)}<h1>${editing ? `✏️ ${esc(t('fixTitle'))}` : `✅ ${esc(t('q4'))}`}</h1>
         <div class="summary">
           <div class="row"><span class="pic">${KINDS[d.kind].pic}</span><strong>${esc(d.project_name)}</strong></div>
           ${nums}
           ${KINDS[d.kind].biz && d.graduate != null ? `<div class="row"><span class="pic">🚀</span><span>${esc(t('graduate'))} <strong>${esc(d.graduate ? t('yes') : t('no'))}</strong></span></div>` : ''}
-          <div class="row"><span class="pic">📷</span><span>${esc(t('photos'))}: <strong>${d.photos.length || esc(t('none'))}</strong></span></div>
+          ${editing ? `<div class="row"><span class="pic">📷</span><span>${esc(t('fixNote'))}</span></div>` : `<div class="row"><span class="pic">📷</span><span>${esc(t('photos'))}: <strong>${d.photos.length || esc(t('none'))}</strong></span></div>`}
           <div class="row"><span class="pic">📅</span><span>${esc(d.date === today() ? t('today') : d.date)}</span><button class="link" type="button" id="ch-date">${esc(t('change'))}</button></div>
-          <div class="row"><span class="pic">🗺️</span><span>${gps}</span></div>
+          ${editing ? '' : `<div class="row"><span class="pic">🗺️</span><span>${gps}</span></div>`}
         </div>
         <div class="q" id="date-box" hidden><label for="date">${esc(t('date'))}</label><input class="text" type="date" id="date" value="${esc(d.date)}" max="${today()}"></div>
         <div class="q"><label for="note">${esc(t('note'))}</label><textarea class="text" id="note" maxlength="2000">${esc(d.note)}</textarea></div>
@@ -682,12 +608,13 @@
       $('#ch-date').addEventListener('click', () => { $('#date-box').hidden = false; $('#date').focus(); });
       $('#date').addEventListener('change', (e) => { d.date = e.target.value || today(); keep(); });
       $('#note').addEventListener('input', (e) => { d.note = e.target.value; keep(); });
-      $('#save').addEventListener('click', saveDraft);
+      $('#save').addEventListener('click', editing ? saveEdit : saveDraft);
     },
 
     // ----- Saved -----
     done() {
-      view.innerHTML = `<div class="done"><div class="pic">✅</div><h1>${esc(t('savedTitle'))}</h1><p>${esc(t('savedText'))}</p></div>
+      const fixed = state.lastSave === 'edit';
+      view.innerHTML = `<div class="done"><div class="pic">✅</div><h1>${esc(fixed ? t('fixSaved') : t('savedTitle'))}</h1><p>${esc(t('savedText'))}</p></div>
         <button class="big" type="button" id="again"><span class="ico">➕</span>${esc(t('another'))}</button>
         <button class="big big--outline" type="button" data-go="home"><span class="ico">🏠</span>${esc(t('home'))}</button>`;
       $('#again').addEventListener('click', () => { state.draft = newDraft(); keep(); go('work'); });
@@ -695,24 +622,81 @@
 
     // ----- My reports -----
     list() {
-      const kindOf = (name) => {
-        const p = store.get('srca.projects', []).find((x) => x.name === name);
-        return p ? (p.type === 'business' ? 'business' : p.category) : null;
-      };
       const pic = (k) => (KINDS[k] ? KINDS[k].pic : '📝');
-      const rows = state.queue.map((i) => `<div class="report"><span class="pic">${pic(i.kind)}</span><div class="what"><strong>${esc(i.project_name || i.label)}</strong><span class="small muted">${esc(i.payload.entry_date)}</span></div>
-          <span class="chip chip--${i.status === 'error' ? 'error' : 'phone'}">${i.status === 'error' ? '✏️' : '📱'} ${esc(i.status === 'error' ? t('error') : t('onPhone'))}</span>
-          ${i.status === 'error' ? `<div class="note">💬 ${esc(i.error)}</div><button type="button" class="link" data-del="${esc(i.client_uuid)}">🗑️ ${esc(t('removeIt'))}</button>` : ''}</div>`)
-        .concat(store.get('srca.mine', []).map((m) => `<div class="report"><span class="pic">${pic(kindOf(m.project))}</span><div class="what"><strong>${esc(m.project)}</strong><span class="small muted">${esc(String(m.entry_date).slice(0, 10))}</span></div>
+      const fixing = new Set(state.queue.filter((i) => i.op === 'update').map((i) => i.entry_uuid));
+      const phoneRows = state.queue.map((i) => {
+        let chip = `<span class="chip chip--phone">📱 ${esc(t('onPhone'))}</span>`;
+        let extra = '';
+        if (i.status === 'error') {
+          chip = `<span class="chip chip--error">✏️ ${esc(t('error'))}</span>`;
+          extra = `<div class="note">💬 ${esc(i.error)}</div><button type="button" class="link" data-del="${esc(i.client_uuid)}">🗑️ ${esc(t('removeIt'))}</button>`;
+        } else if (i.status === 'conflict') {
+          chip = `<span class="chip chip--error">🤔 ${esc(t('choose'))}</span>`;
+          extra = `<button type="button" class="link" data-go="conflict">${esc(t('twoVersions'))}</button>`;
+        } else if (i.op === 'update') {
+          chip = `<span class="chip chip--phone">✏️ ${esc(t('fixWaiting'))}</span>`;
+        } else if (i.op === 'create' && i.created && (i.photos || []).length) {
+          extra = `<div class="small muted" style="flex-basis:100%">📷 ${esc(t2('photosSent', { a: i.sentPhotos.length, b: i.photos.length }))}</div>`;
+        }
+        const date = i.payload.entry_date || '';
+        return `<div class="report"><span class="pic">${pic(i.kind)}</span><div class="what"><strong>${esc(i.project_name || i.label)}</strong><span class="small muted">${esc(date)}</span></div>${chip}${extra}</div>`;
+      });
+      const serverRows = store.get('srca.mine', []).map((m) => {
+        const canFix = m.review_status !== 'approved' && !fixing.has(m.client_uuid) && m.version != null;
+        return `<div class="report"><span class="pic">${pic(kindOfReport(m))}</span><div class="what"><strong>${esc(m.project)}</strong><span class="small muted">${esc(String(m.entry_date).slice(0, 10))}</span></div>
           <span class="chip chip--${esc(m.review_status)}">${{ approved: '✅', pending: '⏳', rejected: '✏️' }[m.review_status] || ''} ${esc(t(m.review_status))}</span>
-          ${m.review_status === 'rejected' && m.review_comment ? `<div class="note">💬 ${esc(m.review_comment)}</div>` : ''}</div>`));
+          ${m.review_status === 'rejected' && m.review_comment ? `<div class="note">💬 ${esc(m.review_comment)}</div>` : ''}
+          ${canFix ? `<button type="button" class="fixbtn" data-fix="${esc(m.client_uuid)}">✏️ ${esc(t('fix'))}</button>` : ''}</div>`;
+      });
       const last = store.get('srca.lastSync', null);
-      view.innerHTML = `<h1>📋 ${esc(t('myEntries'))}</h1>${rows.join('') || `<p class="muted">${esc(t('nothingYet'))}</p>`}
+      view.innerHTML = `<h1>📋 ${esc(t('myEntries'))}</h1>${phoneRows.concat(serverRows).join('') || `<p class="muted">${esc(t('nothingYet'))}</p>`}
         <p class="center small muted">${esc(t('lastSent'))}: ${esc(last ? new Date(last).toLocaleString() : t('never'))}</p>`;
       view.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm(t('removeAsk'))) return;
         await outboxDelete(b.dataset.del); refreshQueue();
       }));
+      view.querySelectorAll('[data-fix]').forEach((b) => b.addEventListener('click', () => {
+        const m = store.get('srca.mine', []).find((x) => x.client_uuid === b.dataset.fix);
+        if (!m) return;
+        state.draft = draftFromReport(m); keep(); go('count');
+      }));
+    },
+
+    // ----- Two versions: pick one -----
+    conflict() {
+      const item = state.queue.find((i) => i.status === 'conflict');
+      if (!item) return go('list');
+      const kind = item.kind || 'water';
+      const mine = item.payload;
+      const office = item.server;
+      const rows = conflictRows(kind, mine, office);
+      const card = (cls, title, vals, btn) => `<div class="ver ver--${cls}"><div class="ver__head">${title}</div>
+        ${rows.map((r) => `<div class="ver__row${r.differs ? ' ver__row--diff' : ''}"><span class="ver__label">${r.pic} ${esc(r.label)}</span><strong>${esc(r.fmt(vals[r.key]))}</strong></div>`).join('')}
+        ${btn}</div>`;
+      view.innerHTML = `<h1>🤔 ${esc(t('twoVersions'))}</h1>
+        <p class="muted">${esc(t('twoWhy'))}</p>
+        <p style="margin:0 0 12px"><strong>${KINDS[kind] ? KINDS[kind].pic : ''} ${esc(item.project_name || item.label)}</strong></p>
+        <div class="versions">
+          ${card('mine', `📱 ${esc(t('yourPhone'))}`, mine, `<button class="big big--go" type="button" id="keep-mine">${esc(t('keepMine'))}</button>`)}
+          ${card('office', `🏢 ${esc(t('office'))}${office.updated_by ? ` · ${esc(office.updated_by)}` : ''}`, office, `<button class="big big--outline big--go" type="button" id="keep-office">${esc(t('keepOffice'))}</button>`)}
+        </div>`;
+      $('#keep-mine').addEventListener('click', async () => {
+        item.payload = { ...item.payload, base_version: office.version };
+        item.status = 'waiting';
+        delete item.server;
+        await outboxPut(item);
+        toast(t('keptMine'));
+        await refreshQueue();
+        go(state.queue.some((i) => i.status === 'conflict') ? 'conflict' : 'home');
+        trySync();
+      });
+      $('#keep-office').addEventListener('click', async () => {
+        updateCachedReport(item.entry_uuid, office);
+        await outboxDelete(item.client_uuid);
+        toast(t('keptOffice'));
+        await refreshQueue();
+        go(state.queue.some((i) => i.status === 'conflict') ? 'conflict' : 'home');
+      });
     },
   };
 
@@ -723,6 +707,59 @@
     view.querySelectorAll('[data-yn]').forEach((b) => b.addEventListener('click', () => {
       apply(b.dataset.yn, b.dataset.v === '1', b); keep(); render();
     }));
+  }
+
+  // Which kind of work a sent report is (for its picture and questions)
+  function kindOfReport(m) {
+    const p = store.get('srca.projects', []).find((x) => String(x.id) === String(m.project_id));
+    if (p) return p.type === 'business' ? 'business' : p.category;
+    return m.entry_type === 'business_metrics' ? 'business' : 'water';
+  }
+
+  // Start fixing a report that was already sent
+  function draftFromReport(m) {
+    const kind = kindOfReport(m);
+    const metrics = {};
+    ['people_served', 'employees', 'hours_worked', 'monthly_revenue'].forEach((k) => { if (m[k] != null) metrics[k] = Number(m[k]); });
+    return {
+      mode: 'edit', entry_uuid: m.client_uuid, base_version: m.version, kind,
+      project_id: m.project_id, project_name: m.project, metrics, graduate: Boolean(m.graduate_started_business),
+      date: String(m.entry_date).slice(0, 10), note: m.note || '', photos: [], gps: null, gpsState: 'no',
+    };
+  }
+
+  // The rows shown on the "two versions" screen; differing rows are highlighted
+  function conflictRows(kind, mine, office) {
+    const num = (v) => (v == null || v === '' ? '—' : String(v));
+    const rows = questions(kind).map((q) => ({ key: q.key, pic: q.pic, label: q.text, fmt: num }));
+    if (kind === 'business') rows.push({ key: 'graduate_started_business', pic: '🚀', label: t('graduate'), fmt: (v) => (v ? t('yes') : t('no')) });
+    rows.push({ key: 'entry_date', pic: '📅', label: t('date'), fmt: (v) => String(v || '').slice(0, 10) });
+    rows.push({ key: 'note', pic: '💬', label: t('noteShort'), fmt: (v) => (v ? String(v) : '—') });
+    return rows.map((r) => ({ ...r, differs: String(mine[r.key] == null ? '' : mine[r.key]) !== String(office[r.key] == null ? '' : office[r.key]) }));
+  }
+
+  // Save a fix: queued like a report, sent when there is signal
+  async function saveEdit() {
+    const d = state.draft;
+    const kind = KINDS[d.kind];
+    const val = (k) => (d.metrics[k] == null ? '' : d.metrics[k]);
+    const payload = {
+      base_version: d.base_version,
+      entry_date: d.date,
+      people_served: kind.biz ? '' : val('people_served'),
+      employees: kind.biz ? val('employees') : '',
+      hours_worked: kind.biz ? val('hours_worked') : '',
+      monthly_revenue: kind.biz ? val('monthly_revenue') : '',
+      graduate_started_business: Boolean(kind.biz && d.graduate),
+      note: d.note.trim(),
+    };
+    const item = { client_uuid: `edit:${d.entry_uuid}`, op: 'update', entry_uuid: d.entry_uuid, status: 'waiting', savedAt: Date.now(), label: d.project_name, project_name: d.project_name, kind: d.kind, payload };
+    try { await outboxPut(item); } catch (ex) { toast(t('phoneFull')); return; }
+    dropDraft();
+    state.lastSave = 'edit';
+    await refreshQueue();
+    go('done');
+    trySync();
   }
 
   // Returns a problem to show, or '' when every photo's consent questions are answered correctly
@@ -759,15 +796,19 @@
       graduate_started_business: Boolean(kind.biz && d.graduate),
       note: d.note.trim(),
       consents,
-      photos: d.photos.map((p) => p.data),
+      photo_count: d.photos.length, // the photos themselves follow one by one (see sendCreate)
       // Photos of things (a tank, a bathroom) need no consent; tells the server they show no people
       photos_without_people: d.photos.some((p) => p.person === false),
     };
-    const item = { client_uuid: d.client_uuid, status: 'waiting', savedAt: Date.now(), label: d.project_name, project_name: d.project_name, kind: d.kind, payload };
+    const item = {
+      client_uuid: d.client_uuid, op: 'create', status: 'waiting', savedAt: Date.now(), label: d.project_name, project_name: d.project_name, kind: d.kind, payload,
+      photos: d.photos.map((p) => ({ id: uuid(), data: p.data })), created: false, sentPhotos: [],
+    };
     try {
       await outboxPut(item);
     } catch (ex) { toast(t('phoneFull')); return; }
     dropDraft();
+    state.lastSave = 'create';
     await refreshQueue();
     go('done');
     trySync();

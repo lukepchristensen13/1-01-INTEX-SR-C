@@ -663,3 +663,16 @@ textarea.text {
     outline: 4px solid var(--sun);
     outline-offset: 2px;
 }
+/* ---------- Two versions, pick one (v3) ---------- */
+.versions { display: grid; gap: 14px; }
+@media (min-width: 640px) { .versions { grid-template-columns: 1fr 1fr; } }
+.ver { background: #fff; border-radius: 18px; border: 3px solid var(--line); padding: 14px; }
+.ver--mine { border-color: var(--green); }
+.ver--office { border-color: var(--navy); }
+.ver__head { font-weight: 800; font-size: 20px; margin-bottom: 8px; }
+.ver__row { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border-bottom: 1px solid var(--line); border-radius: 8px; }
+.ver__row strong { font-size: 22px; word-break: break-word; }
+.ver__label { font-size: 15px; color: var(--muted); }
+.ver__row--diff { background: #FFF4CC; }
+.ver .big { margin: 14px 0 0; }
+.fixbtn { flex-basis: 100%; min-height: 52px; margin-top: 4px; border-radius: 14px; border: 3px solid var(--navy); background: #fff; color: var(--navy-dark); font: inherit; font-weight: 800; font-size: 19px; cursor: pointer; }

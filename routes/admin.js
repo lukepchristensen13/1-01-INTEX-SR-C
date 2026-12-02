@@ -91,7 +91,8 @@ router.get('/entries/:id', wrap(async (req, res) => {
     .join('projects as p', 'p.project_id', 'e.project_id')
     .join('users as u', 'u.user_id', 'e.recorded_by')
     .where('e.entry_id', id)
-    .select('e.*', 'p.name as project', 'p.village', 'p.province', 'u.full_name as recorder')
+    .leftJoin('users as ub', 'ub.user_id', 'e.updated_by')
+    .select('e.*', 'p.name as project', 'p.village', 'p.province', 'u.full_name as recorder', 'ub.full_name as updater')
     .first();
   if (!entry) return res.status(404).render('error', { title: 'Not found', message: 'That entry does not exist.' });
   const [photos, consents] = await Promise.all([
@@ -113,6 +114,31 @@ router.post('/entries/:id/review', EDIT, wrap(async (req, res) => {
   });
   flash(req, `Entry #${id} ${decision}.`);
   res.redirect('/admin/entries');
+}));
+
+// Office corrects an entry's numbers or note. The version goes up by 1, so if the
+// field officer is fixing the same entry on their phone, the phone will show
+// both versions and let them pick one.
+router.post('/entries/:id/edit', EDIT, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const entry = await db('field_entries').where('entry_id', id).first();
+  if (!entry) return res.redirect('/admin/entries');
+  const int = (v) => (v === undefined || v === '' ? null : Math.max(0, parseInt(v, 10) || 0));
+  const num = (v) => (v === undefined || v === '' ? null : Math.max(0, Number(v) || 0));
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(req.body.entry_date || '') ? req.body.entry_date : entry.entry_date;
+  await db('field_entries').where('entry_id', id).update({
+    entry_date: date,
+    people_served: int(req.body.people_served),
+    employees: int(req.body.employees),
+    hours_worked: int(req.body.hours_worked),
+    monthly_revenue: num(req.body.monthly_revenue),
+    note: String(req.body.note || '').slice(0, 2000) || null,
+    version: entry.version + 1,
+    updated_by: req.session.user.id,
+    updated_at: db.fn.now(),
+  });
+  flash(req, `Entry #${id} corrected (version ${entry.version + 1}).`);
+  res.redirect(`/admin/entries/${id}`);
 }));
 
 // Withdraw consent: the person's photos come off the public site right away
