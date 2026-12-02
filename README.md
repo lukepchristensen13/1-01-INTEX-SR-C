@@ -84,6 +84,8 @@ How sending works:
 
 How it stays light on data: photos are shrunk on the phone to about 150 KB, the app's files are cached after the first visit, and the GPS uses low-accuracy mode to save battery.
 
+**Google Play:** not needed. Staff install the app from the website (Add to Home screen), and updates reach every phone without a store review. If SRCA wants a Play Store listing later, the same app can be wrapped for the store without rewriting it: see `docs/google-play-later.md`.
+
 ## 5. Deploy to AWS Elastic Beanstalk (IS 404)
 
 Already set up in the code:
@@ -148,6 +150,7 @@ Steps:
 | Daily backups | Complete (RDS automated backups) | `docs/runbook.md` |
 | Restore tested before launch | **Not complete**: run the test in `docs/runbook.md` and fill in the record | |
 | Admin guide, README, runbook | Complete | `docs/admin-guide.md`, this file, `docs/runbook.md` |
+| Field app in Google Play | Optional, not needed for launch. Steps documented | `docs/google-play-later.md` |
 | Under 1 MB, readable in 5 s on slow 3G, WCAG 2.2 AA checks | Complete (measured) | `docs/accessibility-and-performance.md` |
 | Lighthouse screenshot on the live site | **Not complete**: after deploying | |
 | Logo (full + icon; color, black, white; SVG/PNG/PDF; editable) and brand guide | Complete | `brand/` |
