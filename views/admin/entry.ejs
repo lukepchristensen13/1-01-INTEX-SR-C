@@ -13,7 +13,7 @@
       <% if (entry.people_served != null) { %><tr><th scope="row">People Served</th><td><%= Number(entry.people_served).toLocaleString() %> people</td></tr><% } %>
       <% if (entry.employees != null) { %><tr><th scope="row">Employees</th><td><%= Number(entry.employees).toLocaleString() %> employees</td></tr><% } %>
       <% if (entry.hours_worked != null) { %><tr><th scope="row">Hours Worked</th><td><%= Number(entry.hours_worked).toLocaleString() %> hours</td></tr><% } %>
-      <% if (entry.monthly_revenue != null) { %><tr><th scope="row">Monthly Revenue</th><td>SBD <%= Number(entry.monthly_revenue).toLocaleString() %></td></tr><% } %>
+      <% if (entry.monthly_revenue != null) { %><tr><th scope="row">Monthly Revenue</th><td><%= money.sbdWithUsd(entry.monthly_revenue) %> <span class="table-secondary">At 1 SBD = US$<%= money.sbdToUsdRate() %></span></td></tr><% } %>
       <% if (entry.graduate_started_business) { %><tr><th scope="row">Employment Outcome</th><td>A worker left to start their own business.</td></tr><% } %>
       <tr><th scope="row">Field Notes</th><td class="pre-wrap"><%= entry.note || 'No notes provided.' %></td></tr>
       <% if (entry.review_comment) { %><tr><th scope="row">Review Comment</th><td><%= entry.review_comment %></td></tr><% } %>
@@ -28,6 +28,22 @@
   <% if (photos.length) { %><div class="photos admin-photos">
     <% photos.forEach(p => { %><figure><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= p.photo_id %>"><figcaption><span class="badge <%= p.is_public ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_public ? 'Approved for Public Use' : 'Private · No Consent' %></span></figcaption></figure><% }) %>
   </div><% } else { %><div class="empty-state"><strong>No Photos Attached</strong><span>This field entry did not include photos.</span></div><% } %>
+</section>
+
+<section class="admin-panel detail-panel">
+  <% const expectedAudio = Math.max(entry.audio_count || 0, audio.length); %>
+  <div class="panel-heading"><div><h2>Voice Recordings</h2><p class="panel-caption"><%= expectedAudio > audio.length ? `${audio.length} of ${expectedAudio} recordings received` : `${audio.length} ${audio.length === 1 ? 'recording' : 'recordings'}` %> · Staff only, never shown on the public site</p></div></div>
+  <% if (expectedAudio > audio.length) { %><p class="alert alert--error" style="margin:0 18px 14px">The rest are still on the field officer's phone and will arrive when it has signal.</p><% } %>
+  <% if (audio.length) { %><div class="table-wrap"><table>
+    <thead><tr><th scope="col">Recording</th><th scope="col">Length</th><th scope="col">Listen</th></tr></thead>
+    <tbody>
+      <% audio.forEach(a => { %>
+        <tr><td class="table-primary-text"><%= a.kind === 'consent' ? `Spoken consent: ${a.person_name || 'person in photo'}` : 'Voice note from the field officer' %></td>
+          <td><%= a.seconds ? `${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : '—' %></td>
+          <td><audio controls preload="none" src="/admin/audio/<%= a.audio_id %>" aria-label="<%= a.kind === 'consent' ? 'Spoken consent' : 'Voice note' %>"></audio></td></tr>
+      <% }) %>
+    </tbody>
+  </table></div><% } else if (!expectedAudio) { %><div class="empty-state"><strong>No Voice Recordings</strong><span>This field entry did not include voice notes or spoken consent.</span></div><% } %>
 </section>
 
 <section class="admin-panel detail-panel">

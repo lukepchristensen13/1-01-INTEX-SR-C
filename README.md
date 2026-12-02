@@ -45,7 +45,7 @@ Open http://localhost:3000. Every page shows sample data. Any email/password log
    ```
 5. Run `npm run db:check`. It says **Connected** and lists every table and column as **OK**.
 
-> **Already have a database with data in it** (like the shared AWS one)? Don't re-run `schema.sql`, which deletes everything. Run `npm run db:migrate` instead: it adds only the new tables and columns from `db/migrations/` (including the field app's photo-resume and two-versions columns) and is safe to run again.
+> **Already have a database with data in it** (like the shared AWS one)? Don't re-run `schema.sql`, which deletes everything. Run `npm run db:migrate` instead: it adds only the new tables and columns from `db/migrations/` (including the field app's photo-resume, two-versions, shared-phone and voice tables) and is safe to run again.
 
 > Want a teammate's or a cloud database instead? Set `DATABASE_URL=postgres://user:pass@host:5432/srca` in `.env` and it takes priority.
 
@@ -80,7 +80,12 @@ How sending works:
 
 - **No duplicates:** every report and every photo gets its own id on the phone. Sending again never saves twice.
 - **Photos resume:** the report goes first, then each photo on its own (`POST /api/field/entries/:uuid/photos`). If the signal drops, the phone remembers which photos arrived and carries on from the next one. While photos are still coming, the admin entry page says "2 of 3 photos received".
+- **Shared phones:** several officers can use one phone. Each logs in once (with signal) and picks a 4-number PIN; **Switch person** changes who is working with no signal. Each officer gets their own sign-in for that phone (`field_tokens`, sent as the `X-Field-Token` header), so every report is credited to the person who recorded it, even if someone else is holding the phone when it sends. After 30 minutes untouched, a shared phone asks "Who is using the phone?". Lost phone: **Admin → Staff accounts → Sign out of phones**.
+- **Voice:** officers can say their note out loud instead of typing, and record each person (or parent) saying YES to sharing their photo. Clips are about 2 KB a second (16 kbit/s Opus), sent after the photos the same resumable way (`POST /api/field/entries/:uuid/audio`), stored in `entry_audio`, and only staff can play them (Admin → entry page). Never public.
+- **Data saver:** a home-screen switch, **Send photos and voice on Wi-Fi only**. On phone data the report itself still goes right away; photos and voice wait for Wi-Fi. The home screen shows the data used this month, and the check screen shows how big the report is before saving.
 - **Two versions, pick one:** a field officer can **Fix** a report that is waiting or was sent back (`PUT /api/field/entries/:uuid`). Staff can also **Correct the numbers** on the admin entry page. Every change adds 1 to the entry's `version`. If both changed the same report, the phone shows the two versions side by side (differences highlighted) and the officer taps **Keep mine** or **Keep office**. In preview mode, fixing the sample "Home repair – Kukum" report shows this screen.
+
+Money: business revenue is entered in Solomon dollars (SBD), the currency the businesses use. Staff pages show the US dollar amount next to it for donors, using `SBD_TO_USD` in `.env` (default 0.1235, the Central Bank of Solomon Islands rate in November 2026; update it now and then).
 
 How it stays light on data: photos are shrunk on the phone to about 150 KB, the app's files are cached after the first visit, and the GPS uses low-accuracy mode to save battery.
 

@@ -8,6 +8,7 @@ const db = require('../db/knex');
 const { requireRole } = require('../lib/auth');
 const { getResults } = require('../lib/results');
 const totp = require('../lib/totp');
+const money = require('../lib/money');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -95,11 +96,22 @@ router.get('/entries/:id', wrap(async (req, res) => {
     .select('e.*', 'p.name as project', 'p.village', 'p.province', 'u.full_name as recorder', 'ub.full_name as updater')
     .first();
   if (!entry) return res.status(404).render('error', { title: 'Not found', message: 'That entry does not exist.' });
-  const [photos, consents] = await Promise.all([
+  const [photos, consents, audio] = await Promise.all([
     db('entry_photos').where('entry_id', id).select('photo_id', 'is_public'),
     db('consents').where('entry_id', id).orderBy('consent_id'),
+    // Voice notes and spoken consent (empty until npm run db:migrate adds the table)
+    db('entry_audio').where('entry_id', id).select('audio_id', 'kind', 'person_name', 'seconds').orderBy('audio_id').catch(() => []),
   ]);
-  res.render('admin/entry', { title: `Entry #${id}`, entry, photos, consents });
+  res.render('admin/entry', { title: `Entry #${id}`, entry, photos, consents, audio, money });
+}));
+
+// Play a voice clip. Staff only (this whole router needs a staff login); never public or cached.
+router.get('/audio/:id', wrap(async (req, res) => {
+  const clip = await db('entry_audio').where('audio_id', parseInt(req.params.id, 10) || 0).first();
+  if (!clip) return res.status(404).send('Not found');
+  res.set('Content-Type', clip.mime_type);
+  res.set('Cache-Control', 'private, no-store');
+  res.send(clip.data);
 }));
 
 router.post('/entries/:id/review', EDIT, wrap(async (req, res) => {
@@ -264,6 +276,9 @@ router.post('/projects/:id', EDIT, wrap(async (req, res) => {
 // ---------- Users (admins only) ----------
 router.get('/users', ADMIN, wrap(async (req, res) => {
   const users = await db('users').select('user_id', 'full_name', 'email', 'role', 'is_active', 'mfa_enabled', 'created_at').orderBy('full_name');
+  // How many phones each person is signed in on (field app)
+  const phones = await db('field_tokens').whereNull('revoked_at').groupBy('user_id').select('user_id').count({ n: '*' }).catch(() => []);
+  users.forEach((u) => { const p = phones.find((x) => x.user_id === u.user_id); u.phones = p ? Number(p.n) : 0; });
   res.render('admin/users', { title: 'Staff accounts', users, error: null });
 }));
 
@@ -294,8 +309,13 @@ router.post('/users/:id', ADMIN, wrap(async (req, res) => {
   if (req.body.reset_mfa === 'true') { update.mfa_enabled = false; update.mfa_secret = null; }
   if (id === req.session.user.id && (update.is_active === false || (update.role && update.role !== 'admin'))) {
     flash(req, "You can't remove your own admin access.");
-  } else if (Object.keys(update).length) {
-    await db('users').where('user_id', id).update(update);
+  } else if (Object.keys(update).length || req.body.sign_out_phones === 'true') {
+    if (Object.keys(update).length) await db('users').where('user_id', id).update(update);
+    // Lost phone or new password: sign this person out of the field app on every phone.
+    // Reports already saved on those phones wait until the person logs in there again.
+    if (req.body.sign_out_phones === 'true' || update.password_hash) {
+      await db('field_tokens').where('user_id', id).whereNull('revoked_at').update({ revoked_at: db.fn.now() }).catch(() => {});
+    }
     flash(req, 'Account updated.');
   }
   res.redirect('/admin/users');

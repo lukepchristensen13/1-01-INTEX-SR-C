@@ -8,13 +8,14 @@ const db = require('../db/knex');
     console.log('Connected to database:', r.rows[0].db);
     const tables = ['users', 'pillars', 'projects', 'field_entries', 'entry_photos', 'consents', 'inquiries',
       'board_members', 'partners', 'contact_people', 'fund_allocations', 'documents',
-      'university_problems', 'rubric_criteria', 'team_applications', 'application_scores', 'milestones', 'audit_log'];
+      'university_problems', 'rubric_criteria', 'team_applications', 'application_scores', 'milestones', 'audit_log',
+      'field_tokens', 'entry_audio'];
     for (const t of tables) {
       const exists = await db.schema.hasTable(t);
       console.log(`  ${exists ? 'OK     ' : 'MISSING'}  ${t}`);
     }
-    // Columns added for the field app's photo resume and "two versions" screen
-    const cols = [['field_entries', 'version'], ['field_entries', 'photo_count'], ['field_entries', 'updated_by'], ['entry_photos', 'client_photo_id']];
+    // Columns added for the field app (photo resume, "two versions" screen, voice notes)
+    const cols = [['field_entries', 'version'], ['field_entries', 'photo_count'], ['field_entries', 'updated_by'], ['entry_photos', 'client_photo_id'], ['field_entries', 'audio_count']];
     let needUpdate = false;
     for (const [t, c] of cols) {
       const ok = (await db.schema.hasTable(t)) && (await db.schema.hasColumn(t, c));

@@ -12,7 +12,7 @@ DROP TABLE IF EXISTS audit_log, milestones, application_scores, team_application
   rubric_criteria, university_problems, documents, fund_allocations, contact_people,
   partners, board_members,
   inquiry_notes, inquiry_pillars, inquiries,
-  consents, entry_photos, field_entries, projects, pillars, users, "session" CASCADE;
+  field_tokens, entry_audio, consents, entry_photos, field_entries, projects, pillars, users, "session" CASCADE;
 
 -- ---------- Staff accounts ----------
 CREATE TABLE users (
@@ -29,6 +29,19 @@ CREATE TABLE users (
 );
 
 -- ---------- The three pillars ----------
+-- One sign-in per field officer per phone (several officers can share a phone).
+-- Only a hash is stored; the token itself stays on the phone.
+CREATE TABLE field_tokens (
+  token_id      SERIAL PRIMARY KEY,
+  user_id       INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  token_hash    CHAR(64) NOT NULL UNIQUE,
+  device_label  VARCHAR(120),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_used_at  TIMESTAMPTZ,
+  revoked_at    TIMESTAMPTZ
+);
+CREATE INDEX field_tokens_user_idx ON field_tokens (user_id);
+
 CREATE TABLE pillars (
   pillar_id    SERIAL PRIMARY KEY,
   slug         VARCHAR(30)  NOT NULL UNIQUE,
@@ -78,6 +91,7 @@ CREATE TABLE field_entries (
   reviewed_at     TIMESTAMPTZ,
   version         INT NOT NULL DEFAULT 1,     -- +1 on every change; spots edit conflicts
   photo_count     INT NOT NULL DEFAULT 0,     -- photos the phone will send (they arrive one by one)
+  audio_count     INT NOT NULL DEFAULT 0,     -- voice clips the phone will send (same way as photos)
   updated_by      INT REFERENCES users(user_id),
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -96,6 +110,20 @@ CREATE TABLE entry_photos (
   is_public   BOOLEAN NOT NULL DEFAULT TRUE,   -- set FALSE when consent is withdrawn
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Voice notes and spoken consent recorded on the phone. Staff-only, never public.
+CREATE TABLE entry_audio (
+  audio_id        SERIAL PRIMARY KEY,
+  entry_id        INT NOT NULL REFERENCES field_entries(entry_id) ON DELETE CASCADE,
+  client_audio_id UUID UNIQUE,                 -- made on the phone; a clip sent twice is saved once
+  kind            VARCHAR(10) NOT NULL CHECK (kind IN ('note', 'consent')),
+  person_name     VARCHAR(120),                -- for spoken consent: who said yes
+  seconds         INT,
+  mime_type       VARCHAR(60) NOT NULL,
+  data            BYTEA NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX entry_audio_entry_idx ON entry_audio (entry_id);
 
 -- One row per person shown in an entry's photos or story
 CREATE TABLE consents (

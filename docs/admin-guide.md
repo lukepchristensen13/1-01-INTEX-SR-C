@@ -19,6 +19,9 @@ For SRCA staff. No technical knowledge needed. The admin site is at **https://YO
 ## 2. Approve a field entry (results come only from approved entries)
 1. **Field entries** → *Pending*.
 2. Open an entry. Check the numbers, the note, the photos, and that **every person shown has consent** (a guardian for children).
+   - **Voice recordings**: press play to hear the field officer's voice note, or a person saying YES to sharing their photo ("Spoken consent"). Recordings are for staff only and never appear on the public site.
+   - Money is in Solomon dollars, with the US dollar amount next to it for donor reports (the rate is set by `SBD_TO_USD`, see the runbook).
+   - If it says "2 of 3 photos received" (or voice recordings), the rest are still on the phone. Wait for them before approving.
 3. Click **Approve**, or **Reject** with a short reason (the field officer sees it in the app).
 - Approved entries update the home page, pillar pages and impact map straight away, with that day as the "as of" date.
 
@@ -50,6 +53,7 @@ Open the entry → in *Consent* click **Withdraw** next to the person. Every pho
 
 ## 8. Staff accounts (admins)
 **Staff accounts** → add a person with a temporary password (10+ characters) and the right role. To remove someone, set them **inactive** (their history stays). If someone loses their phone, use **Reset two-step login**.
+- **Field phones**: the *Phones* column shows how many phones a person is signed in to the field app on. Several officers can share one phone: each logs in once and picks a 4-number PIN, then taps **Switch person**. **Lost or stolen phone**: tick **Sign out of phones** and Save (changing their password does the same). Reports already saved on that phone wait until the person logs in there again; nothing is lost and nothing is sent under someone else's name.
 
 ## 9. Audit log (admins)
 **Audit log** shows every login (and failed login), change, review, export and field-app sync: who, when, what and from where. Filter by action, person or date, or export it.

@@ -1,6 +1,6 @@
 // SRCA Field App service worker: keeps the app working with no signal.
 // Bump VERSION whenever you change app files so phones get the update.
-const VERSION = 'srca-field-v3';
+const VERSION = 'srca-field-v4';
 const SHELL = [
     '/field/',
     '/field/index.html',
