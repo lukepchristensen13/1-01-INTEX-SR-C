@@ -1,7 +1,7 @@
 <%
   const links = [
     ['/our-work', 'Our Work'], ['/impact-map', 'Impact Map'], ['/businesses', 'Our Businesses'],
-    ['/about', 'About'], ['/accountability', 'Accountability']
+    ['/university', 'Universities'], ['/about', 'About'], ['/accountability', 'Accountability'], ['/contact', 'Contact']
   ];
 %>
 <header class="site-header" id="site-header">
@@ -13,6 +13,6 @@
         <a href="<%= href %>" <%- path.startsWith(href) ? 'aria-current="page"' : '' %>><%= label %></a>
       <% }) %>
     </nav>
-    <a class="btn btn--green" href="/contact">Contact us</a>
+    <a class="btn btn--green" href="/get-involved">Get involved</a>
   </div>
 </header>

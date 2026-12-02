@@ -45,7 +45,7 @@ Open http://localhost:3000. Every page shows sample data. Any email/password log
    ```
 5. Run `npm run db:check`. It says **Connected** and lists every table and column as **OK**.
 
-> **Database made before December 2, 2026 (including the shared AWS RDS one)?** Run `db/migrations/002-field-sync.sql` once in the Query Tool. It adds four columns the field app needs and keeps all your data. It is safe to run twice. `npm run db:check` tells you if it is still needed.
+> **Already have a database with data in it** (like the shared AWS one)? Don't re-run `schema.sql`, which deletes everything. Run `npm run db:migrate` instead: it adds only the new tables and columns from `db/migrations/` (including the field app's photo-resume and two-versions columns) and is safe to run again.
 
 > Want a teammate's or a cloud database instead? Set `DATABASE_URL=postgres://user:pass@host:5432/srca` in `.env` and it takes priority.
 
@@ -113,6 +113,9 @@ Steps:
 | IS 403 – cookies | Session cookie + `srca_privacy_ok` cookie (privacy notice) |
 | IS 403 – external API | Google Maps JavaScript API (`public/js/map.js`) |
 | IS 404 – Beanstalk, RDS, HTTPS | Section 5 above |
+| Audit log (who changed or exported what) | `lib/audit.js` (automatic for every admin change, export and field sync) + Admin → Audit log |
+| University project board | Public: `/university`; admin scoring and milestones: Admin → University board (`routes/admin-extra.js`) |
+| Staff edit public info without a developer | Admin → Public info: pillar pages, board, partners, contacts, money, documents |
 
 ## Client requirements covered
 
@@ -124,13 +127,43 @@ Steps:
 - Accessibility: skip link, labels on every field, visible focus, alt text, color contrast (aim: Lighthouse 95+)
 - Low bandwidth: no web fonts, compressed images (home page well under 1 MB), lazy-loaded photos
 
-## Placeholders to fill before launch
+## Public site and handoff: requirement status
 
-Search the views for `[` to find them: contact person name/role, board members, money breakdown %, annual report links. Sample projects in `seed.sql` are marked **(sample)**. The privacy policy is a draft for SRCA to approve.
+| Requirement | Status | Where |
+|---|---|---|
+| Home: mission, pillars, headline results, photos | Complete | `/` |
+| About: history, board and leadership, legal status, current partners | Complete | `/about` (board and partners from the database) |
+| Our work: one page per pillar with goals, projects, photos, stories, results | Complete | `/our-work`, `/our-work/basic-needs`, `/education`, `/jobs` |
+| Impact map from approved entries | Complete | `/impact-map` |
+| Our businesses: what, people employed, start date, progress to self-sustaining | Complete | `/businesses` |
+| Accountability: where the money goes, reports, governance documents | Complete | `/accountability` (amounts entered in Admin → Public info) |
+| Get involved: separate donor / university / business paths ending at the pre-filled form | Complete | `/get-involved/donors`, `/universities`, `/businesses` |
+| University project board: apply, rubric scoring, milestone funding, progress reports | Complete | `/university` + Admin → University board |
+| Contact: named contact people + form | Complete | `/contact` |
+| HTTPS, roles, MFA, privacy policy, consent on forms | Complete | |
+| Audit log | Complete | Admin → Audit log |
+| Threat model | Complete | `docs/threat-model.md` |
+| SPF / DKIM / DMARC | Documented, set up when SRCA's domain exists | `docs/email-dns-setup.md` |
+| Build vs. buy, running costs | Complete | `docs/build-vs-buy.md`, `docs/running-costs.md` |
+| Daily backups | Complete (RDS automated backups) | `docs/runbook.md` |
+| Restore tested before launch | **Not complete**: run the test in `docs/runbook.md` and fill in the record | |
+| Admin guide, README, runbook | Complete | `docs/admin-guide.md`, this file, `docs/runbook.md` |
+| Under 1 MB, readable in 5 s on slow 3G, WCAG 2.2 AA checks | Complete (measured) | `docs/accessibility-and-performance.md` |
+| Lighthouse screenshot on the live site | **Not complete**: after deploying | |
+| Logo (full + icon; color, black, white; SVG/PNG/PDF; editable) and brand guide | Complete | `brand/` |
+
+## Content SRCA should confirm before launch
+
+All placeholder text is gone. These come from the client deck and brief; please have SRCA confirm them in Admin → Public info:
+- Board titles (Corey and Janis Lindley, co-founders; Devin Lindley, board member, finance) and partner descriptions (World Vision is marked "in discussion").
+- Contact people (Corey Lindley for donors and partners, the Honiara office for projects).
+- **Where the money goes**: the 2026 amounts start at $0 and the page says figures will be published when the accounts close. Enter SRCA's real figures.
+- The four PDFs in `public/docs/` (impact snapshot, governance summary, consent and safeguarding policy, how we count results). The consent policy is marked as a draft for board approval.
+- Sample projects, entries and stories in `seed.sql` are marked **(sample)**; see the runbook for removing them.
 
 ## Not built yet (from your MoSCoW board)
 
 - Auto-reply and staff email alerts, AI draft replies: **Won't Have** this version.
 - Changing photos in a fix: a fix changes the numbers, date and note; the photos stay as sent.
-- Site management with drafts/version history for page text (pages are EJS templates today).
+- Drafts and version history for public info: edits in Admin → Public info go live immediately (and are recorded in the audit log), but there is no draft/approve step or version history yet.
 - CSRF tokens: cookies are `SameSite=Lax`, which blocks most cross-site form posts. Add a CSRF package if your instructors require it.

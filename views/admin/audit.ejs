@@ -1,0 +1,28 @@
+<%- include('_top') %>
+<h1>Audit log</h1>
+<p class="lead">Every staff login, change, review, export and field-app sync. Passwords and codes are never recorded. Showing the newest 300 matches.</p>
+<form method="get" class="filters" action="/admin/audit">
+  <label>Action<select name="action"><option value="">Any</option><% actions.forEach(a => { %><option <%= q.action === a ? 'selected' : '' %>><%= a %></option><% }) %></select></label>
+  <label>Who<input name="who" value="<%= q.who || '' %>" placeholder="name or email"></label>
+  <label>From<input name="from" type="date" value="<%= q.from || '' %>"></label>
+  <label>To<input name="to" type="date" value="<%= q.to || '' %>"></label>
+  <button class="btn btn--green" type="submit">Filter</button>
+  <a class="btn btn--outline" href="/admin/audit.csv?<%= new URLSearchParams(Object.entries(q).filter(([, v]) => v)).toString() %>">Export CSV</a>
+</form>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Where</th><th scope="col">Details</th><th scope="col">Result</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="6">Nothing logged yet for this filter.</td></tr><% } %>
+  <% rows.forEach(r => { %>
+    <tr>
+      <td><%= new Date(r.created_at).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' }) %></td>
+      <td><%= r.user_label || '—' %></td>
+      <td><span class="badge <%= /failed/.test(r.action) ? 'badge--late' : r.action === 'export' ? 'badge--pending' : '' %>"><%= r.action %></span></td>
+      <td><code><%= r.method %> <%= r.path %></code></td>
+      <td class="small"><%= r.details ? Object.entries(r.details).map(([k, v]) => `${k}: ${v}`).join(', ') : '' %></td>
+      <td><%= r.status_code || '' %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<%- include('_bottom') %>

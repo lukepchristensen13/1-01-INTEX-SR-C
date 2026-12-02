@@ -7,10 +7,16 @@
   </div></section>
   <section class="section"><div class="wrap split" style="align-items:flex-start">
     <div style="flex:0 1 320px">
-      <h2 style="font-size:1.4rem">Your contact at SRCA</h2>
-      <p>[Contact name]<br>[Role]</p>
-      <p><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a><br>+677 715 0132 · +677 756 6868</p>
-      <p class="small">Unit F, ACE Compound, Kukum Highway, Honiara<br>PO Box 739</p>
+      <h2 style="font-size:1.4rem">Who will reply</h2>
+      <% contacts.forEach(c => { %>
+        <div class="person" style="margin-bottom:14px">
+          <h3><%= c.full_name %></h3>
+          <p class="role"><%= c.role %></p>
+          <p class="small" style="margin-bottom:6px"><%= c.helps_with %></p>
+          <p style="margin:0"><% if (c.email) { %><a href="mailto:<%= c.email %>"><%= c.email %></a><br><% } %><% if (c.phone) { %><a href="tel:<%= c.phone.replace(/\s/g, '') %>"><%= c.phone %></a><br><% } %><% if (c.location) { %><span class="small"><%= c.location %></span><% } %></p>
+        </div>
+      <% }) %>
+      <p class="small">Honiara office: PO Box 739 · +677 715 0132 · +677 756 6868</p>
     </div>
     <div>
       <% if (sent) { %>
@@ -41,7 +47,7 @@
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
         <input type="hidden" name="source_page" value="<%= values.source_page || '' %>">
         <label class="check full"><input type="checkbox" name="newsletter_opt_in" value="1" <%= values.newsletter_opt_in ? 'checked' : '' %>>Send me occasional updates</label>
-        <label class="check full"><input type="checkbox" name="consent_to_contact" value="1" required <%= values.consent_to_contact ? 'checked' : '' %>>I agree to be contacted by SRCA about my message (<a href="/privacy">privacy policy</a>)</label>
+        <label class="check full"><input type="checkbox" name="consent_to_contact" value="1" required <%= values.consent_to_contact ? 'checked' : '' %>><span>I agree to be contacted by SRCA about my message (<a href="/privacy">privacy policy</a>)</span></label>
         <div class="full"><button class="btn btn--green" type="submit">Send message</button></div>
       </form>
     </div>

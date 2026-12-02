@@ -3,49 +3,27 @@
 <main id="main">
   <section class="page-hero"><div class="wrap">
     <h1>Our work</h1>
-    <p>Three pillars, one goal: families who can stand on their own.</p>
+    <p>Three pillars, one goal: families who can stand on their own. Choose a pillar to see its goals, projects, stories and results.</p>
   </div></section>
 
-  <section class="section" id="basic-needs"><div class="wrap split">
-    <img src="/img/tank-women.jpg" alt="Two women standing in front of a new rainwater tank and washing station" loading="lazy" width="720" height="540">
-    <div>
-      <p class="eyebrow">Pillar 1</p>
-      <h2>Basic needs: clean water and safe homes</h2>
-      <p>Many families carry water in buckets every day. We install 5,000-litre rain tanks with washing sinks, build bathrooms, and repair homes for widows, the elderly and single parents.</p>
-      <p><strong><%= results.waterStations %></strong> water stations and <strong><%= results.homesRepaired %></strong> homes, counted from approved field records.</p>
+  <section class="section"><div class="wrap">
+    <div class="grid">
+      <% pillars.forEach((p, i) => { %>
+        <a class="card path-card" href="/our-work/<%= p.slug %>">
+          <img src="<%= p.image || '/img/beach.jpg' %>" alt="" loading="<%= i === 0 ? 'eager' : 'lazy' %>" width="720" height="380">
+          <div class="card__body">
+            <p class="eyebrow">Pillar <%= i + 1 %></p>
+            <h2 class="card-title"><%= p.name %></h2>
+            <p><%= p.tagline || p.summary %></p>
+            <span class="go">Goals, projects and stories →</span>
+          </div>
+        </a>
+      <% }) %>
     </div>
   </div></section>
 
-  <section class="section section--white">
-    <div class="wrap">
-      <h2>One home, start to finish</h2>
-      <div class="grid">
-        <figure style="margin:0"><img src="/img/home-before.jpg" alt="A rusted, patched iron shack with gaps in its walls" loading="lazy" style="border-radius:12px;height:240px;width:100%;object-fit:cover"><figcaption><strong>Before</strong></figcaption></figure>
-        <figure style="margin:0"><img src="/img/home-build.jpg" alt="A new timber house frame on steel posts" loading="lazy" style="border-radius:12px;height:240px;width:100%;object-fit:cover"><figcaption><strong>The build</strong></figcaption></figure>
-        <figure style="margin:0"><img src="/img/home-after.jpg" alt="A finished blue stilt house with its own water tank" loading="lazy" style="border-radius:12px;height:240px;width:100%;object-fit:cover"><figcaption><strong>After</strong></figcaption></figure>
-      </div>
-    </div>
+  <section class="wrap" aria-label="Results" style="padding-bottom:56px">
+    <%- include('partials/results') %>
   </section>
-
-  <section class="section" id="education"><div class="wrap split">
-    <img src="/img/classroom.jpg" alt="Children in green uniforms in a classroom" loading="lazy" width="720" height="540">
-    <div>
-      <p class="eyebrow">Pillar 2</p>
-      <h2>Education</h2>
-      <p>We pay school fees, buy uniforms and books, and mentor students from nursery through Form 7, including as an authorized provider of Church P-13 funds.</p>
-      <p><strong><%= results.students %></strong> students supported, counted from approved field records.</p>
-    </div>
-  </div></section>
-
-  <section class="section section--white" id="jobs"><div class="wrap split">
-    <img src="/img/crew.jpg" alt="SRCA's local work crew in front of a newly built bathroom" loading="lazy" width="720" height="540">
-    <div>
-      <p class="eyebrow">Pillar 3</p>
-      <h2>Jobs &amp; small business</h2>
-      <p>We start small businesses and hire community members, so they learn to hold a job before running a business of their own. Then they hire others.</p>
-      <p><strong><%= results.jobs %></strong> local jobs today · <strong><%= results.graduateBusinesses %></strong> workers have started their own businesses.</p>
-      <a class="btn btn--green" href="/businesses">Meet our businesses</a>
-    </div>
-  </div></section>
 </main>
 <%- include('partials/footer') %>

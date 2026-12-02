@@ -19,6 +19,8 @@ const isProd = process.env.NODE_ENV === 'production';
 const ADMIN_SESSION_MAX_AGE = 1000 * 60 * 30; // 30 minutes of inactivity
 // Preview mode (npm run preview): sample data, no database needed
 const PREVIEW = process.argv.includes('--preview') || process.env.PREVIEW_MODE === 'true';
+// lib/site-data.js reads this to serve sample data instead of querying the database
+if (PREVIEW) process.env.SRCA_PREVIEW = '1';
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -106,10 +108,16 @@ app.use((req, res, next) => {
   next();
 });
 
+// Audit log: records every admin change, CSV export and field sync (lib/audit.js)
+if (!PREVIEW) app.use(require('./lib/audit').trail());
+
 if (PREVIEW) app.use('/', require('./routes/preview'));
 app.use('/', require('./routes/public'));
 app.use('/api', require('./routes/api'));
 app.use('/admin', require('./routes/admin'));
+// University board reviews, public-site content and the audit log viewer.
+// Kept in its own file so it doesn't collide with changes to routes/admin.js.
+app.use('/admin', require('./routes/admin-extra'));
 
 app.use((req, res) => res.status(404).render('error', { title: 'Page not found', message: "We couldn't find that page." }));
 

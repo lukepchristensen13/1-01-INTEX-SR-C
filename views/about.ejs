@@ -26,29 +26,33 @@
     </div>
   </div></section>
 
-  <section class="section"><div class="wrap grid">
-    <div>
-      <h2>Board &amp; leadership</h2>
-      <ul>
-        <li>Corey Lindley – Co-founder</li>
-        <li>Janis Lindley – Co-founder</li>
-        <li>[Name] – [Role in Honiara]</li>
-        <li>[Name] – [Board member]</li>
-      </ul>
+  <section class="section" id="board"><div class="wrap">
+    <h2>Board &amp; leadership</h2>
+    <div class="people">
+      <% board.forEach(m => { %>
+        <div class="person"><h3><%= m.full_name %></h3><p class="role"><%= m.role %></p><% if (m.bio) { %><p class="small" style="margin:0"><%= m.bio %></p><% } %></div>
+      <% }) %>
     </div>
+    <p style="margin-top:16px">Day-to-day work is led by SRCA's local team in Honiara, where about 115 Solomon Islanders are employed.</p>
+  </div></section>
+
+  <section class="section section--white" id="legal"><div class="wrap split" style="align-items:flex-start">
     <div>
       <h2>Legal status</h2>
-      <p>Registered charitable trust in the Solomon Islands, CT 134 of 2026. Cash-based accounting with monthly reports to donors.</p>
-      <p><a href="/accountability">See reports and governance →</a></p>
+      <p>Solomon Rise &amp; Care Association is a registered charitable trust in the Solomon Islands, <strong>CT 134 of 2026</strong>, established in 2025.</p>
+      <p>Families are identified by local Church leaders and Relief Society sisters, a committee decides with donors, and SRCA reports to donors every month. Accounts are kept on a cash basis.</p>
+      <p><a href="/accountability">Reports, governance documents and where the money goes →</a></p>
     </div>
-    <div>
-      <h2>Partners</h2>
-      <ul>
-        <li>The Church of Jesus Christ of Latter-day Saints (tank donations)</li>
-        <li>Orchard Charities</li>
-        <li>[Partner name]</li>
+    <div id="partners">
+      <h2>Current partners</h2>
+      <ul class="list-plain">
+        <% partners.forEach(p => { %>
+          <li><strong><% if (p.url) { %><a href="<%= p.url %>" rel="noopener"><%= p.name %></a><% } else { %><%= p.name %><% } %></strong>
+            <% if (p.status === 'in_discussion') { %> <span class="tag tag--sun">In discussion</span><% } %>
+            <br><span class="small"><%= p.description %></span></li>
+        <% }) %>
       </ul>
-      <p><a href="/contact?type=business">Become a partner →</a></p>
+      <p style="margin-top:12px"><a href="/get-involved/businesses">Become a partner →</a></p>
     </div>
   </div></section>
 </main>

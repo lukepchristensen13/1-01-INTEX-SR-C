@@ -1,0 +1,48 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<% const money = (n) => '$' + Number(n).toLocaleString('en-US'); const fmt = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; %>
+<main id="main">
+  <section class="page-hero"><div class="wrap">
+    <h1>University project board</h1>
+    <p>Real problems from SRCA for university student teams. Apply with a short plan; selected teams receive funding released at each milestone.</p>
+  </div></section>
+
+  <section class="section"><div class="wrap">
+    <h2>Open problems</h2>
+    <% if (!problems.length) { %><p>No problems are open right now. <a href="/contact?type=university">Tell us you're interested</a> and we'll let you know about the next round.</p><% } %>
+    <div class="grid">
+      <% problems.forEach(p => { %>
+        <article class="card"><div class="card__body">
+          <p><span class="tag"><%= p.pillar %></span> <% if (p.status === 'filled') { %><span class="tag tag--sun">Team selected</span><% } else { %><span class="tag tag--green">Open</span><% } %></p>
+          <h3><a href="/university/<%= p.problem_id %>"><%= p.title %></a></h3>
+          <p><%= p.summary %></p>
+          <p class="small" style="margin:0">Funding up to <strong><%= money(p.funding_usd) %></strong><%= p.apply_by && p.status === 'open' ? ` · apply by ${fmt(p.apply_by)}` : '' %></p>
+        </div></article>
+      <% }) %>
+    </div>
+  </div></section>
+
+  <section class="section section--white"><div class="wrap split" style="align-items:flex-start">
+    <div>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Choose a problem and apply with your team and plan.</li>
+        <li>SRCA reviewers score each application with the rubric on this page.</li>
+        <li>Selected teams agree on milestones and get a private progress page.</li>
+        <li>At each milestone, your team posts a short progress report and SRCA releases that milestone's funding.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>How applications are scored</h2>
+      <div class="table-wrap"><table>
+        <caption class="visually-hidden">Scoring rubric</caption>
+        <thead><tr><th scope="col">Criterion</th><th scope="col">Points</th></tr></thead>
+        <tbody>
+          <% rubric.forEach(c => { %><tr><td><strong><%= c.name %></strong><br><span class="small"><%= c.description %></span></td><td><%= c.max_points %></td></tr><% }) %>
+          <tr><th scope="row">Total</th><td><strong><%= rubric.reduce((s, c) => s + c.max_points, 0) %></strong></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div></section>
+</main>
+<%- include('partials/footer') %>

@@ -1,0 +1,37 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<% const money = (n) => '$' + Number(n).toLocaleString('en-US'); const fmt = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+   const label = { upcoming: ['Report due', 'tag--sun'], report_submitted: ['Report received, waiting for SRCA', 'tag'], released: ['Funding released', 'tag--green'] }; %>
+<main id="main">
+  <section class="page-hero"><div class="wrap">
+    <p class="crumbs">University project board / Team progress</p>
+    <h1><%= team.team_name %></h1>
+    <p><%= team.university %> · <%= team.problem %></p>
+  </div></section>
+
+  <section class="section"><div class="wrap" style="max-width:820px">
+    <p>This private page is only for your team. Keep the link safe. Post a short progress report when you reach each milestone; SRCA releases that milestone's funding after reading it.</p>
+    <% if (saved) { %><div class="alert alert--ok" role="status">Thanks, your progress report was saved. SRCA has been notified in the admin site.</div><% } %>
+    <% if (errors.length) { %><div class="alert alert--error" role="alert"><strong>Please fix:</strong><ul style="margin:6px 0 0"><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+
+    <% if (!team.milestones.length) { %><p><strong>SRCA is still setting up your milestones.</strong> Check back soon.</p><% } %>
+    <ol class="milestones">
+      <% team.milestones.forEach(m => { const [txt, cls] = label[m.status]; %>
+        <li>
+          <h2 style="font-size:1.2rem;margin-bottom:4px">Milestone <%= m.seq %>: <%= m.title %></h2>
+          <p class="small">Due <%= fmt(m.due_date) %> · <%= money(m.amount_usd) %> · <span class="tag <%= cls %>"><%= txt %></span></p>
+          <% if (m.status === 'released') { %>
+            <p style="white-space:pre-line;margin:0"><%= m.report_text %></p>
+          <% } else { %>
+            <form method="post" action="/university/team/<%= token %>/milestones/<%= m.seq %>" class="form" style="grid-template-columns:1fr">
+              <label>Progress report for milestone <%= m.seq %>
+                <textarea name="report_text" rows="4" required minlength="20" maxlength="5000"><%= m.report_text || '' %></textarea></label>
+              <div><button class="btn btn--green" type="submit"><%= m.report_text ? 'Update report' : 'Submit report' %></button></div>
+            </form>
+          <% } %>
+        </li>
+      <% }) %>
+    </ol>
+  </div></section>
+</main>
+<%- include('partials/footer') %>
