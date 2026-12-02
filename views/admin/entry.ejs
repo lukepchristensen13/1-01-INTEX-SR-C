@@ -5,6 +5,15 @@
   <span class="badge badge--<%= entry.review_status %>"><%= entry.review_status %></span>
 </section>
 
+<% if (checks.length) { %>
+<section class="admin-panel detail-panel review-checks" aria-labelledby="checks-h">
+  <div class="panel-heading"><div><h2 id="checks-h">Reviewer Checks</h2><p class="panel-caption">Automatic checks to help you review. They can be wrong: you decide.</p></div></div>
+  <ul class="check-list">
+    <% checks.forEach(c => { %><li class="check-item check-item--<%= c.level %>"><span class="check-tag"><%= c.level === 'warn' ? 'Check' : 'Note' %></span><span><%= c.text %><% if (c.link) { %> <a href="<%= c.link %>">Open it</a><% } %></span></li><% }) %>
+  </ul>
+</section>
+<% } %>
+
 <section class="admin-panel detail-panel">
   <div class="panel-heading"><div><h2>Entry Details</h2><p class="panel-caption">Submission #<%= entry.entry_id %></p></div></div>
   <div class="table-wrap detail-table-wrap"><table class="detail-table">
@@ -23,10 +32,22 @@
 
 <section class="admin-panel detail-panel">
   <% const expected = Math.max(entry.photo_count || 0, photos.length); %>
-  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= expected > photos.length ? `${photos.length} of ${expected} photos received` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} attached` %></p></div></div>
+  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= expected > photos.length ? `${photos.length} of ${expected} photos received` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} attached` %><%= photoCheck.peopleCheck ? ' · Photo privacy check on (made on the SRCA server)' : '' %></p></div></div>
   <% if (expected > photos.length) { %><p class="alert alert--error" style="margin:0 18px 14px">The rest are still on the field officer's phone and will arrive when it has signal. Wait for them before approving.</p><% } %>
   <% if (photos.length) { %><div class="photos admin-photos">
-    <% photos.forEach(p => { %><figure><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= p.photo_id %>"><figcaption><span class="badge <%= p.is_public ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_public ? 'Approved for Public Use' : 'Private · No Consent' %></span></figcaption></figure><% }) %>
+    <% photos.forEach((p, i) => { const flagged = p.ai_person_flag && !p.ai_reviewed_at; %><figure><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= i + 1 %> of <%= photos.length %>"><figcaption>
+      <% if (flagged) { %>
+        <span class="badge badge--late">AI saw a person · Private</span>
+        <p class="small" style="margin:6px 0">The officer said no one is in this photo. Look at it: can anyone be recognised?</p>
+        <% if (canEdit) { %><form method="post" action="/admin/photos/<%= p.photo_id %>/privacy" class="btn-row" style="gap:6px">
+          <button class="btn btn--outline btn--compact" name="decision" value="allow" type="submit">No one can be recognised: allow</button>
+          <button class="btn btn--outline btn--compact btn--danger" name="decision" value="private" type="submit">Keep private</button>
+        </form><% } %>
+      <% } else { %>
+        <span class="badge <%= p.is_public ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_public ? 'Approved for Public Use' : (p.ai_person_flag ? 'Private · Reviewer kept it private' : 'Private · No Consent') %></span>
+        <% if (p.ai_reviewed_at) { %><span class="small" style="display:block;margin-top:4px">AI flag checked by <%= p.ai_reviewer || 'staff' %></span><% } %>
+      <% } %>
+    </figcaption></figure><% }) %>
   </div><% } else { %><div class="empty-state"><strong>No Photos Attached</strong><span>This field entry did not include photos.</span></div><% } %>
 </section>
 

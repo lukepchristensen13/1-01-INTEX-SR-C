@@ -322,16 +322,20 @@ router.post('/field/entries/:uuid/photos', requireLogin, wrap(async (req, res) =
   const photoId = await db.transaction(async (trx) => {
     const [{ n }] = await trx('entry_photos').where('entry_id', entry.entry_id).count({ n: '*' });
     if (Number(n) >= Math.max(entry.photo_count, 1) || Number(n) >= MAX_PHOTOS) return null;
-    const [row] = await trx('entry_photos').insert({
+    const row = {
       entry_id: entry.entry_id,
       client_photo_id: b.client_photo_id,
       mime_type: photo.mime,
       data: photo.buf,
       is_public: await photosArePublic(trx, entry.entry_id),
-    }).returning('photo_id');
-    return row.photo_id ?? row;
+    };
+    // The officer's answer to "Is there a person in the photo?" (used by the photo privacy check)
+    if (typeof b.person === 'boolean') row.officer_said_person = b.person;
+    const [saved] = await trx('entry_photos').insert(row).returning('photo_id');
+    return saved.photo_id ?? saved;
   });
   if (!photoId) return res.status(400).json({ errors: ['This report already has all its photos.'] });
+  require('../lib/photo-check').kick(); // fingerprint, dark/blurry and privacy check in the background
   res.status(201).json({ ok: true, photo_id: photoId });
 }));
 

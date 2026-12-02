@@ -443,7 +443,7 @@ html { scroll-padding-top: 90px; }
 .panel-link, .table-primary-link { display: inline-block; min-height: 24px; padding-block: 3px; }
 .admin-main table a:not([class]) { display: inline; padding: 0; }
 .admin-main details > summary { min-height: 28px; padding-block: 4px; }
-input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
+input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px; }
 /* People who ask their device for less motion get none (2.3.3) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -477,3 +477,10 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
   .site-header .nav { order: 3; }
   .site-header .wrap > .btn { order: 4; }
 }
+
+/* Reviewer checks (admin entry page) */
+.check-list { list-style: none; margin: 0; padding: 0 18px 16px; display: grid; gap: 8px; }
+.check-item { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 8px; background: #f6f8fb; border: 1px solid #e1e8e6; color: #173348; font-size: 14px; }
+.check-item--warn { background: #FFF6E5; border-color: #F2D49B; }
+.check-tag { flex: none; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #7A4E00; }
+.check-item--info .check-tag { color: #5b6b76; }

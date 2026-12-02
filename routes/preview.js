@@ -70,9 +70,10 @@ router.use('/admin', (req, res, next) => {
 router.get('/admin', (req, res) => res.render('admin/dashboard', { title: 'Dashboard', pending: 3, openInq: 3, overdue: 1, results: S.results, recentEntries: S.entries }));
 router.get('/admin/entries', (req, res) => {
   const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
-  res.render('admin/entries', { title: 'Field entries', entries: status === 'pending' ? S.entries : [], status });
+  res.render('admin/entries', { title: 'Field entries', entries: status === 'pending' ? S.entries : [], status, checks: new Map() });
 });
-router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents, audio: [], money: require('../lib/money'), transcripts: { enabled: false } }));
+router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents, audio: [], money: require('../lib/money'), transcripts: { enabled: false }, photoCheck: { peopleCheck: false },
+  checks: [{ level: 'warn', text: 'People served: 60. Other reports for this project usually say about 6. Check for a typo.' }, { level: 'info', text: 'Photo 2 looks blurry.' }] }));
 router.get('/admin/inquiries', (req, res) => {
   const pillarNames = ['Water & sanitation', 'Education', 'Basic needs'];
   const allInquiries = S.inquiries.map((row, index) => ({

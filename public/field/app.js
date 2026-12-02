@@ -455,7 +455,7 @@
     for (const photo of item.photos || []) {
       if (item.sentPhotos.includes(photo.id)) continue;
       const r = await api(`${ENTRY_URL}/${item.payload.client_uuid}/photos`, {
-        method: 'POST', body: JSON.stringify({ client_photo_id: photo.id, data: photo.data }),
+        method: 'POST', body: JSON.stringify({ client_photo_id: photo.id, data: photo.data, person: typeof photo.person === 'boolean' ? photo.person : undefined }),
       }, tok);
       if (r.status === 401) return AUTH;
       if (r.status === 400) return markError(item, r);
@@ -1307,7 +1307,7 @@
     };
     const item = {
       client_uuid: d.client_uuid, op: 'create', status: 'waiting', savedAt: Date.now(), label: d.project_name, project_name: d.project_name, kind: d.kind, payload,
-      photos: d.photos.map((p) => ({ id: uuid(), data: p.data })), created: false, sentPhotos: [],
+      photos: d.photos.map((p) => ({ id: uuid(), data: p.data, person: p.person })), created: false, sentPhotos: [],
       audio, sentAudio: [], officer_id: me().id,
     };
     try {

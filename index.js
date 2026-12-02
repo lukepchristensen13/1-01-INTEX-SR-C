@@ -164,5 +164,9 @@ app.listen(port, async () => {
   // AI transcripts of voice notes, made on this server (TRANSCRIBE_AUDIO=true to turn on)
   const transcribe = require('./lib/transcribe');
   transcribe.start(db);
+  // Photo checks: fingerprint, dark/blurry, and (PHOTO_PRIVACY_CHECK=true) people the officer didn't mention
+  const photoCheck = require('./lib/photo-check');
+  photoCheck.start(db);
+  if (photoCheck.status().peopleCheck) console.log(`Photo privacy check on (${photoCheck.status().model}).`);
   if (transcribe.status().enabled) console.log(`Voice transcripts on (${transcribe.status().model}).`);
 });

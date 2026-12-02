@@ -20,6 +20,8 @@ For SRCA staff. No technical knowledge needed. The admin site is at **https://YO
 1. **Field entries** → *Pending*.
 2. Open an entry. Check the numbers, the note, the photos, and that **every person shown has consent** (a guardian for children).
    - **Voice recordings**: press play to hear the field officer's voice note, or a person saying YES to sharing their photo ("Spoken consent"). Recordings are for staff only and never appear on the public site.
+   - **Reviewer checks** at the top of an entry point out things worth a second look: a number far from the project's usual (often a typo), the same report sent twice, a location far from the project, or photos that are dark, blurry or reused. The *Checks* column on the Field entries list shows how many. They are advice: you decide.
+   - **Photo privacy check:** if a photo says "AI saw a person · Private", the officer said no one was in it but the AI thinks someone is. Look at the photo. If no one can be recognised (far away, back of the head), choose **No one can be recognised: allow**. Otherwise choose **Keep private**. Until you decide, the photo never appears on the website.
    - Under each recording is an **AI transcript**, written on SRCA's own server a minute or two after the recording arrives. It is a draft: Pijin in particular comes out as rough English. Listen to check anything important, and use **Correct the transcript** to fix it (your name is shown as the person who corrected it).
    - Money is in Solomon dollars, with the US dollar amount next to it for donor reports (the rate is set by `SBD_TO_USD`, see the runbook).
    - If it says "2 of 3 photos received" (or voice recordings), the rest are still on the phone. Wait for them before approving.
