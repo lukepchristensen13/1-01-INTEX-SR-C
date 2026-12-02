@@ -3,7 +3,7 @@
 For whoever looks after the site. The code is a Node.js (Express) app with a PostgreSQL database on AWS (Elastic Beanstalk + RDS, region us-east-2 / Ohio). Setup and local running are in the main `README.md`.
 
 ## Check the site is healthy
-- Open `https://YOUR-DOMAIN/health`: it should show `{"ok":true}`. (It doesn't touch the database, so the load balancer can always reach it.)
+- Open `https://YOUR-CLOUDFRONT-ADDRESS/health` (for example `https://d1234abcd.cloudfront.net/health`): it should show `{"ok":true}`. (It doesn't touch the database, so the load balancer can always reach it.)
 - AWS console → **Elastic Beanstalk** → environment → *Health* should be **Green / OK**. *Logs* → **Request logs → Last 100 lines** shows recent errors.
 - Database: RDS → `srca-db` → *Monitoring* (CPU, free storage, connections).
 - From a laptop with `.env` set: `npm run db:check` lists every table as OK or MISSING.

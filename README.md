@@ -116,7 +116,7 @@ Steps:
 1. Create an RDS PostgreSQL (or Aurora PostgreSQL) database in your VPC (**not** 10.10.0.0/16). Connect pgAdmin to its endpoint and run `schema.sql` + `seed.sql`.
 2. Store the DB username/password in **Secrets Manager**, and set them as Beanstalk environment properties: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=true`. Also set `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GOOGLE_MAPS_API_KEY`, `REQUIRE_MFA=true`, and optionally `TRANSCRIBE_AUDIO=true` (AI transcripts of voice notes) and `PHOTO_PRIVACY_CHECK=true` (see the runbook).
 3. Zip the project **without** `node_modules` and `.env`, and upload it to a load-balanced Node.js environment across 2+ AZs.
-4. Add your custom domain (Route 53) and an ACM certificate on the load balancer's HTTPS listener.
+4. Turn on free HTTPS with CloudFront (no domain needed): follow [docs/https-cloudfront.md](docs/https-cloudfront.md). A custom domain can be added later.
 5. Add your domain to the Google Maps key's website restrictions.
 
 ## What each class requirement maps to

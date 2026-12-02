@@ -26,13 +26,32 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 // AWS load balancers forward the original protocol in X-Forwarded-Proto.
-// "trust proxy" lets secure cookies and the HTTPS redirect work behind it.
-app.set('trust proxy', 1);
+// "trust proxy" lets secure cookies, the HTTPS redirect and req.ip work behind it.
+// Behind CloudFront + the EB load balancer there are 2 proxies, so set TRUST_PROXY_HOPS=2.
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 1);
+
+// Public address of the site, e.g. https://d1234abcd.cloudfront.net (no trailing slash).
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+app.locals.publicUrl = PUBLIC_URL;
+
+// CloudFront talks to the server over plain HTTP, so the load balancer says "http".
+// CloudFront adds CloudFront-Forwarded-Proto with what the visitor really used.
+app.use((req, res, next) => {
+  const cf = req.get('cloudfront-forwarded-proto');
+  if (cf === 'https' || cf === 'http') {
+    req.headers['x-forwarded-proto'] = cf;
+  }
+  next();
+});
 
 // Send any plain-HTTP visitor to HTTPS once the site is live on AWS.
 app.use((req, res, next) => {
-  if (isProd && req.get('x-forwarded-proto') === 'http') {
-    return res.redirect(301, `https://${req.get('host')}${req.originalUrl}`);
+  if (!isProd || req.path === '/health') return next();
+  // Plain HTTP (including someone opening the raw Elastic Beanstalk address):
+  // send them to the public HTTPS address.
+  if (req.get('x-forwarded-proto') === 'http') {
+    const base = PUBLIC_URL || `https://${req.get('host')}`;
+    return res.redirect(301, base + req.originalUrl);
   }
   next();
 });
