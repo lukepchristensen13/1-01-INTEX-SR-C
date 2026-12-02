@@ -23,6 +23,16 @@
 //    on from the next photo instead of starting again (POST /api/field/entries/:uuid/photos).
 //  - "Fix" for a report already sent. If the office changed the same report meanwhile,
 //    the phone shows both versions side by side and the field officer picks one.
+//
+// Version 4 adds:
+//  - Shared phones: several officers log in once each and pick a 4-number PIN.
+//    "Switch person" changes who is working, with no signal needed. Every report is
+//    sent with its own officer's sign-in (X-Field-Token), so it is credited to the
+//    person who recorded it, whoever is holding the phone when it finally sends.
+//  - Voice: a spoken note instead of typing, and a recording of each person saying
+//    YES to sharing their photo (about 2 KB a second; sent after the photos, resumable).
+//  - Data saver: "Send photos and voice on Wi-Fi only" (reports still go right away),
+//    a count of data used this month, and the size of each report before saving.
 (function () {
   'use strict';
 
@@ -75,12 +85,25 @@
       logoutAsk: '{n} report(s) are still on this phone. They will send after the next person logs in. Log out?',
       phoneFull: 'The phone is full. Delete some photos from the phone and try again.',
       draftLang: '',
-      fix: 'Fix', fixTitle: 'Fix report', fixNote: 'Photos stay the same.', fixSaved: 'Fix saved on phone',
+      fix: 'Fix', fixTitle: 'Fix report', fixNote: 'Photos and voice notes stay the same.', fixSaved: 'Fix saved on phone',
       fixWaiting: 'Fix waiting to send', photosSent: '{a} of {b} photos sent',
       chooseN: '{n} report(s) waiting for you to choose', chooseWhy: 'The office changed a report you fixed.', choose: 'Choose',
       twoVersions: 'Two versions. Pick one.', twoWhy: 'The office changed this report while you were fixing it.',
       yourPhone: 'Your phone', office: 'Office', keepMine: 'Keep mine', keepOffice: 'Keep office',
       keptMine: 'Your version will be sent.', keptOffice: 'Office version kept.', noteShort: 'Note', changedBy: 'Changed by',
+      switchPerson: 'Switch person', whoUses: 'Who is using the phone?', addPerson: 'Add a person to this phone', addNeedsSignal: 'Needs signal once',
+      pinSet: 'Choose a 4-number PIN', pinAgain: 'Type the same PIN again', pinEnter: 'Type your PIN', pinWrong: 'Wrong PIN. Try again.',
+      pinNoMatch: 'The two PINs were different. Start again.', pinWait: 'Too many tries. Wait 30 seconds.',
+      pinWhy: 'So nobody else can send reports in your name on this phone.', pinFirstYou: 'First, choose your own PIN.',
+      needsLogin: 'Log in again', waitingN: '{n} report(s) on phone', othersN: '{n} more report(s) from other people on this phone',
+      loggedOutN: '{n} report(s) from people who logged out. They send when that person logs in again.',
+      logoutAsk2: '{n} of your report(s) are still on this phone. They send after you log in here again. Log out?',
+      wifiOnly: 'Send photos and voice on Wi-Fi only', wifiWhy: 'Saves phone credit. Reports still send right away.',
+      heldN: '{n} photo(s) or voice note(s) wait for Wi-Fi', heldWhy: 'Reports are sent. Photos and voice go on Wi-Fi.', heldOne: 'Waits for Wi-Fi',
+      dataUsed: 'Data used this month', toSend: 'About {s} to send',
+      voiceNote: 'Or say it out loud', recordVoice: 'Record a voice note', recording: 'Recording… tap to stop', voiceNoteShort: 'Voice note',
+      removeVoice: 'Remove', recordYes: 'Record them saying YES (best)', recordParentYes: 'Record the parent saying YES (best)', micNo: 'Allow the microphone to record.',
+      addPersonTitle: 'Add a person',
     },
     pjn: {
       app: 'SRCA Fild App', back: 'Go bak', signal: 'Netwok', noSignal: 'No netwok',
@@ -115,22 +138,35 @@
       logoutAsk: '{n} ripot stap long fon yet. Olketa bae go afta nara man saen in. Lusim app?',
       phoneFull: 'Fon hem ful. Tekaotem samfala foto long fon an traem moa.',
       draftLang: 'Pijin hem draft nomoa. Honiara tim mas jekem.',
-      fix: 'Fiksim', fixTitle: 'Fiksim ripot', fixNote: 'Foto hem stap semsem.', fixSaved: 'Senis hem sev long fon',
+      fix: 'Fiksim', fixTitle: 'Fiksim ripot', fixNote: 'Foto an voes stap semsem.', fixSaved: 'Senis hem sev long fon',
       fixWaiting: 'Senis weit fo go', photosSent: '{a} long {b} foto hem go',
       chooseN: '{n} ripot nidim iu fo jusim', chooseWhy: 'Ofis senisim wanfala ripot wea iu fiksim.', choose: 'Jusim',
       twoVersions: 'Tufala kaen. Jusim wanfala.', twoWhy: 'Ofis senisim ripot ia taem iu fiksim.',
       yourPhone: 'Fon blong iu', office: 'Ofis', keepMine: 'Kipim blong mi', keepOffice: 'Kipim blong ofis',
       keptMine: 'Bae blong iu go.', keptOffice: 'Blong ofis nao stap.', noteShort: 'Not', changedBy: 'Hu senisim',
+      switchPerson: 'Senisim man', whoUses: 'Hu nao iusim fon ia?', addPerson: 'Addim nara man long fon ia', addNeedsSignal: 'Nidim netwok wantaem',
+      pinSet: 'Jusim 4-namba PIN', pinAgain: 'Raetem semsem PIN moa', pinEnter: 'Raetem PIN blong iu', pinWrong: 'PIN hem rong. Traem moa.',
+      pinNoMatch: 'Tufala PIN no semsem. Statem moa.', pinWait: 'Traem tumas. Weit 30 sekon.',
+      pinWhy: 'Mekem no eniwan nara save sendim ripot long nem blong iu.', pinFirstYou: 'Fastaem, jusim PIN blong iu.',
+      needsLogin: 'Saen in moa', waitingN: '{n} ripot long fon', othersN: '{n} moa ripot blong nara pipol long fon ia',
+      loggedOutN: '{n} ripot blong pipol wea lusim app. Olketa bae go taem man ia saen in moa.',
+      logoutAsk2: '{n} ripot blong iu stap long fon yet. Olketa bae go afta iu saen in moa long hia. Lusim app?',
+      wifiOnly: 'Sendim foto an voes long Wi-Fi nomoa', wifiWhy: 'Sevem kredit. Ripot hem go stret.',
+      heldN: '{n} foto o voes weit fo Wi-Fi', heldWhy: 'Ripot hem go finis. Foto an voes bae go long Wi-Fi.', heldOne: 'Weit fo Wi-Fi',
+      dataUsed: 'Data iusim long mans ia', toSend: 'Klosap {s} fo sendim',
+      voiceNote: 'O talem nomoa', recordVoice: 'Rekodim voes', recording: 'Hem rekod… tapim fo stopem', voiceNoteShort: 'Voes not',
+      removeVoice: 'Tekaotem', recordYes: 'Rekodim olketa talem YES (best)', recordParentYes: 'Rekodim mami o dadi talem YES (best)', micNo: 'Letem maekrofon fo rekod.',
+      addPersonTitle: 'Addim nara man',
     },
   };
   let lang = (document.cookie.match(/(?:^|;\s*)srca_lang=(\w+)/) || [])[1] || 'en';
   if (!T[lang]) lang = 'en';
   function t(k, n) {
     const s = String(T[lang][k] != null ? T[lang][k] : T.en[k]).replace('{n}', n);
-    return lang === 'en' ? s.replace('(s)', n === 1 ? '' : 's') : s.replace('(s)', '');
+    return lang === 'en' ? s.replace(/\(s\)/g, n === 1 ? '' : 's') : s.replace(/\(s\)/g, '');
   }
   // Words with two numbers, e.g. "2 of 3 photos sent"
-  function t2(k, vars) { return Object.keys(vars).reduce((s, v) => s.replace(`{${v}}`, vars[v]), t(k)); }
+  function t2(k, vars) { return Object.keys(vars).reduce((s, v) => s.replace(`{${v}}`, vars[v]), t(k, vars.n)); }
   function setLang(l) {
     lang = l;
     // Cookie (IS 403) so the choice is remembered on this phone
@@ -194,7 +230,67 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   // ---------- state ----------
-  const state = { queue: [], sending: false, needLogin: false, draft: null };
+  const state = { queue: [], sending: false, needLogin: false, draft: null, locked: false };
+
+  // ---------- people on this phone (shared phones) ----------
+  // srca.officers: everyone logged in on this phone: [{ id, name, role, token, pin: { salt, hash }, expired }]
+  // srca.user:     the person using the phone right now
+  // The PIN only stops colleagues using each other's names. It never leaves the phone.
+  const officers = () => store.get('srca.officers', []);
+  const saveOfficers = (list) => store.set('srca.officers', list);
+  const me = () => store.get('srca.user', null);
+  const officerById = (id) => officers().find((o) => o.id === id) || null;
+  const tokenFor = (id) => { const o = officerById(id); return o ? o.token : null; };
+  const setOfficer = (id, patch) => saveOfficers(officers().map((o) => (o.id === id ? { ...o, ...patch } : o)));
+  const mineKey = () => { const u = me(); return u ? `srca.mine.${u.id}` : 'srca.mine'; };
+  const draftKey = () => { const u = me(); return u ? `draft.${u.id}` : 'draft'; };
+  const isMine = (item) => { const u = me(); return Boolean(u) && (!item.officer_id || item.officer_id === u.id); };
+  function needsLogin() {
+    const u = me();
+    const o = u ? officerById(u.id) : null;
+    return state.needLogin || Boolean(o && o.expired);
+  }
+  function markLoggedOut() {
+    const u = me();
+    if (u && tokenFor(u.id)) setOfficer(u.id, { expired: true }); else state.needLogin = true;
+  }
+  async function hashPin(pin, salt) {
+    const s = salt || uuid();
+    const text = `${s}:${pin}`;
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return { salt: s, hash: Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('') };
+    }
+    let h = 2166136261; // phones without crypto.subtle (no HTTPS): a simple hash is still better than plain text
+    for (let i = 0; i < text.length; i += 1) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return { salt: s, hash: `f${h.toString(16)}` };
+  }
+  const pinMatches = async (pin, saved) => Boolean(saved) && (await hashPin(pin, saved.salt)).hash === saved.hash;
+
+  // Lock to "Who is using the phone?" after 30 minutes away, when more than one person uses it
+  const LOCK_AFTER = 30 * 60 * 1000;
+  const touch = () => store.set('srca.lastActive', Date.now());
+  function maybeLock() {
+    if (officers().length > 1 && me() && Date.now() - store.get('srca.lastActive', Date.now()) > LOCK_AFTER) state.locked = true;
+  }
+
+  // ---------- data saver ----------
+  const month = () => new Date().toISOString().slice(0, 7);
+  function countData(bytes) {
+    const d = store.get('srca.data', { month: month(), bytes: 0 });
+    if (d.month !== month()) { d.month = month(); d.bytes = 0; }
+    d.bytes += bytes;
+    store.set('srca.data', d);
+  }
+  const dataThisMonth = () => { const d = store.get('srca.data', null); return d && d.month === month() ? d.bytes : 0; };
+  const fmtBytes = (b) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
+  const wifiOnly = () => store.get('srca.wifiOnly', false);
+  // On phone data (not Wi-Fi)? Chrome on Android says so. If the phone doesn't say, we send.
+  const onPhoneData = () => Boolean(navigator.connection && navigator.connection.type === 'cellular');
+  const holdMedia = () => wifiOnly() && onPhoneData();
+  const mediaLeft = (i) => (i.photos || []).filter((p) => !(i.sentPhotos || []).includes(p.id)).length
+    + (i.audio || []).filter((a) => !(i.sentAudio || []).includes(a.id)).length;
+  const money = (v) => `SBD ${Number(v || 0).toLocaleString('en-AU')}`;
 
   function toast(msg) {
     const el = $('#toast');
@@ -203,23 +299,31 @@
     toast.timer = setTimeout(() => { el.hidden = true; }, 3500);
   }
 
-  async function api(path, opts = {}) {
-    const res = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+  // token: undefined = the person using the phone now, null = none (log in), or a given officer's token
+  async function api(path, opts = {}, token) {
+    const tok = token === undefined ? tokenFor((me() || {}).id) : token;
+    const headers = { 'Content-Type': 'application/json' };
+    if (tok) headers['X-Field-Token'] = tok;
+    const res = await fetch(path, { credentials: 'same-origin', ...opts, headers });
+    const text = await res.text();
+    countData((opts.body ? opts.body.length : 0) + text.length + 600); // + about 600 bytes of headers
     let body = null;
-    try { body = await res.json(); } catch (e) { /* no body */ }
+    try { body = text ? JSON.parse(text) : null; } catch (e) { /* no body */ }
     return { status: res.status, ok: res.ok, body };
   }
 
   // ---------- data from the server (cached for offline use) ----------
   async function refreshFromServer() {
     if (!navigator.onLine) return;
+    const u = me();
+    if (u && !tokenFor(u.id) && officers().length > 1) { setOfficer(u.id, { expired: true }); return; } // see trySync
     try {
       const [projects, mine, overdue] = await Promise.all([
         api('/api/field/projects'), api('/api/field/my-entries'), api('/api/field/overdue'),
       ]);
-      if (projects.status === 401) { state.needLogin = true; return; }
+      if (projects.status === 401) { markLoggedOut(); return; }
       if (projects.ok) store.set('srca.projects', projects.body);
-      if (mine.ok) store.set('srca.mine', mine.body);
+      if (mine.ok) store.set(mineKey(), mine.body);
       if (overdue.ok) store.set('srca.overdue', overdue.body);
     } catch (e) { /* stay with cached data */ }
   }
@@ -235,6 +339,8 @@
   const STOP = 'stop';
   const NEXT = 'next';
   const DONE = 'done';
+  const HOLD = 'hold'; // report sent; photos and voice wait for Wi-Fi
+  const AUTH = 'auth'; // this officer must log in again on this phone
 
   async function markError(item, r) {
     item.status = 'error';
@@ -243,34 +349,51 @@
     return NEXT;
   }
 
-  async function sendCreate(item) {
+  async function sendCreate(item, tok) {
     if (!item.created) {
-      const r = await api(ENTRY_URL, { method: 'POST', body: JSON.stringify(item.payload) });
-      if (r.status === 401) { state.needLogin = true; return STOP; }
+      const r = await api(ENTRY_URL, { method: 'POST', body: JSON.stringify(item.payload) }, tok);
+      if (r.status === 401) return AUTH;
       if (r.status === 400) return markError(item, r);
       if (!r.ok) return STOP;
       item.created = true;
       item.sentPhotos = (r.body && r.body.photos_received) || [];
+      item.sentAudio = (r.body && r.body.audio_received) || [];
       await outboxPut(item);
     }
+    if (!item.sentAudio) item.sentAudio = [];
+    if (mediaLeft(item) && holdMedia()) return HOLD;
     for (const photo of item.photos || []) {
       if (item.sentPhotos.includes(photo.id)) continue;
       const r = await api(`${ENTRY_URL}/${item.payload.client_uuid}/photos`, {
         method: 'POST', body: JSON.stringify({ client_photo_id: photo.id, data: photo.data }),
-      });
-      if (r.status === 401) { state.needLogin = true; return STOP; }
+      }, tok);
+      if (r.status === 401) return AUTH;
       if (r.status === 400) return markError(item, r);
       if (!r.ok) return STOP;
       item.sentPhotos.push(photo.id);
       await outboxPut(item); // remember after EVERY photo: the next try starts from the one after
       paint();
     }
+    // Voice clips go last, one at a time, the same resumable way
+    for (const clip of item.audio || []) {
+      if (item.sentAudio.includes(clip.id)) continue;
+      const r = await api(`${ENTRY_URL}/${item.payload.client_uuid}/audio`, {
+        method: 'POST',
+        body: JSON.stringify({ client_audio_id: clip.id, kind: clip.kind, person_name: clip.person_name || '', seconds: clip.seconds, data: clip.data }),
+      }, tok);
+      if (r.status === 401) return AUTH;
+      if (r.status === 400) return markError(item, r);
+      if (!r.ok) return STOP;
+      item.sentAudio.push(clip.id);
+      await outboxPut(item);
+      paint();
+    }
     return DONE;
   }
 
-  async function sendUpdate(item) {
-    const r = await api(`${ENTRY_URL}/${item.entry_uuid}`, { method: 'PUT', body: JSON.stringify(item.payload) });
-    if (r.status === 401) { state.needLogin = true; return STOP; }
+  async function sendUpdate(item, tok) {
+    const r = await api(`${ENTRY_URL}/${item.entry_uuid}`, { method: 'PUT', body: JSON.stringify(item.payload) }, tok);
+    if (r.status === 401) return AUTH;
     if (r.status === 400 || r.status === 404) return markError(item, r);
     if (r.status === 409) {
       if (!r.body || !r.body.server) return NEXT; // changed in the same instant: try again next time
@@ -284,34 +407,51 @@
     return DONE;
   }
 
-  async function sendLegacy(item) {
-    const r = await api(ENTRY_URL, { method: 'POST', body: JSON.stringify(item.payload) });
-    if (r.status === 401) { state.needLogin = true; return STOP; }
+  async function sendLegacy(item, tok) {
+    const r = await api(ENTRY_URL, { method: 'POST', body: JSON.stringify(item.payload) }, tok);
+    if (r.status === 401) return AUTH;
     if (r.status === 400) return markError(item, r);
     return r.ok ? DONE : STOP;
   }
 
   async function trySync() {
-    if (state.sending || !navigator.onLine || !store.get('srca.user', null)) return;
-    const items = (await outboxAll()).filter((i) => i.status !== 'error' && i.status !== 'conflict').sort((a, b) => a.savedAt - b.savedAt);
-    if (!items.length) { await refreshFromServer(); return refreshQueue(); }
-    state.sending = true; paint();
+    if (state.sending || !navigator.onLine || !me()) return;
+    // Taken BEFORE any waiting, so two "signal is back" events can't start two sends at once
+    state.sending = true;
+    let items;
+    try {
+      items = (await outboxAll()).filter((i) => i.status !== 'error' && i.status !== 'conflict').sort((a, b) => a.savedAt - b.savedAt);
+    } catch (e) { state.sending = false; return; }
+    if (!items.length) { state.sending = false; await refreshFromServer(); return refreshQueue(); }
+    paint();
     let sent = 0;
+    const blocked = new Set(); // officers who must log in again: skip their reports, keep sending others'
     try {
       for (const item of items) {
+        const owner = item.officer_id || null;
+        // A report only ever goes with its own officer's sign-in, never someone else's.
+        // If that person logged out of this phone, it waits until they log in here again.
+        if (owner && (blocked.has(owner) || !officerById(owner))) continue;
+        // Logged in before shared phones (no personal sign-in) and someone else is on the phone too:
+        // the browser login might be the other person's, so this officer logs in once more first
+        if (owner && !tokenFor(owner) && officers().length > 1) { blocked.add(owner); setOfficer(owner, { expired: true }); continue; }
+        const tok = owner ? tokenFor(owner) : undefined;
         let result;
         try {
-          if (item.op === 'update') result = await sendUpdate(item);
-          else if (item.op === 'create') result = await sendCreate(item);
-          else result = await sendLegacy(item);
+          if (item.op === 'update') result = await sendUpdate(item, tok);
+          else if (item.op === 'create') result = await sendCreate(item, tok);
+          else result = await sendLegacy(item, tok);
         } catch (netErr) {
           result = STOP; // signal dropped: try again later, nothing lost
         }
         if (result === DONE) { await outboxDelete(item.client_uuid); sent += 1; }
+        if (result === AUTH) {
+          if (owner && tokenFor(owner)) { blocked.add(owner); setOfficer(owner, { expired: true }); } else { state.needLogin = true; break; }
+        }
         if (result === STOP) break;
       }
       if (sent) {
-        state.needLogin = false;
+        if (!blocked.size) state.needLogin = false;
         store.set('srca.lastSync', Date.now());
         toast(t('sentN', sent));
       }
@@ -324,12 +464,12 @@
 
   // Keep the cached copy of "my reports" in step after a fix is sent or a version is chosen
   function updateCachedReport(uuid, values) {
-    const mine = store.get('srca.mine', []);
+    const mine = store.get(mineKey(), []);
     const m = mine.find((x) => x.client_uuid === uuid);
     if (!m) return;
     ['entry_date', 'people_served', 'employees', 'hours_worked', 'monthly_revenue', 'graduate_started_business', 'note', 'version', 'review_status']
       .forEach((k) => { if (values[k] !== undefined) m[k] = values[k]; });
-    store.set('srca.mine', mine);
+    store.set(mineKey(), mine);
   }
 
   async function refreshQueue() {
@@ -359,11 +499,77 @@
     });
   }
 
+  // ---------- voice: recorded ON THE PHONE, small (about 2 KB a second) ----------
+  const canRecord = () => Boolean(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  let rec = null; // the recording in progress
+  async function startRecording(maxSec, onDone) {
+    stopRecording(true);
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    } catch (e) { toast(t('micNo')); return false; }
+    const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm']
+      .find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    // 16 kbit/s mono Opus: clear speech, about 2 KB a second
+    const mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 });
+    const chunks = [];
+    const started = Date.now();
+    const r = { mr, cancelled: false, timer: null };
+    rec = r;
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = () => {
+      stream.getTracks().forEach((tr) => tr.stop());
+      clearInterval(r.timer);
+      if (rec === r) rec = null;
+      if (r.cancelled || !chunks.length) return;
+      const blob = new Blob(chunks, { type: mr.mimeType || type || 'audio/webm' });
+      const fr = new FileReader();
+      fr.onload = () => onDone({ id: uuid(), data: fr.result, seconds: Math.max(1, Math.round((Date.now() - started) / 1000)), kb: Math.round(blob.size / 1024) });
+      fr.readAsDataURL(blob);
+    };
+    mr.start(1000);
+    r.timer = setInterval(() => {
+      const sec = Math.round((Date.now() - started) / 1000);
+      const el = $('#rec-time');
+      if (el) el.textContent = clock(sec);
+      if (sec >= maxSec) stopRecording();
+    }, 500);
+    return true;
+  }
+  function stopRecording(cancel) {
+    if (!rec) return;
+    rec.cancelled = Boolean(cancel);
+    if (cancel) state.recKey = null;
+    try { rec.mr.stop(); } catch (e) { rec = null; }
+  }
+  // One record / stop / play-and-remove control. key: 'note' or 'c<photo number>'
+  function recorderHtml(key, clip, label) {
+    if (rec && state.recKey === key) {
+      return `<button type="button" class="recbtn recbtn--on" data-rec-stop><span class="pic" aria-hidden="true">⏹️</span><span>${esc(t('recording'))} <strong id="rec-time">0:00</strong></span></button>`;
+    }
+    if (clip) {
+      return `<div class="clip"><audio controls preload="metadata" src="${clip.data}"></audio><span class="small muted">${clock(clip.seconds)}</span><button type="button" class="link" data-rec-del="${key}">🗑️ ${esc(t('removeVoice'))}</button></div>`;
+    }
+    return canRecord() ? `<button type="button" class="recbtn" data-rec="${key}"><span class="pic" aria-hidden="true">🎤</span><span>${esc(label)}</span></button>` : '';
+  }
+  function bindRecorder(setClip) {
+    view.querySelectorAll('[data-rec]').forEach((b) => b.addEventListener('click', async () => {
+      const key = b.dataset.rec;
+      state.recKey = key;
+      const ok = await startRecording(key === 'note' ? 120 : 30, (clip) => { setClip(key, clip); state.recKey = null; keep(); render(); });
+      if (!ok) state.recKey = null;
+      render();
+    }));
+    view.querySelectorAll('[data-rec-stop]').forEach((b) => b.addEventListener('click', () => stopRecording()));
+    view.querySelectorAll('[data-rec-del]').forEach((b) => b.addEventListener('click', () => { setClip(b.dataset.recDel, null); keep(); render(); }));
+  }
+
   // ---------- the unfinished report (saved on every tap) ----------
   const newDraft = () => ({ client_uuid: uuid(), kind: '', project_id: null, project_name: '', metrics: {}, graduate: null,
-    date: today(), gps: null, gpsState: 'wait', note: '', photos: [] });
-  const keep = () => { if (state.draft) kvSet('draft', state.draft).catch(() => {}); };
-  const dropDraft = () => { state.draft = null; kvDel('draft').catch(() => {}); };
+    date: today(), gps: null, gpsState: 'wait', note: '', photos: [], voice: null });
+  const keep = () => { if (state.draft) kvSet(draftKey(), state.draft).catch(() => {}); };
+  const dropDraft = () => { state.draft = null; kvDel(draftKey()).catch(() => {}); };
   function getLocation(d) {
     if (!navigator.geolocation) { d.gpsState = 'no'; return; }
     d.gpsState = 'wait';
@@ -379,10 +585,11 @@
   const view = $('#view');
   const route = () => location.hash.replace('#', '') || 'home';
   function go(r) { if (route() === r) render(); else location.hash = r; }
-  window.addEventListener('hashchange', () => { render(); view.focus(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { stopRecording(true); render(); view.focus(); window.scrollTo(0, 0); });
   $('#back').addEventListener('click', () => {
     const editing = state.draft && state.draft.mode === 'edit';
-    const prev = { work: 'home', project: 'work', count: editing ? 'list' : 'project', photo: 'count', check: editing ? 'count' : 'photo', list: 'home', login: 'home', conflict: 'list' }[route()] || 'home';
+    const prev = { work: 'home', project: 'work', count: editing ? 'list' : 'project', photo: 'count', check: editing ? 'count' : 'photo', list: 'home', login: officers().length > 1 || !me() ? 'people' : 'home', conflict: 'list', people: 'home', pin: 'people', pinset: 'home' }[route()] || 'home';
+    if (route() === 'login') state.adding = false;
     if (editing && route() === 'count') { dropDraft(); return go('list'); }
     go(prev === 'project' && state.draft && projectsFor(state.draft.kind).length < 2 ? 'work' : prev);
   });
@@ -397,11 +604,16 @@
   function render() {
     const r = route();
     document.documentElement.lang = lang === 'pjn' ? 'pis' : 'en';
-    $('#back').hidden = ['home', 'done', 'login'].includes(r);
+    // No way back from: a required PIN, the first log in, or the locked "who is using the phone" screen
+    const noBack = ['home', 'done'].concat(me() || officers().length ? [] : ['login'], state.locked || !me() ? ['people'] : [], state.afterPin ? [] : ['pinset']);
+    $('#back').hidden = noBack.includes(r);
     $('#back-text').textContent = t('back');
-    $('#title').textContent = ['home', 'done', 'login'].includes(r) ? t('app') : 'SRCA';
+    $('#title').textContent = ['home', 'done', 'login', 'people'].includes(r) ? t('app') : 'SRCA';
     paint();
-    if (!store.get('srca.user', null) && r !== 'login') return screens.login();
+    // Nobody using the phone: log in, or (if others are still on it) pick who you are
+    if (!me() && r !== 'login' && !(officers().length && ['people', 'pin'].includes(r))) return officers().length ? screens.people() : screens.login();
+    // Shared phone left alone for a while: ask who is using it
+    if (state.locked && !['people', 'pin', 'login'].includes(r)) return screens.people();
     (screens[r] || screens.home)();
   }
 
@@ -411,13 +623,20 @@
   const projectsFor = (kind) => store.get('srca.projects', []).filter((p) => (kind === 'business' ? p.type === 'business' : p.type !== 'business' && p.category === kind));
 
   function statusCard() {
-    const waiting = state.queue.filter((i) => i.status !== 'error' && i.status !== 'conflict').length;
-    const conflicts = state.queue.filter((i) => i.status === 'conflict').length;
+    const waitingItems = state.queue.filter((i) => i.status !== 'error' && i.status !== 'conflict');
+    const waiting = waitingItems.length;
+    const conflicts = state.queue.filter((i) => i.status === 'conflict' && isMine(i)).length;
+    // Reports already sent, only photos/voice left, and the phone is on data with "Wi-Fi only" on
+    const held = holdMedia() ? waitingItems.filter((i) => i.op === 'create' && i.created && mediaLeft(i)) : [];
     if (conflicts) {
       return `<div class="status status--bad"><span class="ico">🤔</span><div><strong>${esc(t('chooseN', conflicts))}</strong>${esc(t('chooseWhy'))}<br><button class="link" type="button" data-go="conflict">${esc(t('choose'))}</button></div></div>`;
     }
-    if (state.needLogin && waiting) {
+    if (needsLogin() && waitingItems.some(isMine)) {
       return `<div class="status status--bad"><span class="ico">🔑</span><div><strong>${esc(t('signInAgain'))}</strong>${esc(t('signInWhy'))}<br><button class="link" type="button" data-go="login">${esc(t('loginBtn'))}</button></div></div>`;
+    }
+    if (held.length && held.length === waiting && !state.sending) {
+      const files = held.reduce((n, i) => n + mediaLeft(i), 0);
+      return `<div class="status status--wait"><span class="ico">📶</span><div><strong>${esc(t('heldN', files))}</strong>${esc(t('heldWhy'))}</div></div>`;
     }
     if (waiting && state.sending) return `<div class="status status--send"><span class="ico">📤</span><div><strong>${esc(t('sendingN', waiting))}</strong>${esc(t('keepOpen'))}</div></div>`;
     if (waiting) return `<div class="status status--wait"><span class="ico">📱</span><div><strong>${esc(t('savedN', waiting))}</strong>${esc(t('willSend'))}</div></div>`;
@@ -429,7 +648,7 @@
   const screens = {
     // ----- Log in (once, with signal) -----
     login() {
-      view.innerHTML = `<h1>🔑 ${esc(t('loginTitle'))}</h1><p class="muted">${esc(t('loginHelp'))}</p>
+      view.innerHTML = `<h1>🔑 ${esc(state.adding ? t('addPersonTitle') : t('loginTitle'))}</h1><p class="muted">${esc(t('loginHelp'))}</p>
         <form id="login-form" novalidate>
           <div class="field"><label for="email">${esc(t('email'))}</label><input class="text" id="email" name="email" type="email" autocomplete="username" required></div>
           <div class="field"><label for="password">${esc(t('password'))}</label><input class="text" id="password" name="password" type="password" autocomplete="current-password" required></div>
@@ -446,13 +665,24 @@
         if (!navigator.onLine) { err.textContent = t('needSignalLogin'); err.hidden = false; return; }
         const f = e.target;
         try {
-          const r = await api('/api/field/login', { method: 'POST', body: JSON.stringify({ email: f.email.value, password: f.password.value, code: f.code.value }) });
+          const r = await api('/api/field/login', { method: 'POST', body: JSON.stringify({ email: f.email.value, password: f.password.value, code: f.code.value }) }, null);
           if (r.body && r.body.mfaRequired) $('#code-wrap').hidden = false;
           if (!r.ok) throw new Error((r.body && r.body.error) || 'Could not log in.');
-          store.set('srca.user', r.body.user);
-          state.needLogin = false;
+          const u = r.body.user;
+          const before = officerById(u.id);
+          // Logged in again on this phone: retire the old sign-in so the office sees one per phone
+          if (before && before.token && r.body.token) api('/api/field/logout', { method: 'POST' }, before.token).catch(() => {});
+          // Remember this person on the phone, with their own sign-in (token) for sending
+          saveOfficers(officers().filter((o) => o.id !== u.id).concat([{
+            id: u.id, name: u.name, role: u.role, mfa: u.mfa, token: r.body.token || null, pin: before ? before.pin : null, expired: false,
+          }]));
+          store.set('srca.user', u);
+          touch();
+          state.needLogin = false; state.adding = false; state.locked = false;
+          try { state.draft = (await kvGet(draftKey())) || null; } catch (ex2) { state.draft = null; }
           await refreshFromServer();
-          go('home');
+          // More than one person on this phone: everyone needs a PIN to switch
+          if (officers().length > 1 && !officerById(u.id).pin) { state.pinSetFor = u.id; go('pinset'); } else go('home');
           trySync();
         } catch (ex) { err.textContent = ex.message; err.hidden = false; }
       });
@@ -460,9 +690,10 @@
 
     // ----- Home -----
     home() {
-      const user = store.get('srca.user', null);
-      const mine = store.get('srca.mine', []);
-      const fixN = mine.filter((m) => m.review_status === 'rejected').length + state.queue.filter((i) => i.status === 'error').length;
+      const user = me();
+      const mine = store.get(mineKey(), []);
+      const fixN = mine.filter((m) => m.review_status === 'rejected').length + state.queue.filter((i) => i.status === 'error' && isMine(i)).length;
+      const shared = officers().length > 1;
       const overdue = store.get('srca.overdue', []);
       const resume = state.draft && state.draft.mode !== 'edit' && state.draft.kind && state.draft.project_id;
       view.innerHTML = `${user ? `<p class="muted" style="margin:4px 0 12px">👋 ${esc(user.name.split(' ')[0])}</p>` : ''}
@@ -470,14 +701,21 @@
         ${resume ? `<button class="big big--outline" type="button" id="resume"><span class="ico">${KINDS[state.draft.kind].pic}</span>${esc(state.draft.project_name)} …</button>` : ''}
         <button class="big" type="button" id="new"><span class="ico">➕</span>${esc(t('newEntry'))}</button>
         <button class="big big--outline" type="button" data-go="list"><span class="ico">📋</span>${esc(t('myEntries'))}${fixN ? `<span class="badge">${fixN}</span>` : ''}</button>
+        ${shared ? `<button class="big big--outline" type="button" data-go="people"><span class="ico">👥</span>${esc(t('switchPerson'))}</button>` : ''}
         ${overdue.length ? `<div class="tip">💧 ${esc(t('overdue', overdue.length))} ${esc(overdue.slice(0, 3).map((o) => o.name).join(', '))}${overdue.length > 3 ? '…' : ''}</div>` : ''}
         ${!navigator.onLine ? `<div class="tip">${esc(t('tipOffline'))}</div>` : ''}
         <div class="lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="${lang === 'en'}">English</button><button type="button" data-l="pjn" aria-pressed="${lang === 'pjn'}">Pijin</button></div>
         ${lang === 'pjn' ? `<p class="small muted center" style="margin-top:8px">${esc(t('draftLang'))}</p>` : ''}
-        <p class="center"><button id="logout" class="link" type="button">${esc(t('logOut'))}</button></p>`;
+        <div class="setting">
+          <label class="switch"><input type="checkbox" id="wifi-only" ${wifiOnly() ? 'checked' : ''}><span>📶 ${esc(t('wifiOnly'))}</span></label>
+          <p class="small muted">${esc(t('wifiWhy'))}<br>${esc(t('dataUsed'))}: <strong id="data-used">${esc(fmtBytes(dataThisMonth()))}</strong></p>
+        </div>
+        <p class="center">${shared ? '' : `<button id="add-person" class="link" type="button">👥 ${esc(t('addPerson'))}</button> · `}<button id="logout" class="link" type="button">${esc(t('logOut'))}</button></p>`;
       $('#new').addEventListener('click', () => { state.draft = newDraft(); keep(); go('work'); });
       if (resume) $('#resume').addEventListener('click', () => go('count'));
       $('#logout').addEventListener('click', logout);
+      if ($('#add-person')) $('#add-person').addEventListener('click', addPerson);
+      $('#wifi-only').addEventListener('change', (e) => { store.set('srca.wifiOnly', e.target.checked); paint(); trySync(); render(); });
       bindLang();
     },
 
@@ -555,6 +793,10 @@
               if (p.parentYes === false) html += `<p class="alert">${esc(t('cannotUse'))}</p>`;
               if (p.parentYes) html += `<div class="q"><label for="pp${i}">${esc(t('parentName'))}</label><input class="text" id="pp${i}" data-f="parentName" value="${esc(p.parentName)}" autocomplete="off"></div>`;
             }
+            // Spoken consent: a short recording of the person (or parent) saying YES
+            if (p.child === false || (p.child && p.parentYes)) {
+              html += `<div class="q">${recorderHtml(`c${i}`, p.consentAudio, p.child ? t('recordParentYes') : t('recordYes'))}</div>`;
+            }
           }
         }
         html += `<button type="button" class="remove" data-rm="${i}">🗑️ ${esc(t('removePhoto'))}</button></div></div>`;
@@ -578,8 +820,10 @@
       }
       bindYesNo((key, v, el) => { d.photos[Number(el.closest('[data-i]').dataset.i)][key] = v; });
       view.querySelectorAll('[data-f]').forEach((el) => el.addEventListener('input', () => { d.photos[Number(el.closest('[data-i]').dataset.i)][el.dataset.f] = el.value; keep(); }));
-      view.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => { d.photos.splice(Number(b.dataset.rm), 1); keep(); render(); }));
+      view.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => { stopRecording(true); d.photos.splice(Number(b.dataset.rm), 1); keep(); render(); }));
+      bindRecorder((key, clip) => { const p = d.photos[Number(key.slice(1))]; if (p) p.consentAudio = clip; });
       $('#next').addEventListener('click', () => {
+        stopRecording(true);
         const problem = photoProblem(d.photos);
         if (problem) { const e = $('#err'); e.textContent = problem; e.hidden = false; e.scrollIntoView({ block: 'center' }); return; }
         go('check');
@@ -590,7 +834,10 @@
     check() {
       const d = state.draft;
       if (!d || !d.project_id) return go('work');
-      const nums = questions(d.kind).map((q) => `<div class="row"><span class="pic">${q.pic}</span><span>${esc(q.text)} <strong>${d.metrics[q.key] || 0}</strong></span></div>`).join('');
+      const nums = questions(d.kind).map((q) => `<div class="row"><span class="pic">${q.pic}</span><span>${esc(q.text)} <strong>${esc(q.key === 'monthly_revenue' ? money(d.metrics[q.key]) : d.metrics[q.key] || 0)}</strong></span></div>`).join('');
+      // What this report will cost to send (photos and voice are most of it)
+      const clips = [d.voice].concat(d.photos.map((p) => p.consentAudio)).filter(Boolean);
+      const bytes = 3000 + d.photos.reduce((n, p) => n + p.data.length, 0) + clips.reduce((n, c) => n + c.data.length, 0);
       const gps = { ok: `📍 ${esc(t('gpsOk'))}`, wait: `📍 ${esc(t('gpsWait'))}`, no: esc(t('gpsNo')) }[d.gpsState] || '';
       const editing = d.mode === 'edit';
       view.innerHTML = `${editing ? '' : dots(4)}<h1>${editing ? `✏️ ${esc(t('fixTitle'))}` : `✅ ${esc(t('q4'))}`}</h1>
@@ -601,14 +848,18 @@
           ${editing ? `<div class="row"><span class="pic">📷</span><span>${esc(t('fixNote'))}</span></div>` : `<div class="row"><span class="pic">📷</span><span>${esc(t('photos'))}: <strong>${d.photos.length || esc(t('none'))}</strong></span></div>`}
           <div class="row"><span class="pic">📅</span><span>${esc(d.date === today() ? t('today') : d.date)}</span><button class="link" type="button" id="ch-date">${esc(t('change'))}</button></div>
           ${editing ? '' : `<div class="row"><span class="pic">🗺️</span><span>${gps}</span></div>`}
+          ${!editing && d.voice ? `<div class="row"><span class="pic">🎤</span><span>${esc(t('voiceNoteShort'))} <strong>${clock(d.voice.seconds)}</strong></span></div>` : ''}
+          ${editing ? '' : `<div class="row"><span class="pic">📶</span><span>${esc(t2('toSend', { s: fmtBytes(bytes) }))}${holdMedia() && (d.photos.length || clips.length) ? ` · ${esc(t('heldOne'))}` : ''}</span></div>`}
         </div>
         <div class="q" id="date-box" hidden><label for="date">${esc(t('date'))}</label><input class="text" type="date" id="date" value="${esc(d.date)}" max="${today()}"></div>
         <div class="q"><label for="note">${esc(t('note'))}</label><textarea class="text" id="note" maxlength="2000">${esc(d.note)}</textarea></div>
+        ${editing ? '' : `<div class="q"><span class="q__label">🎤 ${esc(t('voiceNote'))}</span>${recorderHtml('note', d.voice, t('recordVoice'))}</div>`}
         <button class="big big--go" type="button" id="save">💾 ${esc(t('save'))}</button>`;
       $('#ch-date').addEventListener('click', () => { $('#date-box').hidden = false; $('#date').focus(); });
       $('#date').addEventListener('change', (e) => { d.date = e.target.value || today(); keep(); });
       $('#note').addEventListener('input', (e) => { d.note = e.target.value; keep(); });
-      $('#save').addEventListener('click', editing ? saveEdit : saveDraft);
+      $('#save').addEventListener('click', () => { stopRecording(true); (editing ? saveEdit : saveDraft)(); });
+      bindRecorder((key, clip) => { d.voice = clip; });
     },
 
     // ----- Saved -----
@@ -624,7 +875,9 @@
     list() {
       const pic = (k) => (KINDS[k] ? KINDS[k].pic : '📝');
       const fixing = new Set(state.queue.filter((i) => i.op === 'update').map((i) => i.entry_uuid));
-      const phoneRows = state.queue.map((i) => {
+      const others = state.queue.filter((i) => !isMine(i));
+      const gone = others.filter((i) => !officerById(i.officer_id)).length;
+      const phoneRows = state.queue.filter(isMine).map((i) => {
         let chip = `<span class="chip chip--phone">📱 ${esc(t('onPhone'))}</span>`;
         let extra = '';
         if (i.status === 'error') {
@@ -635,13 +888,13 @@
           extra = `<button type="button" class="link" data-go="conflict">${esc(t('twoVersions'))}</button>`;
         } else if (i.op === 'update') {
           chip = `<span class="chip chip--phone">✏️ ${esc(t('fixWaiting'))}</span>`;
-        } else if (i.op === 'create' && i.created && (i.photos || []).length) {
-          extra = `<div class="small muted" style="flex-basis:100%">📷 ${esc(t2('photosSent', { a: i.sentPhotos.length, b: i.photos.length }))}</div>`;
+        } else if (i.op === 'create' && i.created && ((i.photos || []).length || (i.audio || []).length)) {
+          extra = `<div class="small muted" style="flex-basis:100%">${(i.photos || []).length ? `📷 ${esc(t2('photosSent', { a: i.sentPhotos.length, b: i.photos.length }))}` : ''}${(i.audio || []).length ? ` 🎤 ${(i.sentAudio || []).length}/${i.audio.length}` : ''}${holdMedia() && mediaLeft(i) ? ` · 📶 ${esc(t('heldOne'))}` : ''}</div>`;
         }
         const date = i.payload.entry_date || '';
         return `<div class="report"><span class="pic">${pic(i.kind)}</span><div class="what"><strong>${esc(i.project_name || i.label)}</strong><span class="small muted">${esc(date)}</span></div>${chip}${extra}</div>`;
       });
-      const serverRows = store.get('srca.mine', []).map((m) => {
+      const serverRows = store.get(mineKey(), []).map((m) => {
         const canFix = m.review_status !== 'approved' && !fixing.has(m.client_uuid) && m.version != null;
         return `<div class="report"><span class="pic">${pic(kindOfReport(m))}</span><div class="what"><strong>${esc(m.project)}</strong><span class="small muted">${esc(String(m.entry_date).slice(0, 10))}</span></div>
           <span class="chip chip--${esc(m.review_status)}">${{ approved: '✅', pending: '⏳', rejected: '✏️' }[m.review_status] || ''} ${esc(t(m.review_status))}</span>
@@ -650,13 +903,15 @@
       });
       const last = store.get('srca.lastSync', null);
       view.innerHTML = `<h1>📋 ${esc(t('myEntries'))}</h1>${phoneRows.concat(serverRows).join('') || `<p class="muted">${esc(t('nothingYet'))}</p>`}
+        ${others.length - gone ? `<p class="small muted">📱 ${esc(t('othersN', others.length - gone))}</p>` : ''}
+        ${gone ? `<p class="small muted">📱 ${esc(t('loggedOutN', gone))}</p>` : ''}
         <p class="center small muted">${esc(t('lastSent'))}: ${esc(last ? new Date(last).toLocaleString() : t('never'))}</p>`;
       view.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
         if (!confirm(t('removeAsk'))) return;
         await outboxDelete(b.dataset.del); refreshQueue();
       }));
       view.querySelectorAll('[data-fix]').forEach((b) => b.addEventListener('click', () => {
-        const m = store.get('srca.mine', []).find((x) => x.client_uuid === b.dataset.fix);
+        const m = store.get(mineKey(), []).find((x) => x.client_uuid === b.dataset.fix);
         if (!m) return;
         state.draft = draftFromReport(m); keep(); go('count');
       }));
@@ -664,7 +919,7 @@
 
     // ----- Two versions: pick one -----
     conflict() {
-      const item = state.queue.find((i) => i.status === 'conflict');
+      const item = state.queue.find((i) => i.status === 'conflict' && isMine(i));
       if (!item) return go('list');
       const kind = item.kind || 'water';
       const mine = item.payload;
@@ -687,7 +942,7 @@
         await outboxPut(item);
         toast(t('keptMine'));
         await refreshQueue();
-        go(state.queue.some((i) => i.status === 'conflict') ? 'conflict' : 'home');
+        go(state.queue.some((i) => i.status === 'conflict' && isMine(i)) ? 'conflict' : 'home');
         trySync();
       });
       $('#keep-office').addEventListener('click', async () => {
@@ -695,10 +950,108 @@
         await outboxDelete(item.client_uuid);
         toast(t('keptOffice'));
         await refreshQueue();
-        go(state.queue.some((i) => i.status === 'conflict') ? 'conflict' : 'home');
+        go(state.queue.some((i) => i.status === 'conflict' && isMine(i)) ? 'conflict' : 'home');
+      });
+    },
+
+    // ----- Who is using the phone? (shared phones) -----
+    people() {
+      const u = me();
+      const waitingFor = (id) => state.queue.filter((i) => i.officer_id === id).length;
+      const gone = state.queue.filter((i) => i.officer_id && !officerById(i.officer_id)).length;
+      view.innerHTML = `<h1>👥 ${esc(t('whoUses'))}</h1>
+        ${officers().map((o) => `<button class="big ${u && u.id === o.id && !state.locked ? '' : 'big--outline'}" type="button" data-person="${o.id}">
+          <span class="ico avatar" aria-hidden="true">${esc((o.name || '?').trim()[0].toUpperCase())}</span>
+          <span>${esc(o.name)}${o.expired ? `<small class="sub">🔑 ${esc(t('needsLogin'))}</small>` : ''}${waitingFor(o.id) ? `<small class="sub">📱 ${esc(t('waitingN', waitingFor(o.id)))}</small>` : ''}</span></button>`).join('')}
+        <button class="big big--outline" type="button" id="add-person"><span class="ico">➕</span><span>${esc(t('addPerson'))}<small class="sub">📶 ${esc(t('addNeedsSignal'))}</small></span></button>
+        ${gone ? `<p class="small muted">📱 ${esc(t('loggedOutN', gone))}</p>` : ''}`;
+      view.querySelectorAll('[data-person]').forEach((b) => b.addEventListener('click', () => {
+        const id = Number(b.dataset.person);
+        if (u && u.id === id && !state.locked) return go('home');
+        state.pinFor = id; go('pin');
+      }));
+      $('#add-person').addEventListener('click', addPerson);
+    },
+
+    // ----- Type your PIN -----
+    pin() {
+      const o = officerById(state.pinFor);
+      if (!o) return go('people');
+      if (!o.pin) {
+        // No PIN yet: fine when they are the only person; otherwise they log in again (and then choose one)
+        if (officers().length > 1) { state.adding = true; return go('login'); }
+        return becomeOfficer(o.id);
+      }
+      keypad(t('pinEnter'), o.name, async (pin) => {
+        if (Date.now() < store.get('srca.pinWait', 0)) { pinMsg(t('pinWait')); return false; }
+        if (await pinMatches(pin, o.pin)) { state.pinTries = 0; await becomeOfficer(o.id); return true; }
+        state.pinTries = (state.pinTries || 0) + 1;
+        if (state.pinTries >= 5) { store.set('srca.pinWait', Date.now() + 30 * 1000); state.pinTries = 0; pinMsg(t('pinWait')); } else pinMsg(t('pinWrong'));
+        return false;
+      });
+    },
+
+    // ----- Choose a PIN (typed twice) -----
+    pinset() {
+      const o = officerById(state.pinSetFor);
+      if (!o) return go('home');
+      const again = Boolean(state.pinFirst);
+      keypad(again ? t('pinAgain') : t('pinSet'), again ? o.name : `${state.afterPin === 'add' ? `${t('pinFirstYou')} ` : ''}${t('pinWhy')}`, async (pin) => {
+        if (!state.pinFirst) { state.pinFirst = pin; render(); return true; }
+        if (pin !== state.pinFirst) { state.pinFirst = null; render(); pinMsg(t('pinNoMatch')); return true; }
+        state.pinFirst = null;
+        setOfficer(o.id, { pin: await hashPin(pin) });
+        const after = state.afterPin;
+        state.afterPin = null;
+        if (after === 'add') { state.adding = true; go('login'); } else go('home');
+        return true;
       });
     },
   };
+
+  // Big number pad for PINs. onDone(pin) returns true if it moved on, false to clear and try again.
+  function keypad(title, sub, onDone) {
+    let digits = '';
+    view.innerHTML = `<h1>🔢 ${esc(title)}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}
+      <div class="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <p id="pin-msg" class="alert" role="alert" hidden></p>
+      <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}<span></span><button type="button" data-n="0">0</button><button type="button" data-del aria-label="Delete">⌫</button></div>`;
+    const dots = view.querySelectorAll('.pin-dots span');
+    const show = () => dots.forEach((el, i) => el.classList.toggle('on', i < digits.length));
+    view.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', async () => {
+      if (digits.length >= 4) return;
+      digits += b.dataset.n;
+      show();
+      if (digits.length === 4) {
+        const pin = digits;
+        const moved = await onDone(pin);
+        if (!moved) { digits = ''; show(); }
+      }
+    }));
+    view.querySelector('[data-del]').addEventListener('click', () => { digits = digits.slice(0, -1); show(); });
+  }
+  function pinMsg(m) { const el = $('#pin-msg'); if (el) { el.textContent = m; el.hidden = !m; } }
+
+  // Make this officer the one using the phone (after their PIN)
+  async function becomeOfficer(id) {
+    const o = officerById(id);
+    if (!o) return go('people');
+    store.set('srca.user', { id: o.id, name: o.name, role: o.role, mfa: o.mfa });
+    state.locked = false; state.needLogin = false;
+    touch();
+    try { state.draft = (await kvGet(draftKey())) || null; } catch (e) { state.draft = null; }
+    toast(`👋 ${o.name.split(' ')[0]}`);
+    go('home');
+    if (navigator.onLine) { refreshFromServer().then(() => { if (route() === 'home') render(); }); trySync(); }
+  }
+
+  // Add another person to this phone. The person using it now picks a PIN first, if they have none.
+  function addPerson() {
+    const u = me();
+    if (u && !(officerById(u.id) || {}).pin) { state.pinSetFor = u.id; state.afterPin = 'add'; return go('pinset'); }
+    state.adding = true;
+    go('login');
+  }
 
   // Clicks on any [data-go] button move between screens
   view.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
@@ -753,7 +1106,7 @@
       graduate_started_business: Boolean(kind.biz && d.graduate),
       note: d.note.trim(),
     };
-    const item = { client_uuid: `edit:${d.entry_uuid}`, op: 'update', entry_uuid: d.entry_uuid, status: 'waiting', savedAt: Date.now(), label: d.project_name, project_name: d.project_name, kind: d.kind, payload };
+    const item = { client_uuid: `edit:${d.entry_uuid}`, op: 'update', entry_uuid: d.entry_uuid, status: 'waiting', savedAt: Date.now(), label: d.project_name, project_name: d.project_name, kind: d.kind, payload, officer_id: me().id };
     try { await outboxPut(item); } catch (ex) { toast(t('phoneFull')); return; }
     dropDraft();
     state.lastSave = 'edit';
@@ -781,7 +1134,15 @@
       person_name: p.name.trim(), consent_given: Boolean(p.saidYes), is_child: Boolean(p.child), guardian_name: p.child ? p.parentName.trim() : '',
     }));
     let entryType = kind.type;
-    if (!kind.biz && !hasNumbers && consents.length && d.note.trim()) entryType = 'story';
+    if (!kind.biz && !hasNumbers && consents.length && (d.note.trim() || d.voice)) entryType = 'story';
+    // Voice: the officer's note, and each person (or parent) saying YES
+    const audio = [];
+    if (d.voice) audio.push({ id: d.voice.id, kind: 'note', seconds: d.voice.seconds, data: d.voice.data });
+    d.photos.forEach((p) => {
+      if (!p.person || !p.consentAudio || !(p.child ? p.parentYes : p.saidYes)) return;
+      const who = p.child ? `${p.parentName.trim()} (parent of ${p.name.trim()})` : p.name.trim();
+      audio.push({ id: p.consentAudio.id, kind: 'consent', person_name: who, seconds: p.consentAudio.seconds, data: p.consentAudio.data });
+    });
     const payload = {
       client_uuid: d.client_uuid,
       project_id: Number(d.project_id),
@@ -797,12 +1158,14 @@
       note: d.note.trim(),
       consents,
       photo_count: d.photos.length, // the photos themselves follow one by one (see sendCreate)
+      audio_count: audio.length, // then the voice clips
       // Photos of things (a tank, a bathroom) need no consent; tells the server they show no people
       photos_without_people: d.photos.some((p) => p.person === false),
     };
     const item = {
       client_uuid: d.client_uuid, op: 'create', status: 'waiting', savedAt: Date.now(), label: d.project_name, project_name: d.project_name, kind: d.kind, payload,
       photos: d.photos.map((p) => ({ id: uuid(), data: p.data })), created: false, sentPhotos: [],
+      audio, sentAudio: [], officer_id: me().id,
     };
     try {
       await outboxPut(item);
@@ -814,17 +1177,39 @@
     trySync();
   }
 
+  // Log out = remove the person using the phone. Their unsent reports stay and send when they log in here again.
   async function logout() {
-    const waiting = state.queue.length;
-    if (waiting && !confirm(t('logoutAsk', waiting))) return;
+    const u = me();
+    if (!u) return go('login');
+    const waiting = state.queue.filter(isMine).length;
+    if (waiting && !confirm(t('logoutAsk2', waiting))) return;
+    // Older reports saved before shared phones belong to this person
+    for (const i of state.queue.filter((x) => !x.officer_id)) { i.officer_id = u.id; await outboxPut(i).catch(() => {}); }
+    try { await api('/api/field/logout', { method: 'POST' }); } catch (e) { /* offline is fine: an admin can sign the phone out */ }
     try { await fetch('/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* offline is fine */ }
+    stopRecording(true);
+    kvDel(draftKey()).catch(() => {});
+    state.draft = null;
+    saveOfficers(officers().filter((o) => o.id !== u.id));
     localStorage.removeItem('srca.user');
-    localStorage.removeItem('srca.mine');
-    go('login');
+    localStorage.removeItem(`srca.mine.${u.id}`);
+    state.locked = false;
+    await refreshQueue();
+    go(officers().length ? 'people' : 'login');
   }
 
   // ---------- start ----------
   window.addEventListener('online', () => { paint(); trySync(); });
+  // Wi-Fi came on (or off): photos waiting for Wi-Fi may go now
+  if (navigator.connection && navigator.connection.addEventListener) {
+    navigator.connection.addEventListener('change', () => { paint(); trySync(); if (route() === 'home') render(); });
+  }
+  document.addEventListener('click', touch, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    maybeLock();
+    if (state.locked) render();
+  });
   window.addEventListener('offline', () => { paint(); if (route() === 'home') render(); });
   setInterval(trySync, 60 * 1000);
 
@@ -832,18 +1217,36 @@
     navigator.serviceWorker.register('/field/sw.js', { scope: '/field/' }).catch(() => {});
   }
 
+  // A phone updated from version 3: the person already logged in becomes the first person on the phone
+  async function upgradeFromV3() {
+    const u = me();
+    if (!u || officers().length) return;
+    saveOfficers([{ id: u.id, name: u.name, role: u.role, mfa: u.mfa, token: null, pin: null, expired: false }]);
+    // Reports already waiting on the phone are theirs
+    try { for (const i of await outboxAll()) { if (!i.officer_id) { i.officer_id = u.id; await outboxPut(i); } } } catch (e) { /* none */ }
+    const oldMine = localStorage.getItem('srca.mine');
+    if (oldMine) { localStorage.setItem(mineKey(), oldMine); localStorage.removeItem('srca.mine'); }
+    try {
+      const old = await kvGet('draft');
+      if (old) { await kvSet(draftKey(), old); await kvDel('draft'); }
+    } catch (e) { /* nothing to move */ }
+  }
+
   (async function start() {
-    try { state.draft = (await kvGet('draft')) || null; } catch (e) { state.draft = null; }
+    await upgradeFromV3();
+    maybeLock();
+    try { state.draft = (await kvGet(draftKey())) || null; } catch (e) { state.draft = null; }
     try { state.queue = await outboxAll(); } catch (e) { state.queue = []; }
-    if (navigator.onLine) {
+    if (navigator.onLine && me()) {
       try {
-        const me = await api('/api/field/me');
-        if (me.ok) { store.set('srca.user', me.body.user); state.needLogin = false; }
-        // Expired login: keep the saved user so the app still works offline; reports wait until someone logs in
-        else if (me.status === 401 && store.get('srca.user', null)) state.needLogin = true;
+        const r = await api('/api/field/me');
+        const u = me();
+        if (r.ok && r.body.user.id === u.id) { store.set('srca.user', r.body.user); state.needLogin = false; setOfficer(u.id, { expired: false }); }
+        // Expired login: keep the saved user so the app still works offline; reports wait until they log in again
+        else if (r.status === 401) markLoggedOut();
       } catch (e) { /* offline or server down: use saved user */ }
     }
     render();
-    if (store.get('srca.user', null)) { await refreshFromServer(); render(); trySync(); }
+    if (me()) { await refreshFromServer(); render(); trySync(); }
   }());
 }());

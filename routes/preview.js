@@ -25,16 +25,28 @@ router.post('/login', (req, res) => {
 });
 
 // ---------- Field app API ----------
+const PREVIEW_OFFICERS = new Map();
+// Any email logs in. Each email is a different sample officer, so "Switch person" can be tried.
 router.post('/api/field/login', (req, res) => {
-  req.session.user = { id: 3, name: 'Mary K.', role: 'field' };
-  res.json({ user: req.session.user });
+  const email = String(req.body.email || 'mary@example.org').trim().toLowerCase();
+  const first = email.split('@')[0].replace(/[^a-z]/g, ' ').trim().split(' ')[0] || 'mary';
+  const name = `${first[0].toUpperCase()}${first.slice(1)} (sample)`;
+  const id = 1000 + [...email].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9000, 7);
+  req.session.user = { id, name, role: 'field' };
+  PREVIEW_OFFICERS.set(`preview-${id}`, req.session.user);
+  res.json({ user: req.session.user, token: `preview-${id}` });
 });
-router.get('/api/field/me', (req, res) => (req.session.user ? res.json({ user: req.session.user }) : res.status(401).json({ error: 'Please log in.' })));
+router.post('/api/field/logout', (req, res) => res.json({ ok: true }));
+router.get('/api/field/me', (req, res) => {
+  const user = PREVIEW_OFFICERS.get(req.get('X-Field-Token')) || req.session.user;
+  return user ? res.json({ user }) : res.status(401).json({ error: 'Please log in.' });
+});
 router.get('/api/field/projects', (req, res) => res.json(S.fieldProjects));
 router.get('/api/field/my-entries', (req, res) => res.json(S.myEntries));
 router.get('/api/field/overdue', (req, res) => res.json(S.overdue));
 router.post('/api/field/entries', (req, res) => res.status(201).json({ ok: true, entry_id: 0, version: 1, photos_received: [], preview: true }));
 router.post('/api/field/entries/:uuid/photos', (req, res) => res.status(201).json({ ok: true, photo_id: 0, preview: true }));
+router.post('/api/field/entries/:uuid/audio', (req, res) => res.status(201).json({ ok: true, audio_id: 0, preview: true }));
 // Preview: fixing the sample "Home repair" report shows the two-versions screen, as if the office changed it too
 router.put('/api/field/entries/:uuid', (req, res) => {
   const e = S.myEntries.find((m) => m.client_uuid === req.params.uuid);
@@ -60,7 +72,7 @@ router.get('/admin/entries', (req, res) => {
   const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
   res.render('admin/entries', { title: 'Field entries', entries: status === 'pending' ? S.entries : [], status });
 });
-router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents }));
+router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents, audio: [], money: require('../lib/money') }));
 router.get('/admin/inquiries', (req, res) => res.render('admin/inquiries', { title: 'Inquiries', inquiries: S.inquiries, staff: S.staff, pillars: S.pillars, types: Object.keys(TYPES), q: req.query }));
 router.get('/admin/inquiries/:id', (req, res) => res.render('admin/inquiry', {
   title: 'Inquiry', inquiry: S.inquiryDetail, staff: S.staff, pillars: ['Basic needs'], others: [],
