@@ -19,6 +19,7 @@
     <% if (isAdmin) { %><a href="/admin/users" <%- path.startsWith('/admin/users') ? 'aria-current="page"' : '' %>>Staff accounts</a><% } %>
     <a href="/admin/mfa" <%- path.startsWith('/admin/mfa') ? 'aria-current="page"' : '' %>>Two-step login</a>
     <p class="who">Logged in as <%= user.name %> (<%= user.role %>)</p>
+    <p class="who">You’ll be signed out after 30 minutes of inactivity.</p>
     <form method="post" action="/logout"><button type="submit">Log out</button></form>
   </nav>
   <main class="admin-main" id="main">

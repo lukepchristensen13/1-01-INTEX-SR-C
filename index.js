@@ -16,6 +16,7 @@ const { connectionSettings } = require('./db/knex');
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
+const ADMIN_SESSION_MAX_AGE = 1000 * 60 * 30; // 30 minutes of inactivity
 // Preview mode (npm run preview): sample data, no database needed
 const PREVIEW = process.argv.includes('--preview') || process.env.PREVIEW_MODE === 'true';
 
@@ -81,6 +82,16 @@ app.use(session({
     maxAge: 1000 * 60 * 60 * 24 * 30,    // 30 days, so field staff stay logged in offline
   },
 }));
+
+// Admin-site roles use a shorter inactivity timeout. Field staff keep the
+// longer session needed by the offline field app.
+app.use((req, res, next) => {
+  const user = req.session.user;
+  if (user && ['admin', 'editor', 'viewer'].includes(user.role)) {
+    req.session.cookie.maxAge = ADMIN_SESSION_MAX_AGE;
+  }
+  next();
+});
 
 // Values every page can use
 app.use((req, res, next) => {

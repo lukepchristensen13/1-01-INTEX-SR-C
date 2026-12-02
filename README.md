@@ -82,6 +82,7 @@ Already set up in the code:
 - Reads `PORT` from Beanstalk and runs `npm start` (`Procfile`).
 - Reads the database from `RDS_*` variables automatically, or `DATABASE_URL`, with SSL for RDS/Aurora.
 - Logins are stored in Postgres (`session` table), so they keep working across multiple servers/AZs behind the load balancer.
+- Admin, editor, and viewer sessions expire after 30 minutes of inactivity; field-app sessions keep their 30-day timeout.
 - Photos are stored in Postgres, so nothing is lost when Beanstalk replaces a server.
 - HTTP is redirected to HTTPS, and cookies are HTTPS-only, when `NODE_ENV=production` (set in `.ebextensions/01-srca.config`).
 - Health check page: `/health` (doesn't touch the database).
