@@ -1,0 +1,94 @@
+<%- include('_top') %>
+<h1>Public info</h1>
+<p class="lead">Edit what visitors see on the pillar pages, About, Contact and Accountability pages. Changes show on the public site right away.</p>
+<%
+  // One generic editor for every table described in routes/admin-extra.js (TABLES)
+  function input(f, row, idPrefix) {
+    const [col, label, type, extra, required] = f;
+    const id = `${idPrefix}-${col}`;
+    const v = row ? row[col] : (type === 'bool' ? true : '');
+    if (type === 'bool') { %>
+      <label class="check" for="<%= id %>"><input type="checkbox" id="<%= id %>" name="<%= col %>" value="1" <%= v ? 'checked' : '' %>><%= label %></label>
+<%  } else if (type === 'select') { %>
+      <label class="field-label" for="<%= id %>"><%= label %><select id="<%= id %>" name="<%= col %>" <%= required ? 'required' : '' %>><% if (!required) { %><option value=""></option><% } %><% extra.forEach(o => { %><option value="<%= o %>" <%= v === o ? 'selected' : '' %>><%= o.replace(/_/g, ' ') %></option><% }) %></select></label>
+<%  } else if (type === 'textarea') { %>
+      <label class="field-label" for="<%= id %>" style="grid-column:1/-1"><%= label %><textarea id="<%= id %>" name="<%= col %>" rows="4" <%= extra ? `maxlength="${extra}"` : '' %> <%= required ? 'required' : '' %>><%= v ?? '' %></textarea></label>
+<%  } else { %>
+      <label class="field-label" for="<%= id %>"><%= label %><input id="<%= id %>" name="<%= col %>" <%= type === 'number' ? 'type="number" step="any"' : '' %> <%= extra ? `maxlength="${extra}"` : '' %> <%= required ? 'required' : '' %> value="<%= v ?? '' %>"></label>
+<%  }
+  }
+  const summaryOf = (name, r) => r.full_name || r.name || r.title || r.category && `${r.fiscal_year} · ${r.category}` || `#${r[tables[name].key]}`;
+%>
+
+<% Object.entries(tables).forEach(([name, cfg]) => { const rows = data[name] || []; %>
+  <details class="card" style="padding:16px 20px;margin-bottom:14px" <%= open === name ? 'open' : '' %> id="t-<%= name %>">
+    <summary style="font-size:1.15rem"><%= cfg.label %> <span class="small">(<%= rows.length %>)</span></summary>
+    <p class="small" style="margin-top:10px"><%= cfg.help %></p>
+
+    <% rows.forEach(r => { const key = r[cfg.key]; %>
+      <details style="border-top:1px solid var(--line);padding:10px 0">
+        <summary><%= summaryOf(name, r) %><% if (r.is_active === false || r.is_published === false) { %> <span class="badge">hidden</span><% } %><% if (r.uploaded) { %> <span class="badge">uploaded PDF</span><% } %></summary>
+        <% if (canEdit) { %>
+          <form method="post" action="/admin/content/<%= name %>/<%= key %>" class="form" style="margin-top:12px">
+            <% cfg.fields.forEach(f => input(f, r, `${name}-${key}`)) %>
+            <div class="btn-row" style="grid-column:1/-1"><button class="btn btn--green" type="submit">Save</button></div>
+          </form>
+          <% if (isAdmin && !cfg.noDelete) { %>
+            <form method="post" action="/admin/content/<%= name %>/<%= key %>/delete" style="margin-top:8px" onsubmit="return confirm('Delete this permanently? To just take it off the site, untick the show/published box instead.')">
+              <button class="btn btn--outline" type="submit">Delete</button>
+            </form>
+          <% } %>
+        <% } else { %>
+          <dl style="margin:10px 0 0"><% cfg.fields.forEach(f => { %><dt class="small"><%= f[1] %></dt><dd style="margin:0 0 6px"><%= String(r[f[0]] ?? '') %></dd><% }) %></dl>
+        <% } %>
+      </details>
+    <% }) %>
+
+    <% if (canEdit && !cfg.noCreate) { %>
+      <details style="border-top:1px solid var(--line);padding:10px 0">
+        <summary>+ Add to <%= cfg.label.toLowerCase() %></summary>
+        <form method="post" action="/admin/content/<%= name %>" class="form" style="margin-top:12px">
+          <% cfg.fields.forEach(f => input(f, null, `${name}-new`)) %>
+          <div style="grid-column:1/-1"><button class="btn btn--green" type="submit">Add</button></div>
+        </form>
+      </details>
+    <% } %>
+
+    <% if (name === 'documents' && canEdit) { %>
+      <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:4px">
+        <h2 style="font-size:1.05rem">Upload a PDF</h2>
+        <form id="upload" class="form" novalidate>
+          <label class="field-label" for="up-title">Title<input id="up-title" name="title" required maxlength="160"></label>
+          <label class="field-label" for="up-type">Type<select id="up-type" name="doc_type"><option value="annual_report">annual report</option><option value="donor_report">donor report</option><option value="governance">governance</option><option value="policy">policy</option></select></label>
+          <label class="field-label" for="up-year">Year<input id="up-year" name="doc_year" type="number" min="2025" max="2100"></label>
+          <label class="field-label" for="up-summary">Summary<input id="up-summary" name="summary" maxlength="300"></label>
+          <label class="field-label" for="up-file" style="grid-column:1/-1">PDF file (8 MB or smaller)<input id="up-file" type="file" accept="application/pdf" required></label>
+          <p id="up-msg" class="small" role="status" style="grid-column:1/-1;margin:0"></p>
+          <div style="grid-column:1/-1"><button class="btn btn--green" type="submit">Upload</button></div>
+        </form>
+      </div>
+    <% } %>
+  </details>
+<% }) %>
+
+<script>
+// Sends the chosen PDF as-is (no extra libraries), then reloads to show it
+(function () {
+  var form = document.getElementById('upload');
+  if (!form) return;
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('up-msg');
+    var file = document.getElementById('up-file').files[0];
+    if (!file || !form.title.value.trim()) { msg.textContent = 'Choose a PDF and enter a title.'; return; }
+    if (file.size > 8 * 1024 * 1024) { msg.textContent = 'That file is over 8 MB. Save a smaller PDF and try again.'; return; }
+    var q = new URLSearchParams({ title: form.title.value, doc_type: form.doc_type.value, doc_year: form.doc_year.value, summary: form.summary.value });
+    msg.textContent = 'Uploading…';
+    fetch('/admin/content/documents/upload?' + q, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file, credentials: 'same-origin' })
+      .then(function (r) { return r.json().catch(function () { return { error: 'Upload failed.' }; }); })
+      .then(function (j) { if (j.ok) location.href = '/admin/content?open=documents'; else msg.textContent = j.error || 'Upload failed.'; })
+      .catch(function () { msg.textContent = 'No connection. Try again.'; });
+  });
+})();
+</script>
+<%- include('_bottom') %>

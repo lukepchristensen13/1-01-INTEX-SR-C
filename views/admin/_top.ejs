@@ -13,10 +13,11 @@
 <div class="admin">
   <nav class="admin-nav" aria-label="Admin">
     <a href="/" style="margin-bottom:12px"><img src="/img/logo.png" alt="SRCA website" style="height:40px;background:#fff;border-radius:6px;padding:4px"></a>
-    <% [['/admin', 'Dashboard'], ['/admin/entries', 'Field entries'], ['/admin/inquiries', 'Inquiries'], ['/admin/projects', 'Projects & businesses']].forEach(([href, label]) => { %>
+    <% [['/admin', 'Dashboard'], ['/admin/entries', 'Field entries'], ['/admin/inquiries', 'Inquiries'], ['/admin/projects', 'Projects & businesses'], ['/admin/university', 'University board'], ['/admin/content', 'Public info']].forEach(([href, label]) => { %>
       <a href="<%= href %>" <%- (href === '/admin' ? (path === '/admin' || path === '/admin/') : path.startsWith(href)) ? 'aria-current="page"' : '' %>><%= label %></a>
     <% }) %>
-    <% if (isAdmin) { %><a href="/admin/users" <%- path.startsWith('/admin/users') ? 'aria-current="page"' : '' %>>Staff accounts</a><% } %>
+    <% if (isAdmin) { %><a href="/admin/users" <%- path.startsWith('/admin/users') ? 'aria-current="page"' : '' %>>Staff accounts</a>
+    <a href="/admin/audit" <%- path.startsWith('/admin/audit') ? 'aria-current="page"' : '' %>>Audit log</a><% } %>
     <a href="/admin/mfa" <%- path.startsWith('/admin/mfa') ? 'aria-current="page"' : '' %>>Two-step login</a>
     <p class="who">Logged in as <%= user.name %> (<%= user.role %>)</p>
     <p class="who">You’ll be signed out after 30 minutes of inactivity.</p>

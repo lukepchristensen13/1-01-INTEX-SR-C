@@ -4,6 +4,12 @@ const bcrypt = require('bcryptjs');
 const db = require('../db/knex');
 const { getResults, getBusinesses } = require('../lib/results');
 const totp = require('../lib/totp');
+const crypto = require('crypto');
+const site = require('../lib/site-data');
+const audit = require('../lib/audit');
+
+// Preview mode (npm run preview) has no database: forms just show their "thank you" page
+const isPreview = () => process.env.SRCA_PREVIEW === '1';
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -14,15 +20,26 @@ const INQUIRY_TYPES = {
 };
 
 router.get('/', wrap(async (req, res) => {
-  const [results, businesses] = await Promise.all([getResults(), getBusinesses()]);
-  res.render('home', { title: 'Home', results, businesses: businesses.slice(0, 3) });
+  const [results, businesses, contacts] = await Promise.all([getResults(), getBusinesses(), site.getContacts()]);
+  res.render('home', { title: 'Home', results, businesses: businesses.slice(0, 3), contacts });
 }));
 
-router.get('/about', (req, res) => res.render('about', { title: 'About us' }));
+// Board and partners come from the database (Admin > Public info)
+router.get('/about', wrap(async (req, res) => {
+  const { board, partners } = await site.getAbout();
+  res.render('about', { title: 'About us', board, partners });
+}));
 
+// Our work: an overview, then one page per pillar (/our-work/education, ...)
 router.get('/our-work', wrap(async (req, res) => {
-  const [pillars, results] = await Promise.all([db('pillars').orderBy('pillar_id'), getResults()]);
+  const [pillars, results] = await Promise.all([site.getPillars(), isPreview() ? require('../lib/sample-data').results : getResults()]);
   res.render('our-work', { title: 'Our work', pillars, results });
+}));
+
+router.get('/our-work/:slug', wrap(async (req, res, next) => {
+  const page = await site.getPillarPage(String(req.params.slug));
+  if (!page) return next(); // unknown pillar -> 404 page
+  res.render('pillar', { title: page.pillar.name, ...page });
 }));
 
 router.get('/impact-map', (req, res) => res.render('impact-map', { title: 'Impact map' }));
@@ -32,7 +49,38 @@ router.get('/businesses', wrap(async (req, res) => {
   res.render('businesses', { title: 'Our businesses', businesses, results });
 }));
 
-router.get('/accountability', (req, res) => res.render('accountability', { title: 'Accountability' }));
+router.get('/accountability', wrap(async (req, res) => {
+  const data = await site.getAccountability();
+  res.render('accountability', { title: 'Accountability', ...data });
+}));
+
+// PDFs uploaded by staff are stored in the database (survives server replacement on AWS)
+router.get('/documents/:id', wrap(async (req, res) => {
+  const doc = await db('documents').where({ document_id: parseInt(req.params.id, 10) || 0, is_published: true }).first();
+  if (!doc) return res.status(404).render('error', { title: 'Document not found', message: 'That document is not available.' });
+  if (doc.file_path) return res.redirect(doc.file_path);
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `inline; filename="${doc.title.replace(/[^\w .-]/g, '')}.pdf"`);
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.send(doc.data);
+}));
+
+// ---------- Get involved: one path each for donors, universities and businesses ----------
+// Each path explains what that visitor can do and ends at the inquiry form
+// with the inquiry type already filled in (?type=...).
+const PATHS = {
+  donors: { title: 'For donors and funders', view: 'get-involved-donors' },
+  universities: { title: 'For universities', view: 'get-involved-universities' },
+  businesses: { title: 'For businesses and NGOs', view: 'get-involved-businesses' },
+};
+router.get('/get-involved', (req, res) => res.render('get-involved', { title: 'Get involved' }));
+router.get('/get-involved/:who', wrap(async (req, res, next) => {
+  const p = PATHS[req.params.who];
+  if (!p) return next();
+  const extra = req.params.who === 'universities' ? { problems: (await site.getProblems()).filter((x) => x.status === 'open') } : {};
+  res.render(p.view, { title: p.title, ...extra });
+}));
+
 router.get('/privacy', (req, res) => res.render('privacy', { title: 'Privacy policy' }));
 
 // Cookie: remember that the visitor closed the privacy notice (1 year)
@@ -43,9 +91,9 @@ router.post('/privacy-ok', (req, res) => {
 
 // ---------- Contact / inquiry form ----------
 router.get('/contact', wrap(async (req, res) => {
-  const pillars = await db('pillars').orderBy('pillar_id');
+  const [pillars, contacts] = await Promise.all([db('pillars').orderBy('pillar_id'), site.getContacts()]);
   const type = INQUIRY_TYPES[req.query.type] ? req.query.type : '';
-  res.render('contact', { title: 'Contact us', pillars, types: INQUIRY_TYPES, values: { inquiry_type: type }, errors: [], sent: req.query.sent === '1' });
+  res.render('contact', { title: 'Contact us', pillars, contacts, types: INQUIRY_TYPES, values: { inquiry_type: type }, errors: [], sent: req.query.sent === '1' });
 }));
 
 // Very small in-memory rate limit: 5 messages per hour per visitor
@@ -73,8 +121,8 @@ router.post('/contact', wrap(async (req, res) => {
   if (tooMany(req.ip)) errors.push('Too many messages from your connection. Please try again later.');
 
   if (errors.length) {
-    const pillars = await db('pillars').orderBy('pillar_id');
-    return res.status(400).render('contact', { title: 'Contact us', pillars, types: INQUIRY_TYPES, values: v, errors, sent: false });
+    const [pillars, contacts] = await Promise.all([db('pillars').orderBy('pillar_id'), site.getContacts()]);
+    return res.status(400).render('contact', { title: 'Contact us', pillars, contacts, types: INQUIRY_TYPES, values: v, errors, sent: false });
   }
 
   await db.transaction(async (trx) => {
@@ -97,6 +145,86 @@ router.post('/contact', wrap(async (req, res) => {
   res.redirect('/contact?sent=1');
 }));
 
+// ---------- University project board ----------
+// Open problems -> teams apply -> staff score against the rubric (admin site)
+// -> approved teams get a private link to report progress at each milestone.
+router.get('/university', wrap(async (req, res) => {
+  const [problems, rubric] = await Promise.all([site.getProblems(), site.getRubric()]);
+  res.render('university', { title: 'University project board', problems, rubric });
+}));
+
+router.get('/university/team/:token', wrap(async (req, res, next) => {
+  const team = await site.getTeamByToken(String(req.params.token));
+  if (!team) return next();
+  res.render('university-team', { title: 'Team progress', team, token: String(req.params.token), errors: [], saved: req.query.saved === '1' });
+}));
+
+// A team submits the progress report for one milestone. Funding for that
+// milestone is released by an SRCA admin after reading the report.
+router.post('/university/team/:token/milestones/:seq', wrap(async (req, res, next) => {
+  const token = String(req.params.token);
+  const team = await site.getTeamByToken(token);
+  if (!team) return next();
+  const ms = team.milestones.find((m) => m.seq === parseInt(req.params.seq, 10));
+  const text = String(req.body.report_text || '').trim();
+  const errors = [];
+  if (!ms) errors.push('That milestone does not exist.');
+  else if (ms.status === 'released') errors.push('Funding for this milestone is already released, so its report is locked.');
+  if (text.length < 20) errors.push('Write at least a few sentences about what your team did.');
+  if (errors.length) return res.status(400).render('university-team', { title: 'Team progress', team, token, errors, saved: false });
+  if (!isPreview()) {
+    await db('milestones').where({ milestone_id: ms.milestone_id }).whereNot('status', 'released')
+      .update({ report_text: text.slice(0, 5000), status: 'report_submitted', report_submitted_at: db.fn.now() });
+  }
+  res.redirect(`/university/team/${token}?saved=1`);
+}));
+
+router.get('/university/:id', wrap(async (req, res, next) => {
+  const problem = await site.getProblem(parseInt(req.params.id, 10) || 0);
+  if (!problem) return next();
+  res.render('university-problem', { title: problem.title, problem, rubric: await site.getRubric(), values: {}, errors: [], sent: req.query.sent === '1' });
+}));
+
+router.post('/university/:id/apply', wrap(async (req, res, next) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const problem = await site.getProblem(id);
+  if (!problem) return next();
+  const v = req.body;
+  if (v.website) return res.redirect(`/university/${id}?sent=1`); // honeypot (spam bots)
+
+  const clean = (x, n) => String(x || '').trim().slice(0, n);
+  const size = parseInt(v.team_size, 10);
+  const errors = [];
+  if (problem.status !== 'open') errors.push('This problem is no longer taking applications.');
+  if (!clean(v.team_name, 120)) errors.push('Enter a team name.');
+  if (!clean(v.university, 160)) errors.push('Enter your university.');
+  if (!clean(v.program, 160)) errors.push('Enter your program or major.');
+  if (!clean(v.lead_name, 120)) errors.push('Enter the team lead\'s name.');
+  if (!/^\S+@\S+\.\S+$/.test(String(v.lead_email || ''))) errors.push('Enter a valid email for the team lead.');
+  if (!(size >= 1 && size <= 12)) errors.push('Team size must be between 1 and 12.');
+  if (clean(v.proposal, 6000).length < 80) errors.push('Tell us your plan in a few sentences (at least 80 characters).');
+  if (!v.consent_to_contact) errors.push('Please agree to be contacted about your application.');
+  if (tooMany(req.ip)) errors.push('Too many submissions from your connection. Please try again later.');
+  if (errors.length) {
+    return res.status(400).render('university-problem', { title: problem.title, problem, rubric: await site.getRubric(), values: v, errors, sent: false });
+  }
+  if (!isPreview()) {
+    await db('team_applications').insert({
+      problem_id: id,
+      team_name: clean(v.team_name, 120),
+      university: clean(v.university, 160),
+      program: clean(v.program, 160),
+      lead_name: clean(v.lead_name, 120),
+      lead_email: clean(v.lead_email, 160).toLowerCase(),
+      team_size: size,
+      faculty_advisor: clean(v.faculty_advisor, 120) || null,
+      proposal: clean(v.proposal, 6000),
+      consent_to_contact: true,
+    });
+  }
+  res.redirect(`/university/${id}?sent=1`);
+}));
+
 // ---------- Photos (stored in Postgres) ----------
 router.get('/photos/:id', wrap(async (req, res) => {
   const photo = await db('entry_photos as ph')
@@ -114,13 +242,37 @@ router.get('/photos/:id', wrap(async (req, res) => {
 }));
 
 // ---------- Staff login ----------
+// Slow down password guessing: after 8 wrong tries for the same email or from
+// the same connection, that email/connection must wait 15 minutes.
+// (In memory, so it resets when the server restarts; the audit log keeps every failure.)
+const failures = new Map();
+const FAIL_LIMIT = 8;
+const FAIL_WINDOW = 15 * 60 * 1000;
+function recentFailures(key) {
+  const now = Date.now();
+  const list = (failures.get(key) || []).filter((t) => now - t < FAIL_WINDOW);
+  failures.set(key, list);
+  return list;
+}
+const lockedOut = (ip, email) => recentFailures(`ip:${ip}`).length >= FAIL_LIMIT || recentFailures(`em:${email}`).length >= FAIL_LIMIT;
+function noteFailure(ip, email) {
+  recentFailures(`ip:${ip}`).push(Date.now());
+  recentFailures(`em:${email}`).push(Date.now());
+}
+
 router.get('/login', (req, res) => res.render('login', { title: 'Staff login', error: null, next: req.query.next || '/admin' }));
 
 router.post('/login', wrap(async (req, res, nextFn) => {
   const email = String(req.body.email || '').trim().toLowerCase();
-  const user = await db('users').where({ email, is_active: true }).first();
   const next = /^\/[^/]/.test(req.body.next || '') ? req.body.next : '/admin';
+  if (lockedOut(req.ip, email)) {
+    audit.log(req, { action: 'login_locked', label: email.slice(0, 160), status: 429 });
+    return res.status(429).render('login', { title: 'Staff login', error: 'Too many wrong passwords. Wait 15 minutes, then try again.', next });
+  }
+  const user = await db('users').where({ email, is_active: true }).first();
   if (!user || !(await bcrypt.compare(String(req.body.password || ''), user.password_hash))) {
+    noteFailure(req.ip, email);
+    audit.log(req, { action: 'login_failed', label: email.slice(0, 160), status: 401 });
     return res.status(401).render('login', { title: 'Staff login', error: 'Email or password is wrong.', next });
   }
   const dest = user.role === 'field' && next.startsWith('/admin') ? '/field/' : next;
@@ -132,6 +284,7 @@ router.post('/login', wrap(async (req, res, nextFn) => {
       return res.redirect('/login/mfa');
     }
     req.session.user = { id: user.user_id, name: user.full_name, role: user.role, mfa: false };
+    audit.log(req, { action: 'login', userId: user.user_id, label: user.email, status: 302 });
     res.redirect(dest);
   });
 }));
@@ -147,10 +300,14 @@ router.post('/login/mfa', wrap(async (req, res) => {
   if (!pending) return res.redirect('/login');
   const user = await db('users').where({ user_id: pending.id, is_active: true }).first();
   if (!user || !totp.verify(user.mfa_secret, req.body.code)) {
+    noteFailure(req.ip, `mfa:${pending.id}`);
+    if (lockedOut(req.ip, `mfa:${pending.id}`)) { delete req.session.pendingMfa; }
+    audit.log(req, { action: 'mfa_failed', userId: pending.id, label: pending.name, status: 401 });
     return res.status(401).render('login-mfa', { title: 'Enter your code', error: "That code didn't work. Use the newest code in your authenticator app." });
   }
   delete req.session.pendingMfa;
   req.session.user = { id: user.user_id, name: user.full_name, role: user.role, mfa: true };
+  audit.log(req, { action: 'login', userId: user.user_id, label: user.email, status: 302, details: { mfa: true } });
   res.redirect(pending.next);
 }));
 

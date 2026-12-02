@@ -10,10 +10,11 @@ const STATUSES = { new: 'New', contacted: 'Contacted', in_conversation: 'In conv
 const TYPES = { donor: 'Individual donor', funder: 'Foundation or funder', university: 'University', business: 'Business or NGO', volunteer: 'Volunteer or mentor', other: 'Other' };
 
 // ---------- Public pages that normally read the database ----------
-router.get('/', (req, res) => res.render('home', { title: 'Home', results: S.results, businesses: S.businesses }));
-router.get('/our-work', (req, res) => res.render('our-work', { title: 'Our work', pillars: S.pillars, results: S.results }));
+router.get('/', (req, res) => res.render('home', { title: 'Home', results: S.results, businesses: S.businesses, contacts: require('../lib/sample-site').contacts }));
+// /our-work, /about, /accountability, /get-involved and /university use lib/site-data.js,
+// which returns sample data in preview mode, so they need no routes here.
 router.get('/businesses', (req, res) => res.render('businesses', { title: 'Our businesses', businesses: S.businesses, results: S.results }));
-router.get('/contact', (req, res) => res.render('contact', { title: 'Contact us', pillars: S.pillars, types: TYPES, values: { inquiry_type: TYPES[req.query.type] ? req.query.type : '' }, errors: [], sent: req.query.sent === '1' }));
+router.get('/contact', (req, res) => res.render('contact', { title: 'Contact us', pillars: S.pillars, contacts: require('../lib/sample-site').contacts, types: TYPES, values: { inquiry_type: TYPES[req.query.type] ? req.query.type : '' }, errors: [], sent: req.query.sent === '1' }));
 router.post('/contact', (req, res) => res.redirect('/contact?sent=1'));
 router.get('/photos/:id', (req, res) => res.redirect(Number(req.params.id) % 2 ? '/img/home-after.jpg' : '/img/elderly.jpg'));
 

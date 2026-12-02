@@ -1,0 +1,119 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%
+  // Headline numbers for this pillar, all calculated from approved field entries
+  const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const stats = {
+    'basic-needs': [[results.waterStations, 'water & sanitation stations'], [results.homesRepaired, 'homes repaired']],
+    education: [[results.students, 'students supported']],
+    jobs: [[results.jobs, 'local jobs today'], [results.graduateBusinesses, 'workers started their own business']],
+  }[pillar.slug] || [];
+  const next = {
+    'basic-needs': ['Fund a water tank or home repair', '/get-involved/donors'],
+    education: ['Sponsor a student, or bring a university team', '/get-involved/universities'],
+    jobs: ['Partner with an SRCA business', '/get-involved/businesses'],
+  }[pillar.slug] || ['Get involved', '/get-involved'];
+%>
+<main id="main">
+  <section class="photo-hero" style="background-image:linear-gradient(90deg,rgba(11,30,70,.9),rgba(11,30,70,.55)),url(<%= pillar.image || '/img/beach.jpg' %>)">
+    <div class="wrap">
+      <p class="crumbs"><a href="/our-work">Our work</a> / <%= pillar.name %></p>
+      <h1><%= pillar.name %></h1>
+      <p><%= pillar.tagline || pillar.summary %></p>
+    </div>
+  </section>
+
+  <section class="section"><div class="wrap split" style="align-items:flex-start">
+    <div>
+      <h2>Our goals</h2>
+      <ul class="goals">
+        <% pillar.goals.forEach(g => { %><li><%= g %></li><% }) %>
+      </ul>
+    </div>
+    <div>
+      <h2>Results so far</h2>
+      <div class="stat-row">
+        <% stats.forEach(([n, label]) => { %>
+          <div class="stat"><div class="num"><%= n %></div><div><%= label %></div></div>
+        <% }) %>
+      </div>
+      <p class="small" style="margin-top:10px">Counted from field entries checked and approved by SRCA staff<%= results.asOf ? ` · as of ${fmtDate(results.asOf)}` : '' %>. <a href="/accountability">How we count</a></p>
+    </div>
+  </div></section>
+
+  <% if (pillar.slug === 'basic-needs') { %>
+  <section class="section section--white"><div class="wrap">
+    <h2>One home, start to finish</h2>
+    <div class="grid">
+      <figure style="margin:0"><img src="/img/home-before.jpg" alt="A rusted, patched iron shack with gaps in its walls" loading="lazy" style="border-radius:12px;height:240px;width:100%;object-fit:cover"><figcaption><strong>Before</strong></figcaption></figure>
+      <figure style="margin:0"><img src="/img/home-build.jpg" alt="A new timber house frame on steel posts" loading="lazy" style="border-radius:12px;height:240px;width:100%;object-fit:cover"><figcaption><strong>The build</strong></figcaption></figure>
+      <figure style="margin:0"><img src="/img/home-after.jpg" alt="A finished blue stilt house with its own water tank" loading="lazy" style="border-radius:12px;height:240px;width:100%;object-fit:cover"><figcaption><strong>After</strong></figcaption></figure>
+    </div>
+  </div></section>
+  <% } %>
+
+  <section class="section <%= pillar.slug === 'basic-needs' ? '' : 'section--white' %>"><div class="wrap">
+    <h2>Success stories</h2>
+    <% if (stories.length) { %>
+      <div class="grid">
+        <% stories.forEach(s => { %>
+          <figure class="story">
+            <% if (s.photo_id) { %><img src="/photos/<%= s.photo_id %>" alt="Photo from <%= s.project %>, shared with consent" loading="lazy"><% } %>
+            <blockquote style="margin:0"><p><%= s.note %></p></blockquote>
+            <footer><%= s.project %> · <%= fmtDate(s.entry_date) %></footer>
+          </figure>
+        <% }) %>
+      </div>
+      <p class="small" style="margin-top:12px">Stories are recorded by our field staff and shared only with the permission of everyone in them. A parent or guardian gives permission for children.</p>
+    <% } else { %>
+      <p>Stories from this pillar will appear here once our team has recorded them and the families have given permission.</p>
+    <% } %>
+  </div></section>
+
+  <% if (photos.length) { %>
+  <section class="section"><div class="wrap">
+    <h2>Recent photos from the field</h2>
+    <div class="photos">
+      <% photos.forEach(ph => { %><img src="/photos/<%= ph.photo_id %>" alt="Field photo from <%= ph.project %>" loading="lazy" width="200" height="150"><% }) %>
+    </div>
+  </div></section>
+  <% } %>
+
+  <section class="section <%= photos.length ? 'section--white' : '' %>"><div class="wrap">
+    <h2><%= pillar.slug === 'jobs' ? 'Our businesses' : 'Projects' %></h2>
+    <% if (pillar.slug === 'jobs' && businesses.length) { %>
+      <div class="grid">
+        <% businesses.forEach(b => { %>
+          <div class="card"><div class="card__body">
+            <h3><%= b.name %></h3>
+            <p><%= b.description %></p>
+            <p class="small"><%= b.employees || 0 %> employees · <%= b.village %></p>
+            <% if (b.progress !== null && b.progress !== undefined) { %>
+              <p class="small" style="margin:0">Progress to self-sustaining: <strong><%= b.progress %>%</strong></p>
+              <div class="bar" role="img" aria-label="<%= b.progress %> percent of monthly costs covered by revenue"><span style="width:<%= b.progress %>%"></span></div>
+            <% } %>
+          </div></div>
+        <% }) %>
+      </div>
+      <p style="margin-top:14px"><a href="/businesses"><strong>See every business profile →</strong></a></p>
+    <% } else if (projects.length) { %>
+      <ul class="list-plain">
+        <% projects.forEach(p => { %>
+          <li><strong><%= p.name %></strong><% if (p.village) { %> · <%= p.village %><%= p.province ? `, ${p.province}` : '' %><% } %>
+            <% if (p.description) { %><br><span class="small"><%= p.description %></span><% } %></li>
+        <% }) %>
+      </ul>
+      <p style="margin-top:14px"><a href="/impact-map"><strong>See them on the impact map →</strong></a></p>
+    <% } else { %>
+      <p>Projects will be listed here as they start.</p>
+    <% } %>
+  </div></section>
+
+  <section class="wrap" style="padding-bottom:56px">
+    <div class="cta-band">
+      <div><h2>Help this work grow</h2><p>Every gift and partnership is tracked through to results like these.</p></div>
+      <a class="btn btn--sun" href="<%= next[1] %>"><%= next[0] %></a>
+    </div>
+  </section>
+</main>
+<%- include('partials/footer') %>
