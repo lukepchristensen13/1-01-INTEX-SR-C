@@ -4,7 +4,7 @@
 **Time:** about 15 minutes. **You need:** an Android phone (Samsung), the app on HTTPS (AWS), a `field` login and an admin login.
 
 ## Before you start
-1. Run `db/migrations/002-field-sync.sql` on the database once (see README section 1).
+1. Run `npm run db:migrate` on the database once (see README section 1). Already done on the shared AWS database.
 2. On a laptop, open **Admin → Field entries** and write down how many entries there are now.
 3. On the phone, open the field app URL in Chrome, log in, then **⋮ → Add to Home screen**. Open the app from the home screen icon.
 4. Start the phone's screen recorder: swipe down twice from the top → **Screen recorder** → **Start**.
