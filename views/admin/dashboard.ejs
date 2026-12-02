@@ -1,23 +1,33 @@
 <%- include('_top') %>
-<h1>Dashboard</h1>
-<% if (!mfaOn) { %><div class="alert alert--error">Two-step login is off for your account. <a href="/admin/mfa"><strong>Turn it on</strong></a> to protect donor data.</div><% } %>
-<div class="stats">
-  <a class="stat" href="/admin/entries?status=pending"><div class="num"><%= pending %></div>field entries waiting for review</a>
-  <a class="stat" href="/admin/inquiries"><div class="num"><%= openInq %></div>open inquiries</a>
-  <a class="stat" href="/admin/inquiries?status=new"><div class="num" style="color:<%= overdue ? '#9B1C1C' : 'var(--navy)' %>"><%= overdue %></div>new inquiries with no reply after 5 business days</a>
-</div>
+<section class="page-heading">
+  <div><p class="eyebrow">Overview</p><h1>Dashboard</h1><p class="page-subtitle">A snapshot of current field activity, inquiries, and public impact.</p></div>
+</section>
 
-<h2>Public results right now</h2>
-<%- include('../partials/results', { results }) %>
+<% if (!mfaOn) { %>
+  <div class="alert alert--error admin-alert" role="alert"><div><strong>Two-Step Login Is Off</strong><p>Turn on two-step login to help protect donor and staff information.</p></div><a class="btn btn--outline" href="/admin/mfa">Set Up Two-Step Login</a></div>
+<% } %>
 
-<h2 style="margin-top:32px">Latest field entries</h2>
-<div class="table-wrap"><table>
-  <thead><tr><th>Date</th><th>Project</th><th>Type</th><th>Recorded by</th><th>Status</th></tr></thead>
-  <tbody>
-  <% recentEntries.forEach(e => { %>
-    <tr><td><%= new Date(e.entry_date).toLocaleDateString('en-AU') %></td><td><a href="/admin/entries/<%= e.entry_id %>"><%= e.project %></a></td><td><%= e.entry_type.replace('_', ' ') %></td><td><%= e.recorder %></td><td><span class="badge badge--<%= e.review_status %>"><%= e.review_status %></span></td></tr>
-  <% }) %>
-  <% if (!recentEntries.length) { %><tr><td colspan="5">No entries yet.</td></tr><% } %>
-  </tbody>
-</table></div>
+<section class="stats" aria-label="Current workload">
+  <a class="stat stat--blue" href="/admin/entries?status=pending"><span class="stat-icon" aria-hidden="true">FE</span><span class="stat-label">Pending Field Entries</span><strong class="num"><%= pending %></strong><span class="stat-foot">Awaiting review <span aria-hidden="true">→</span></span></a>
+  <a class="stat stat--green" href="/admin/inquiries"><span class="stat-icon" aria-hidden="true">IN</span><span class="stat-label">Open Inquiries</span><strong class="num"><%= openInq %></strong><span class="stat-foot">All active inquiries <span aria-hidden="true">→</span></span></a>
+  <a class="stat stat--gold" href="/admin/inquiries?status=new"><span class="stat-icon" aria-hidden="true">!</span><span class="stat-label">New Inquiries Older Than 7 Days</span><strong class="num"><%= overdue %></strong><span class="stat-foot">No reply in over 7 calendar days <span aria-hidden="true">→</span></span></a>
+</section>
+
+<section class="admin-panel admin-impact-panel">
+  <div class="panel-heading"><div><p class="eyebrow">Approved Field Entries</p><h2>Public Impact Results</h2></div><span class="panel-caption">Current totals shown on the public website</span></div>
+  <%- include('../partials/results', { results }) %>
+</section>
+
+<section class="admin-panel admin-records-panel">
+  <div class="panel-heading"><div><p class="eyebrow">Field Activity</p><h2>Latest Field Entries</h2><p class="panel-caption"><span class="mobile-hint">Scroll horizontally on smaller screens to see all columns.</span></p></div><a class="panel-link" href="/admin/entries">View All Field Entries <span aria-hidden="true">→</span></a></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Entry Date</th><th scope="col">Project or Business</th><th scope="col">Entry Type</th><th scope="col">Recorded By</th><th scope="col">Review Status</th></tr></thead>
+    <tbody>
+    <% recentEntries.forEach(e => { %>
+      <tr><td><time datetime="<%= new Date(e.entry_date).toISOString().slice(0, 10) %>"><%= new Date(e.entry_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) %></time></td><td><a class="table-primary-link" href="/admin/entries/<%= e.entry_id %>"><%= e.project %></a></td><td class="capitalize"><%= e.entry_type.replace(/_/g, ' ') %></td><td><%= e.recorder %></td><td><span class="badge badge--<%= e.review_status %>"><%= e.review_status %></span></td></tr>
+    <% }) %>
+    <% if (!recentEntries.length) { %><tr><td colspan="5"><div class="empty-state"><strong>No Field Entries Yet</strong><span>New submissions from field staff will appear here.</span></div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</section>
 <%- include('_bottom') %>

@@ -1,74 +1,70 @@
 <%- include('_top') %>
-<p><a href="/admin/entries">← All entries</a></p>
-<h1><%= entry.project %></h1>
-<p><span class="badge badge--<%= entry.review_status %>"><%= entry.review_status %></span>
-  · <%= entry.entry_type.replace('_', ' ') %> · <%= new Date(entry.entry_date).toLocaleDateString('en-AU') %>
-  · recorded by <%= entry.recorder %>
-  · version <%= entry.version || 1 %><%= entry.updater ? ` (last changed by ${entry.updater})` : '' %></p>
+<p class="back-link"><a href="/admin/entries">← Back to Field Entries</a></p>
+<section class="page-heading detail-page-heading">
+  <div><p class="eyebrow">Field Entry · <%= entry.entry_type.replace(/_/g, ' ') %></p><h1><%= entry.project %></h1><p class="page-subtitle">Recorded by <strong><%= entry.recorder %></strong> on <%= new Date(entry.entry_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) %> · Version <%= entry.version || 1 %><%= entry.updater ? ` (last changed by ${entry.updater})` : '' %></p></div>
+  <span class="badge badge--<%= entry.review_status %>"><%= entry.review_status %></span>
+</section>
 
-<div class="table-wrap" style="max-width:720px;margin-bottom:24px"><table>
-  <tr><th scope="row">Place</th><td><%= [entry.village, entry.province].filter(Boolean).join(', ') %><%= entry.latitude ? ` (GPS ${entry.latitude}, ${entry.longitude})` : '' %></td></tr>
-  <% if (entry.people_served != null) { %><tr><th scope="row">People served</th><td><%= entry.people_served %></td></tr><% } %>
-  <% if (entry.employees != null) { %><tr><th scope="row">Employees</th><td><%= entry.employees %></td></tr><% } %>
-  <% if (entry.hours_worked != null) { %><tr><th scope="row">Hours worked</th><td><%= entry.hours_worked %></td></tr><% } %>
-  <% if (entry.monthly_revenue != null) { %><tr><th scope="row">Monthly revenue (SBD)</th><td><%= Number(entry.monthly_revenue).toLocaleString() %></td></tr><% } %>
-  <% if (entry.graduate_started_business) { %><tr><th scope="row">Job ladder</th><td>A worker left to start their own business</td></tr><% } %>
-  <tr><th scope="row">Note</th><td><%= entry.note || '—' %></td></tr>
-  <% if (entry.review_comment) { %><tr><th scope="row">Review comment</th><td><%= entry.review_comment %></td></tr><% } %>
-</table></div>
+<section class="admin-panel detail-panel">
+  <div class="panel-heading"><div><h2>Entry Details</h2><p class="panel-caption">Submission #<%= entry.entry_id %></p></div></div>
+  <div class="table-wrap detail-table-wrap"><table class="detail-table">
+    <tbody>
+      <tr><th scope="row">Location</th><td><%= [entry.village, entry.province].filter(Boolean).join(', ') || 'Not provided' %><%= entry.latitude != null ? ` · GPS ${entry.latitude}, ${entry.longitude}` : '' %></td></tr>
+      <% if (entry.people_served != null) { %><tr><th scope="row">People Served</th><td><%= Number(entry.people_served).toLocaleString() %> people</td></tr><% } %>
+      <% if (entry.employees != null) { %><tr><th scope="row">Employees</th><td><%= Number(entry.employees).toLocaleString() %> employees</td></tr><% } %>
+      <% if (entry.hours_worked != null) { %><tr><th scope="row">Hours Worked</th><td><%= Number(entry.hours_worked).toLocaleString() %> hours</td></tr><% } %>
+      <% if (entry.monthly_revenue != null) { %><tr><th scope="row">Monthly Revenue</th><td>SBD <%= Number(entry.monthly_revenue).toLocaleString() %></td></tr><% } %>
+      <% if (entry.graduate_started_business) { %><tr><th scope="row">Employment Outcome</th><td>A worker left to start their own business.</td></tr><% } %>
+      <tr><th scope="row">Field Notes</th><td class="pre-wrap"><%= entry.note || 'No notes provided.' %></td></tr>
+      <% if (entry.review_comment) { %><tr><th scope="row">Review Comment</th><td><%= entry.review_comment %></td></tr><% } %>
+    </tbody>
+  </table></div>
+</section>
 
-<h2>Photos</h2>
-<% const expected = Math.max(entry.photo_count || 0, photos.length); %>
-<% if (expected > photos.length) { %>
-  <p class="alert alert--error" style="max-width:720px"><%= photos.length %> of <%= expected %> photos received. The rest are still on the field officer's phone and will arrive when it has signal. Wait for them before approving.</p>
-<% } else if (expected) { %>
-  <p class="small">All <%= expected %> photo<%= expected === 1 ? '' : 's' %> received.</p>
-<% } %>
-<div class="photos">
-  <% photos.forEach(p => { %>
-    <figure style="margin:0"><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= p.photo_id %>"><figcaption class="small"><%= p.is_public ? 'Can be public' : 'Private (no consent)' %></figcaption></figure>
-  <% }) %>
-  <% if (!photos.length) { %><p>No photos.</p><% } %>
-</div>
+<section class="admin-panel detail-panel">
+  <% const expected = Math.max(entry.photo_count || 0, photos.length); %>
+  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= expected > photos.length ? `${photos.length} of ${expected} photos received` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} attached` %></p></div></div>
+  <% if (expected > photos.length) { %><p class="alert alert--error" style="margin:0 18px 14px">The rest are still on the field officer's phone and will arrive when it has signal. Wait for them before approving.</p><% } %>
+  <% if (photos.length) { %><div class="photos admin-photos">
+    <% photos.forEach(p => { %><figure><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= p.photo_id %>"><figcaption><span class="badge <%= p.is_public ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_public ? 'Approved for Public Use' : 'Private · No Consent' %></span></figcaption></figure><% }) %>
+  </div><% } else { %><div class="empty-state"><strong>No Photos Attached</strong><span>This field entry did not include photos.</span></div><% } %>
+</section>
 
-<h2 style="margin-top:24px">Consent</h2>
-<div class="table-wrap" style="max-width:720px"><table>
-  <thead><tr><th>Person</th><th>Consent</th><th>Child</th><th>Recorded</th><th></th></tr></thead>
-  <tbody>
-  <% consents.forEach(c => { %>
-    <tr>
-      <td><%= c.person_name %></td>
-      <td><%= c.withdrawn_at ? `Withdrawn ${new Date(c.withdrawn_at).toLocaleDateString('en-AU')}` : (c.consent_given ? 'Yes' : 'No') %></td>
-      <td><%= c.is_child ? `Yes – guardian: ${c.guardian_name}` : 'No' %></td>
-      <td><%= new Date(c.recorded_at).toLocaleDateString('en-AU') %></td>
-      <td><% if (canEdit && !c.withdrawn_at) { %><form class="inline-form" method="post" action="/admin/consents/<%= c.consent_id %>/withdraw"><button class="btn btn--outline" type="submit" style="padding:6px 12px;min-height:0">Withdraw</button></form><% } %></td>
-    </tr>
-  <% }) %>
-  <% if (!consents.length) { %><tr><td colspan="5">No people recorded.</td></tr><% } %>
-  </tbody>
-</table></div>
+<section class="admin-panel detail-panel">
+  <div class="panel-heading"><div><h2>Consent Records</h2><p class="panel-caption">Consent status for people included in this entry.</p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Person</th><th scope="col">Consent Status</th><th scope="col">Child</th><th scope="col">Recorded Date</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+      <% consents.forEach(c => { %>
+        <tr><td class="table-primary-text"><%= c.person_name %></td><td><span class="badge <%= c.withdrawn_at ? 'badge--late' : (c.consent_given ? 'badge--approved' : 'badge--inactive') %>"><%= c.withdrawn_at ? `Withdrawn ${new Date(c.withdrawn_at).toLocaleDateString('en-AU')}` : (c.consent_given ? 'Granted' : 'Not Granted') %></span></td><td><%= c.is_child ? `Yes · Guardian: ${c.guardian_name}` : 'No' %></td><td><%= new Date(c.recorded_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) %></td><td><% if (canEdit && !c.withdrawn_at) { %><form method="post" action="/admin/consents/<%= c.consent_id %>/withdraw"><button class="btn btn--outline btn--compact btn--danger" type="submit">Withdraw Consent</button></form><% } %></td></tr>
+      <% }) %>
+      <% if (!consents.length) { %><tr><td colspan="5"><div class="empty-state"><strong>No Consent Records</strong><span>No people were recorded for this field entry.</span></div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</section>
 
 <% if (canEdit) { %>
-<details style="margin-top:24px;max-width:720px">
-  <summary>Correct the numbers or note</summary>
-  <p class="small">Saving makes a new version. If the field officer is fixing this report on their phone at the same time, their phone will show both versions and let them choose.</p>
-  <form method="post" action="/admin/entries/<%= entry.entry_id %>/edit" class="form" style="margin-top:12px">
-    <label>Date<input type="date" name="entry_date" value="<%= new Date(entry.entry_date).toISOString().slice(0, 10) %>"></label>
-    <label>People served<input type="number" min="0" name="people_served" value="<%= entry.people_served ?? '' %>"></label>
-    <label>Employees<input type="number" min="0" name="employees" value="<%= entry.employees ?? '' %>"></label>
-    <label>Hours worked<input type="number" min="0" name="hours_worked" value="<%= entry.hours_worked ?? '' %>"></label>
-    <label>Monthly revenue (SBD)<input type="number" min="0" step="0.01" name="monthly_revenue" value="<%= entry.monthly_revenue ?? '' %>"></label>
-    <label class="full">Note<textarea name="note" rows="3" maxlength="2000"><%= entry.note || '' %></textarea></label>
-    <div><button class="btn btn--outline" type="submit">Save correction</button></div>
+<section class="admin-panel form-panel">
+  <div class="panel-heading"><div><p class="eyebrow">Corrections</p><h2>Correct the Numbers or Note</h2><p class="panel-caption">Saving makes a new version. If the field officer is fixing this report on their phone at the same time, their phone shows both versions and lets them choose.</p></div></div>
+  <details style="padding:0 18px 18px"><summary>Open the correction form</summary>
+  <form method="post" action="/admin/entries/<%= entry.entry_id %>/edit" class="form admin-form" style="padding:14px 0 0">
+    <label class="field-label">Date<input type="date" name="entry_date" value="<%= new Date(entry.entry_date).toISOString().slice(0, 10) %>"></label>
+    <label class="field-label">People Served<input type="number" min="0" name="people_served" value="<%= entry.people_served == null ? '' : entry.people_served %>"></label>
+    <label class="field-label">Employees<input type="number" min="0" name="employees" value="<%= entry.employees == null ? '' : entry.employees %>"></label>
+    <label class="field-label">Hours Worked<input type="number" min="0" name="hours_worked" value="<%= entry.hours_worked == null ? '' : entry.hours_worked %>"></label>
+    <label class="field-label">Monthly Revenue (SBD)<input type="number" min="0" step="0.01" name="monthly_revenue" value="<%= entry.monthly_revenue == null ? '' : entry.monthly_revenue %>"></label>
+    <label class="field-label form-span-all">Field Notes<textarea name="note" rows="3" maxlength="2000"><%= entry.note || '' %></textarea></label>
+    <div class="form-span-all"><button class="btn btn--outline" type="submit">Save Correction</button></div>
   </form>
-</details>
-<h2 style="margin-top:24px">Review</h2>
-<form method="post" action="/admin/entries/<%= entry.entry_id %>/review" style="display:flex;flex-direction:column;gap:12px;max-width:560px">
-  <label class="field-label">Comment for the field officer (optional)<input name="comment" maxlength="300" value="<%= entry.review_comment || '' %>"></label>
-  <div class="btn-row">
-    <button class="btn btn--green" name="decision" value="approved">Approve – show on website</button>
-    <button class="btn btn--outline" name="decision" value="rejected">Reject</button>
-  </div>
-</form>
+  </details>
+</section>
+
+<section class="admin-panel form-panel">
+  <div class="panel-heading"><div><p class="eyebrow">Review Workflow</p><h2>Review This Entry</h2><p class="panel-caption">Approved entries can be included in public impact reporting.</p></div></div>
+  <form method="post" action="/admin/entries/<%= entry.entry_id %>/review" class="review-form">
+    <label class="field-label">Comment for Field Staff (Optional)<input name="comment" maxlength="300" value="<%= entry.review_comment || '' %>"></label>
+    <div class="btn-row"><button class="btn btn--green" name="decision" value="approved" type="submit">Approve Entry</button><button class="btn btn--outline btn--danger" name="decision" value="rejected" type="submit">Reject Entry</button></div>
+  </form>
+</section>
 <% } %>
 <%- include('_bottom') %>

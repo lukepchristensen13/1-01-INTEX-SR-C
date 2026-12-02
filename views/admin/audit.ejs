@@ -1,6 +1,8 @@
 <%- include('_top') %>
-<h1>Audit log</h1>
-<p class="lead">Every staff login, change, review, export and field-app sync. Passwords and codes are never recorded. Showing the newest 300 matches.</p>
+<section class="page-heading">
+  <div><p class="eyebrow">Security &amp; Oversight</p><h1>Audit Log</h1><p class="page-subtitle">Review staff sign-ins, changes, reviews, exports, and field-app syncs. Passwords and codes are never recorded; results are limited to the newest 300 matches.</p></div>
+</section>
+<section class="admin-panel">
 <form method="get" class="filters" action="/admin/audit">
   <label>Action<select name="action"><option value="">Any</option><% actions.forEach(a => { %><option <%= q.action === a ? 'selected' : '' %>><%= a %></option><% }) %></select></label>
   <label>Who<input name="who" value="<%= q.who || '' %>" placeholder="name or email"></label>
@@ -9,10 +11,11 @@
   <button class="btn btn--green" type="submit">Filter</button>
   <a class="btn btn--outline" href="/admin/audit.csv?<%= new URLSearchParams(Object.entries(q).filter(([, v]) => v)).toString() %>">Export CSV</a>
 </form>
+<div class="panel-heading"><div><h2>Audit Records</h2><p class="panel-caption"><%= rows.length %> matching records<span class="mobile-hint"> · Scroll horizontally to see all columns.</span></p></div></div>
 <div class="table-wrap"><table>
   <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Where</th><th scope="col">Details</th><th scope="col">Result</th></tr></thead>
   <tbody>
-  <% if (!rows.length) { %><tr><td colspan="6">Nothing logged yet for this filter.</td></tr><% } %>
+  <% if (!rows.length) { %><tr><td colspan="6"><div class="empty-state"><strong>No Matching Audit Records</strong><span>Try changing or clearing your filters.</span></div></td></tr><% } %>
   <% rows.forEach(r => { %>
     <tr>
       <td><%= new Date(r.created_at).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' }) %></td>
@@ -25,4 +28,5 @@
   <% }) %>
   </tbody>
 </table></div>
+</section>
 <%- include('_bottom') %>

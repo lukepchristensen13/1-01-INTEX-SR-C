@@ -3,21 +3,23 @@
    const max = rubric.reduce((s, c) => s + c.max_points, 0);
    const avg = reviews.length ? Math.round(reviews.reduce((s, r) => s + Number(r.total), 0) / reviews.length) : null;
    const msLabel = { upcoming: 'Waiting for report', report_submitted: 'Report received', released: 'Funding released' }; %>
-<p><a href="/admin/university">← University board</a></p>
-<h1><%= app.team_name %></h1>
-<p class="lead"><%= app.university %> · <%= app.program %> · applied <%= fmt(app.created_at) %> for <strong><%= app.problem %></strong></p>
+<p class="back-link"><a href="/admin/university">← Back to University Board</a></p>
+<section class="page-heading detail-page-heading">
+  <div><p class="eyebrow">University Application · <%= app.university %></p><h1><%= app.team_name %></h1><p class="page-subtitle"><%= app.program %> · Submitted <%= fmt(app.created_at) %> for <strong><%= app.problem %></strong></p></div>
+  <span class="badge badge--<%= app.status === 'approved' ? 'approved' : app.status === 'declined' ? 'rejected' : 'pending' %>"><%= app.status === 'submitted' ? 'Needs Review' : app.status %></span>
+</section>
 
 <div class="grid" style="align-items:start">
-  <div class="card"><div class="card__body">
-    <h2 style="font-size:1.2rem">Application</h2>
+  <section class="admin-panel"><div class="card__body">
+    <h2>Application Details</h2>
     <p><strong>Team lead:</strong> <%= app.lead_name %> · <a href="mailto:<%= app.lead_email %>"><%= app.lead_email %></a><br>
        <strong>Team size:</strong> <%= app.team_size %><% if (app.faculty_advisor) { %> · <strong>Advisor:</strong> <%= app.faculty_advisor %><% } %></p>
     <h3 style="font-size:1rem">Their plan</h3>
     <p style="white-space:pre-line"><%= app.proposal %></p>
-  </div></div>
+  </div></section>
 
-  <div class="card"><div class="card__body">
-    <h2 style="font-size:1.2rem">Scores</h2>
+  <section class="admin-panel"><div class="card__body">
+    <h2>Review Summary</h2>
     <p><strong>Average: <%= avg !== null ? `${avg} / ${max}` : 'not scored yet' %></strong></p>
     <ul class="list-plain"><% reviews.forEach(r => { %><li><%= r.reviewer %>: <%= r.total %> / <%= max %></li><% }) %></ul>
     <% if (canEdit && app.status === 'submitted') { %>
@@ -28,12 +30,13 @@
     <% } else { %>
       <p>Decision: <span class="badge badge--<%= app.status === 'approved' ? 'approved' : app.status === 'declined' ? 'rejected' : 'pending' %>"><%= app.status %></span></p>
     <% } %>
-  </div></div>
+  </div></section>
 </div>
 
 <% if (canEdit) { %>
-<h2 style="margin-top:28px">Your scores</h2>
-<form method="post" action="/admin/university/applications/<%= app.application_id %>/score" class="card" style="padding:20px;max-width:900px">
+<section class="admin-panel form-panel">
+<div class="panel-heading"><div><p class="eyebrow">Review Workflow</p><h2>Your Scores</h2><p class="panel-caption">Score each criterion using the rubric.</p></div></div>
+<form method="post" action="/admin/university/applications/<%= app.application_id %>/score" class="admin-score-form" style="padding:18px;max-width:900px">
   <div class="table-wrap"><table>
     <thead><tr><th scope="col">Criterion</th><th scope="col">Points</th><th scope="col">Comment (optional)</th></tr></thead>
     <tbody>
@@ -49,15 +52,17 @@
   </table></div>
   <p style="margin-top:14px"><button class="btn btn--green" type="submit">Save my scores</button></p>
 </form>
+</section>
 <% } %>
 
 <% if (app.status === 'approved') { %>
-<h2 style="margin-top:28px">Milestones and funding</h2>
+<section class="admin-panel detail-panel">
+<div class="panel-heading"><div><h2>Milestones &amp; Funding</h2><p class="panel-caption">Track reports and funding releases for this team.</p></div></div>
 <% if (teamLink) { %><p>Team's private progress link (email this to <%= app.lead_email %>): <code><%= teamLink %></code></p><% } %>
-<div class="table-wrap" style="margin-bottom:20px"><table>
+<div class="table-wrap"><table>
   <thead><tr><th scope="col">#</th><th scope="col">Milestone</th><th scope="col">Due</th><th scope="col">Amount</th><th scope="col">Progress report</th><th scope="col">Status</th></tr></thead>
   <tbody>
-  <% if (!milestones.length) { %><tr><td colspan="6">No milestones yet. Add them below.</td></tr><% } %>
+  <% if (!milestones.length) { %><tr><td colspan="6"><div class="empty-state"><strong>No Milestones Yet</strong><span>Add milestones for this team below.</span></div></td></tr><% } %>
   <% milestones.forEach(m => { %>
     <tr>
       <td><%= m.seq %></td><td><%= m.title %></td><td><%= fmt(m.due_date) %></td><td>$<%= Number(m.amount_usd).toLocaleString('en-US') %></td>
@@ -71,12 +76,13 @@
   </tbody>
 </table></div>
 <% if (canEdit) { %>
-<form method="post" action="/admin/university/applications/<%= app.application_id %>/milestones" class="form card" style="padding:20px;max-width:820px">
+<form method="post" action="/admin/university/applications/<%= app.application_id %>/milestones" class="form admin-form" style="max-width:820px">
   <label class="field-label" style="grid-column:1/-1">Milestone<input name="title" required maxlength="120"></label>
   <label class="field-label">Due date<input name="due_date" type="date" required></label>
   <label class="field-label">Amount released (USD)<input name="amount_usd" type="number" min="0" step="50" required></label>
   <div><button class="btn btn--green" type="submit">Add milestone</button></div>
 </form>
 <% } %>
+</section>
 <% } %>
 <%- include('_bottom') %>
