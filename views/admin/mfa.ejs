@@ -1,21 +1,20 @@
 <%- include('_top') %>
-<h1>Two-step login</h1>
-<% if (enabled) { %>
-  <div class="alert alert--ok">Two-step login is on for your account.</div>
-  <p>If you lose your phone, ask an admin to reset it on the Staff accounts page.</p>
-<% } else { %>
-  <p class="lead">Protect donor data: after your password, you'll also type a 6-digit code from your phone.</p>
-  <ol style="max-width:640px;line-height:1.8">
-    <li>Install <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> on your phone.</li>
-    <li>In the app, choose <strong>Add account → Enter a setup key</strong>.</li>
-    <li>Account name: <strong>SRCA</strong>. Key: <code style="font-size:1.1rem;background:#fff;padding:4px 8px;border:1px solid var(--line);border-radius:6px;word-break:break-all"><%= secret %></code> (time-based).</li>
-    <li>On a phone with the app, you can tap this instead: <a href="<%= url %>">Add to authenticator app</a></li>
-    <li>Type the 6-digit code the app shows:</li>
-  </ol>
-  <% if (error) { %><div class="alert alert--error" role="alert"><%= error %></div><% } %>
-  <form method="post" action="/admin/mfa" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
-    <label class="field-label">6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
-    <button class="btn btn--green" type="submit">Turn on</button>
-  </form>
-<% } %>
+<section class="page-heading">
+  <div><p class="eyebrow">Account Security</p><h1>Two-Step Login</h1><p class="page-subtitle">Add an authenticator code to help protect access to staff and donor information.</p></div>
+</section>
+
+<section class="admin-panel security-panel">
+  <% if (enabled) { %>
+    <div class="security-state security-state--on"><span class="security-state-icon" aria-hidden="true">✓</span><div><p class="eyebrow">Account Protection</p><h2>Two-Step Login Is Enabled</h2><p>Your account requires an authenticator code after your password when you sign in.</p></div></div>
+    <div class="security-help"><h3>Need to Replace Your Authenticator?</h3><p>Ask an administrator to reset two-step login on the Staff Accounts page. You can then set it up again here.</p><a class="btn btn--outline" href="/admin/users">Go to Staff Accounts</a></div>
+  <% } else { %>
+    <div class="security-state"><span class="security-state-icon" aria-hidden="true">2S</span><div><p class="eyebrow">Set Up Account Protection</p><h2>Connect an Authenticator App</h2><p>Use an authenticator app to generate a new six-digit code each time you sign in.</p></div></div>
+    <% if (error) { %><div class="alert alert--error admin-alert" role="alert"><%= error %></div><% } %>
+    <ol class="setup-steps">
+      <li><span class="step-number">1</span><div><strong>Install an Authenticator App</strong><p>Use Google Authenticator, Microsoft Authenticator, or another time-based authenticator app.</p></div></li>
+      <li><span class="step-number">2</span><div><strong>Add Your SRCA Account</strong><p>In the app, choose <b>Add Account</b> and scan the setup link below, or enter the setup key manually.</p><a class="btn btn--outline" href="<%= url %>">Open in Authenticator App</a><div class="setup-key"><span>Manual Setup Key</span><code><%= secret %></code></div></div></li>
+      <li><span class="step-number">3</span><div><strong>Verify the Setup</strong><p>Enter the current six-digit code shown in your authenticator app.</p><form method="post" action="/admin/mfa" class="mfa-form"><label class="field-label" for="mfa-code">Six-Digit Code<input id="mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required></label><button class="btn btn--green" type="submit">Enable Two-Step Login</button></form></div></li>
+    </ol>
+  <% } %>
+</section>
 <%- include('_bottom') %>

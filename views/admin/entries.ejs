@@ -1,25 +1,30 @@
 <%- include('_top') %>
-<h1>Field entries</h1>
-<nav class="tabs" aria-label="Filter by status">
-  <% ['pending', 'approved', 'rejected'].forEach(s => { %>
-    <a href="/admin/entries?status=<%= s %>" <%- status === s ? 'aria-current="page"' : '' %>><%= s[0].toUpperCase() + s.slice(1) %></a>
+<section class="page-heading">
+  <div><p class="eyebrow">Program Operations</p><h1>Field Entries</h1><p class="page-subtitle">Review activity and outcomes submitted by field staff.</p></div>
+</section>
+<nav class="tabs" aria-label="Filter field entries by review status">
+  <% [['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']].forEach(([key, label]) => { %>
+    <a href="/admin/entries?status=<%= key %>" <%- status === key ? 'aria-current="page"' : '' %>><%= label %></a>
   <% }) %>
 </nav>
-<div class="table-wrap"><table>
-  <thead><tr><th>Date</th><th>Project / business</th><th>Type</th><th>Numbers</th><th>Photos</th><th>Recorded by</th><th></th></tr></thead>
-  <tbody>
-  <% entries.forEach(e => { %>
-    <tr>
-      <td><%= new Date(e.entry_date).toLocaleDateString('en-AU') %></td>
-      <td><%= e.project %></td>
-      <td><%= e.entry_type.replace('_', ' ') %></td>
-      <td><%= e.people_served != null ? `${e.people_served} served` : '' %><%= e.employees != null ? `${e.employees} employees` : '' %></td>
-      <td><%= e.photos %></td>
-      <td><%= e.recorder %></td>
-      <td><a href="/admin/entries/<%= e.entry_id %>"><%= status === 'pending' && canEdit ? 'Review' : 'View' %></a></td>
-    </tr>
-  <% }) %>
-  <% if (!entries.length) { %><tr><td colspan="7">Nothing here.</td></tr><% } %>
-  </tbody>
-</table></div>
+<section class="admin-panel">
+  <div class="panel-heading"><div><h2><%= status[0].toUpperCase() + status.slice(1) %> Entries</h2><p class="panel-caption">Showing <%= entries.length %> <%= entries.length === 1 ? 'entry' : 'entries' %><span class="mobile-hint"> · Scroll horizontally to see all columns.</span></p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Entry Date</th><th scope="col">Project or Business</th><th scope="col">Entry Type</th><th scope="col">People Served / Employees</th><th scope="col">Photos</th><th scope="col">Recorded By</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>
+    <% entries.forEach(e => { %>
+      <tr>
+        <td><time datetime="<%= new Date(e.entry_date).toISOString().slice(0, 10) %>"><%= new Date(e.entry_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) %></time></td>
+        <td><span class="table-primary-text"><%= e.project %></span></td>
+        <td class="capitalize"><%= e.entry_type.replace(/_/g, ' ') %></td>
+        <td><span class="metric-list"><% if (e.people_served != null) { %><span><strong><%= e.people_served %></strong> people served</span><% } %><% if (e.employees != null) { %><span><strong><%= e.employees %></strong> employees</span><% } %><% if (e.people_served == null && e.employees == null) { %>—<% } %></span></td>
+        <td><%= e.photos %></td>
+        <td><%= e.recorder %></td>
+        <td><a class="btn btn--outline btn--compact" href="/admin/entries/<%= e.entry_id %>"><%= status === 'pending' && canEdit ? 'Review Entry' : 'View Entry' %></a></td>
+      </tr>
+    <% }) %>
+    <% if (!entries.length) { %><tr><td colspan="7"><div class="empty-state"><strong><%= status === 'pending' ? 'No Entries Awaiting Review' : `No ${status[0].toUpperCase() + status.slice(1)} Entries` %></strong><span><%= status === 'pending' ? 'There are no field submissions to review right now.' : `Field entries with ${status} status will appear here.` %></span></div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</section>
 <%- include('_bottom') %>

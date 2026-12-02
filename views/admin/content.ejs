@@ -1,6 +1,7 @@
 <%- include('_top') %>
-<h1>Public info</h1>
-<p class="lead">Edit what visitors see on the pillar pages, About, Contact and Accountability pages. Changes show on the public site right away.</p>
+<section class="page-heading">
+  <div><p class="eyebrow">Website Management</p><h1>Public Information</h1><p class="page-subtitle">Edit the pillar pages, About, Contact, and Accountability content. Saved changes appear on the public website.</p></div>
+</section>
 <%
   // One generic editor for every table described in routes/admin-extra.js (TABLES)
   function input(f, row, idPrefix) {
@@ -21,7 +22,7 @@
 %>
 
 <% Object.entries(tables).forEach(([name, cfg]) => { const rows = data[name] || []; %>
-  <details class="card" style="padding:16px 20px;margin-bottom:14px" <%= open === name ? 'open' : '' %> id="t-<%= name %>">
+  <details class="card admin-content-group" style="padding:16px 20px;margin-bottom:14px" <%= open === name ? 'open' : '' %> id="t-<%= name %>">
     <summary style="font-size:1.15rem"><%= cfg.label %> <span class="small">(<%= rows.length %>)</span></summary>
     <p class="small" style="margin-top:10px"><%= cfg.help %></p>
 

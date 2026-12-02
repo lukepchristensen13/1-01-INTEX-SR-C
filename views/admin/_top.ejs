@@ -3,25 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><%= title %> | SRCA Admin</title>
+<meta name="theme-color" content="#f2f5f4">
+<title><%= title.replace(/\b[a-z]/g, letter => letter.toUpperCase()) %> | SRCA Admin</title>
 <link rel="icon" href="/img/favicon.png">
-<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/site.css?v=admin-layout-2026-12-02">
 </head>
-<body>
+<body class="admin-body">
 <a class="skip" href="#main">Skip to content</a>
-<% if (locals.preview) { %><div style="background:#F5C21B;color:#14213D;text-align:center;font-weight:700;padding:6px 12px;font-size:14px">Preview mode: sample data, nothing is saved</div><% } %>
-<div class="admin">
-  <nav class="admin-nav" aria-label="Admin">
-    <a href="/" style="margin-bottom:12px"><img src="/img/logo.png" alt="SRCA website" style="height:40px;background:#fff;border-radius:6px;padding:4px"></a>
-    <% [['/admin', 'Dashboard'], ['/admin/entries', 'Field entries'], ['/admin/inquiries', 'Inquiries'], ['/admin/projects', 'Projects & businesses'], ['/admin/university', 'University board'], ['/admin/content', 'Public info']].forEach(([href, label]) => { %>
-      <a href="<%= href %>" <%- (href === '/admin' ? (path === '/admin' || path === '/admin/') : path.startsWith(href)) ? 'aria-current="page"' : '' %>><%= label %></a>
-    <% }) %>
-    <% if (isAdmin) { %><a href="/admin/users" <%- path.startsWith('/admin/users') ? 'aria-current="page"' : '' %>>Staff accounts</a>
-    <a href="/admin/audit" <%- path.startsWith('/admin/audit') ? 'aria-current="page"' : '' %>>Audit log</a><% } %>
-    <a href="/admin/mfa" <%- path.startsWith('/admin/mfa') ? 'aria-current="page"' : '' %>>Two-step login</a>
-    <p class="who">Logged in as <%= user.name %> (<%= user.role %>)</p>
-    <p class="who">You’ll be signed out after 30 minutes of inactivity.</p>
-    <form method="post" action="/logout"><button type="submit">Log out</button></form>
-  </nav>
-  <main class="admin-main" id="main">
-    <% if (flash) { %><div class="alert alert--ok" role="status"><%= flash %></div><% } %>
+<div class="admin-shell">
+  <aside class="admin-sidebar" aria-label="Admin workspace">
+    <a class="admin-brand" href="/" aria-label="Solomon Rise &amp; Care Association website">
+      <img src="/img/logo.png" alt="Solomon Rise &amp; Care Association">
+      <span>Staff Workspace</span>
+    </a>
+    <p class="admin-nav-label">Workspace</p>
+    <nav class="admin-nav" aria-label="Admin">
+      <% [['/admin', 'Dashboard', 'D'], ['/admin/entries', 'Field Entries', 'FE'], ['/admin/inquiries', 'Inquiries', 'IN'], ['/admin/projects', 'Projects & Businesses', 'PB'], ['/admin/university', 'University Board', 'UB'], ['/admin/content', 'Public Info', 'PI']].forEach(([href, label, mark]) => { %>
+        <a href="<%= href %>" <%- (href === '/admin' ? (path === '/admin' || path === '/admin/') : path.startsWith(href)) ? 'aria-current="page"' : '' %>>
+          <span class="nav-mark" aria-hidden="true"><%= mark %></span><span><%= label %></span>
+        </a>
+      <% }) %>
+      <% if (isAdmin) { %>
+        <a href="/admin/users" <%- path.startsWith('/admin/users') ? 'aria-current="page"' : '' %>><span class="nav-mark" aria-hidden="true">SA</span><span>Staff Accounts</span></a>
+        <a href="/admin/audit" <%- path.startsWith('/admin/audit') ? 'aria-current="page"' : '' %>><span class="nav-mark" aria-hidden="true">AL</span><span>Audit Log</span></a>
+      <% } %>
+      <a href="/admin/mfa" <%- path.startsWith('/admin/mfa') ? 'aria-current="page"' : '' %>><span class="nav-mark" aria-hidden="true">2S</span><span>Two-Step Login</span></a>
+    </nav>
+    <div class="admin-sidebar-footer">
+      <div class="admin-session-note"><span class="status-dot" aria-hidden="true"></span><span>Sessions expire after 30 minutes of inactivity.</span></div>
+      <a class="admin-site-link" href="/">View Public Website <span aria-hidden="true">↗</span></a>
+      <div class="admin-sidebar-user">
+        <span class="admin-avatar" aria-hidden="true"><%= user.name.charAt(0).toUpperCase() %></span>
+        <span class="admin-user-copy"><strong><%= user.name %></strong><small><%= user.role %></small></span>
+      </div>
+      <form method="post" action="/logout"><button class="admin-logout" type="submit">Log Out</button></form>
+    </div>
+  </aside>
+  <div class="admin-workspace">
+    <% if (locals.preview) { %><div class="admin-preview" role="status">Preview Mode · Sample Data · Changes Are Not Saved</div><% } %>
+    <header class="admin-topbar">
+      <div class="admin-breadcrumb"><span>SRCA</span><span aria-hidden="true">/</span><strong>Admin Workspace</strong></div>
+      <div class="admin-topbar-user"><span class="admin-topbar-avatar" aria-hidden="true"><%= user.name.charAt(0).toUpperCase() %></span><span><strong><%= user.name %></strong><small><%= user.role %></small></span></div>
+    </header>
+    <main class="admin-main" id="main">
+      <% if (flash) { %><div class="alert alert--ok admin-flash" role="status"><%= flash %></div><% } %>

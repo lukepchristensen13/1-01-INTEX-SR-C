@@ -1,26 +1,31 @@
 <%- include('_top') %>
-<h1>Inquiries</h1>
-<form class="filters" method="get" action="/admin/inquiries">
-  <label>Type<select name="type"><option value="">All</option><% types.forEach(t => { %><option value="<%= t %>" <%= q.type === t ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
-  <label>Status<select name="status"><option value="">All</option><% Object.entries(statuses).forEach(([k, v]) => { %><option value="<%= k %>" <%= q.status === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
-  <label>Pillar<select name="pillar"><option value="">All</option><% pillars.forEach(p => { %><option value="<%= p.pillar_id %>" <%= String(q.pillar) === String(p.pillar_id) ? 'selected' : '' %>><%= p.name %></option><% }) %></select></label>
-  <label>Owner<select name="owner"><option value="">Anyone</option><% staff.forEach(s => { %><option value="<%= s.user_id %>" <%= String(q.owner) === String(s.user_id) ? 'selected' : '' %>><%= s.full_name %></option><% }) %></select></label>
-  <button class="btn btn--outline" type="submit" style="min-height:0;padding:10px 16px">Filter</button>
-  <% if (isAdmin) { %><a class="btn btn--outline" style="min-height:0;padding:10px 16px" href="/admin/inquiries.csv?<%= new URLSearchParams(q).toString() %>">Export CSV</a><% } %>
-</form>
-<div class="table-wrap"><table>
-  <thead><tr><th>Received</th><th>Name</th><th>Type</th><th>Status</th><th>Owner</th></tr></thead>
-  <tbody>
-  <% inquiries.forEach(i => { %>
-    <tr>
-      <td><%= new Date(i.created_at).toLocaleDateString('en-AU') %></td>
-      <td><a href="/admin/inquiries/<%= i.inquiry_id %>"><%= i.full_name %></a><br><span class="small"><%= i.organization || i.email %></span></td>
-      <td><%= i.inquiry_type %></td>
-      <td><span class="badge badge--<%= i.status %>"><%= statuses[i.status] %></span><% if (i.overdue) { %> <span class="badge badge--late">No reply 5+ days</span><% } %></td>
-      <td><%= i.owner_name || '—' %></td>
-    </tr>
-  <% }) %>
-  <% if (!inquiries.length) { %><tr><td colspan="5">No inquiries match.</td></tr><% } %>
-  </tbody>
-</table></div>
+<section class="page-heading page-heading--actions">
+  <div><p class="eyebrow">Relationship Management</p><h1>Inquiries</h1><p class="page-subtitle">Review incoming requests, assign an owner, and track follow-up.</p></div>
+  <% if (isAdmin) { %><a class="btn btn--green" href="/admin/inquiries.csv?<%= new URLSearchParams(q).toString() %>">Export Inquiries</a><% } %>
+</section>
+<section class="admin-panel inquiry-panel">
+  <form class="filters" method="get" action="/admin/inquiries" aria-label="Filter inquiries">
+    <label>Inquiry Type<select name="type"><option value="">All Types</option><% types.forEach(t => { %><option value="<%= t %>" <%= q.type === t ? 'selected' : '' %>><%= t[0].toUpperCase() + t.slice(1) %></option><% }) %></select></label>
+    <label>Status<select name="status"><option value="">All Statuses</option><% Object.entries(statuses).forEach(([k, v]) => { %><option value="<%= k %>" <%= q.status === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
+    <label>Program Pillar<select name="pillar"><option value="">All Pillars</option><% pillars.forEach(p => { %><option value="<%= p.pillar_id %>" <%= String(q.pillar) === String(p.pillar_id) ? 'selected' : '' %>><%= p.name %></option><% }) %></select></label>
+    <label>Assigned Owner<select name="owner"><option value="">Anyone</option><% staff.forEach(s => { %><option value="<%= s.user_id %>" <%= String(q.owner) === String(s.user_id) ? 'selected' : '' %>><%= s.full_name %></option><% }) %></select></label>
+    <div class="filter-actions"><button class="btn btn--green" type="submit">Apply Filters</button><a class="btn btn--outline" href="/admin/inquiries">Clear</a></div>
+  </form>
+  <div class="panel-heading panel-heading--table"><div><h2>Inquiry Records</h2><p class="panel-caption"><%= inquiries.length %> <%= inquiries.length === 1 ? 'record' : 'records' %> matching the selected filters<span class="mobile-hint"> · Scroll horizontally to see all columns.</span></p></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Received</th><th scope="col">Contact</th><th scope="col">Inquiry Type</th><th scope="col">Status</th><th scope="col">Assigned Owner</th></tr></thead>
+    <tbody>
+    <% inquiries.forEach(i => { %>
+      <tr>
+        <td><time datetime="<%= new Date(i.created_at).toISOString() %>"><%= new Date(i.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) %></time></td>
+        <td><a class="table-primary-link" href="/admin/inquiries/<%= i.inquiry_id %>"><%= i.full_name %></a><span class="table-secondary"><%= i.organization || i.email %></span></td>
+        <td class="capitalize"><%= i.inquiry_type.replace(/_/g, ' ') %></td>
+        <td><span class="badge badge--<%= i.status %>"><%= statuses[i.status] %></span><% if (i.overdue) { %><span class="badge badge--late">Over 7 Days</span><% } %></td>
+        <td><%= i.owner_name || 'Unassigned' %></td>
+      </tr>
+    <% }) %>
+    <% if (!inquiries.length) { %><tr><td colspan="5"><div class="empty-state"><strong>No Matching Inquiries</strong><span>Try changing or clearing the filters to see more records.</span><a href="/admin/inquiries">Clear Filters</a></div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</section>
 <%- include('_bottom') %>

@@ -1,14 +1,17 @@
 <%- include('_top') %>
 <% const fmt = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; // Local date parts (not toISOString), so dates don't shift a day in US time zones
    const iso = (d) => { if (!d) return ''; const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }; %>
-<h1>University project board</h1>
-<p class="lead">Post problems for university teams, score applications with the rubric, then release funding milestone by milestone. <a href="/university">View the public board</a></p>
+<section class="page-heading page-heading--actions">
+  <div><p class="eyebrow">University Partnerships</p><h1>University Board</h1><p class="page-subtitle">Review student applications, score proposals, and manage funding milestones.</p></div>
+  <a class="btn btn--outline" href="/university">View Public Board</a>
+</section>
 
-<h2>Applications</h2>
-<div class="table-wrap" style="margin-bottom:28px"><table>
-  <thead><tr><th scope="col">Team</th><th scope="col">Problem</th><th scope="col">Received</th><th scope="col">Avg score</th><th scope="col">Status</th></tr></thead>
+<section class="admin-panel">
+<div class="panel-heading"><div><h2>Applications</h2><p class="panel-caption"><%= applications.length %> <%= applications.length === 1 ? 'application' : 'applications' %><span class="mobile-hint"> · Scroll horizontally to see all columns.</span></p></div></div>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Team</th><th scope="col">Problem</th><th scope="col">Received</th><th scope="col">Average Score</th><th scope="col">Status</th></tr></thead>
   <tbody>
-  <% if (!applications.length) { %><tr><td colspan="5">No applications yet.</td></tr><% } %>
+  <% if (!applications.length) { %><tr><td colspan="5"><div class="empty-state"><strong>No Applications Yet</strong><span>New university applications will appear here.</span></div></td></tr><% } %>
   <% applications.forEach(a => { %>
     <tr>
       <td><a href="/admin/university/applications/<%= a.application_id %>"><strong><%= a.team_name %></strong></a><br><span class="small"><%= a.university %></span></td>
@@ -20,6 +23,7 @@
   <% }) %>
   </tbody>
 </table></div>
+</section>
 
 <% function fields(p) { p = p || {}; %>
   <label class="field-label">Title<input name="title" required maxlength="160" value="<%= p.title || '' %>"></label>
@@ -32,13 +36,14 @@
   <label class="field-label">Status<select name="status"><% ['open', 'filled', 'closed'].forEach(s => { %><option <%= p.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></label>
 <% } %>
 
-<h2>Problems</h2>
-<div class="table-wrap" style="margin-bottom:28px"><table>
-  <thead><tr><th scope="col">Problem</th><th scope="col">Pillar</th><th scope="col">Funding</th><th scope="col">Applications</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Edit</span></th></tr></thead>
+<section class="admin-panel">
+<div class="panel-heading"><div><h2>University Problems</h2><p class="panel-caption"><%= problems.length %> posted opportunities<span class="mobile-hint"> · Scroll horizontally to see all columns.</span></p></div></div>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Problem</th><th scope="col">Program Pillar</th><th scope="col">Funding (USD)</th><th scope="col">Applications</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Edit</span></th></tr></thead>
   <tbody>
   <% problems.forEach(p => { %>
     <tr>
-      <td><%= p.title %></td><td><%= p.pillar %></td><td>$<%= Number(p.funding_usd).toLocaleString('en-US') %></td><td><%= p.applications %></td><td><%= p.status %></td>
+      <td><%= p.title %></td><td><%= p.pillar %></td><td>USD <%= Number(p.funding_usd).toLocaleString('en-US') %></td><td><%= p.applications %></td><td><span class="badge badge--<%= p.status === 'open' ? 'approved' : p.status === 'closed' ? 'closed' : 'pending' %>"><%= p.status %></span></td>
       <td><% if (canEdit) { %><details><summary>Edit<span class="visually-hidden"> <%= p.title %></span></summary>
         <form method="post" action="/admin/university/problems/<%= p.problem_id %>" class="form" style="margin-top:12px;min-width:520px">
           <% fields(p) %>
@@ -48,12 +53,15 @@
   <% }) %>
   </tbody>
 </table></div>
+</section>
 
 <% if (canEdit) { %>
-<h2>Post a new problem</h2>
-<form method="post" action="/admin/university/problems" class="form card" style="padding:20px;max-width:820px">
+<section class="admin-panel form-panel">
+<div class="panel-heading"><div><p class="eyebrow">Board Management</p><h2>Post a New Problem</h2><p class="panel-caption">Publish an opportunity for university teams to review.</p></div></div>
+<form method="post" action="/admin/university/problems" class="form admin-form" style="max-width:820px">
   <% fields({ status: 'open' }) %>
   <div><button class="btn btn--green" type="submit">Post to the board</button></div>
 </form>
+</section>
 <% } %>
 <%- include('_bottom') %>
