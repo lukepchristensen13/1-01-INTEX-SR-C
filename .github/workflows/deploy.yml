@@ -1,0 +1,138 @@
+# Deploy to AWS Elastic Beanstalk every time code is merged into main.
+#
+# Why: the whole team can ship updates by merging a pull request. Nobody has
+# to zip files or log in to AWS, and the live site always matches main.
+#
+# One-time setup (see docs/auto-deploy.md):
+#   Secrets   (Settings > Secrets and variables > Actions > Secrets):
+#     AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY  - keys for the "github-deploy"
+#                                                IAM user (deploy-only policy)
+#   Variables (same page > Variables):
+#     AWS_REGION    e.g. us-east-2
+#     EB_APP_NAME   the Beanstalk application name
+#     EB_ENV_NAME   the Beanstalk environment name
+#
+# The database, passwords and HTTPS settings are NOT touched. They live in the
+# Beanstalk environment and Secrets Manager, so a deploy only swaps the code.
+
+name: Deploy to AWS
+
+on:
+  push:
+    branches: [main]
+    # Changes that don't affect the running site don't need a deploy
+    paths-ignore:
+      - 'docs/**'
+      - 'brand/**'
+      - '**.md'
+  workflow_dispatch: # "Run workflow" button, to redeploy by hand
+
+# Only one deploy at a time. If two PRs merge back to back, the second
+# waits instead of fighting the first.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      EB_APP_NAME: ${{ vars.EB_APP_NAME }}
+      EB_ENV_NAME: ${{ vars.EB_ENV_NAME }}
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Check the setup is complete
+        run: |
+          missing=""
+          for v in AWS_REGION EB_APP_NAME EB_ENV_NAME; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository variables:$missing. See docs/auto-deploy.md."
+            exit 1
+          fi
+
+      # Catch broken code before it reaches the live site: install exactly the
+      # locked packages and make sure every file parses.
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install and syntax-check
+        run: |
+          npm ci
+          for f in index.js routes/*.js lib/*.js db/*.js scripts/*.js; do node --check "$f"; done
+
+      - name: Build the deploy zip
+        id: bundle
+        run: |
+          # git archive zips exactly what is committed, so node_modules and
+          # .env (both git-ignored) are never uploaded.
+          LABEL="main-$(git rev-parse --short HEAD)-run${{ github.run_number }}"
+          git archive --format=zip -o deploy.zip HEAD
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
+          ls -lh deploy.zip
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload the new version
+        env:
+          # Passed as a variable, never pasted into the script, so a commit
+          # message with quotes or symbols can't break (or inject into) the command
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          DESC=$(printf '%s' "${COMMIT_MSG:-Manual deploy}" | head -n1 | cut -c1-190)
+          LABEL="${{ steps.bundle.outputs.label }}"
+          # Beanstalk's own S3 bucket (already exists once the environment is created)
+          BUCKET=$(aws elasticbeanstalk create-storage-location --query S3Bucket --output text)
+          KEY="$EB_APP_NAME/$LABEL.zip"
+          aws s3 cp deploy.zip "s3://$BUCKET/$KEY"
+          aws elasticbeanstalk create-application-version \
+            --application-name "$EB_APP_NAME" \
+            --version-label "$LABEL" \
+            --description "$DESC" \
+            --source-bundle S3Bucket="$BUCKET",S3Key="$KEY" \
+            --process
+
+      - name: Deploy to the environment
+        run: |
+          LABEL="${{ steps.bundle.outputs.label }}"
+          START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          aws elasticbeanstalk update-environment \
+            --environment-name "$EB_ENV_NAME" \
+            --version-label "$LABEL" > /dev/null
+          echo "Deploying $LABEL... (usually 2-5 minutes)"
+          aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENV_NAME"
+
+          # Show what Beanstalk did, so a failed deploy explains itself in the log
+          aws elasticbeanstalk describe-events --environment-name "$EB_ENV_NAME" \
+            --start-time "$START" --query 'Events[].[EventDate,Severity,Message]' --output text | sort
+
+          read -r RUNNING HEALTH <<< "$(aws elasticbeanstalk describe-environments \
+            --environment-names "$EB_ENV_NAME" \
+            --query 'Environments[0].[VersionLabel,Health]' --output text)"
+          echo "Running version: $RUNNING   Health: $HEALTH"
+          if [ "$RUNNING" != "$LABEL" ]; then
+            echo "::error::Beanstalk rolled back to $RUNNING. Read the events above."
+            exit 1
+          fi
+          if [ "$HEALTH" = "Red" ]; then
+            echo "::error::The site is unhealthy after deploying. In the Beanstalk console, open Application versions and deploy the previous version to roll back."
+            exit 1
+          fi
+          echo "### Deployed \`$LABEL\` (health: $HEALTH)" >> "$GITHUB_STEP_SUMMARY"
