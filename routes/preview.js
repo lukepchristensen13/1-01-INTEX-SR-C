@@ -73,9 +73,53 @@ router.get('/admin/entries', (req, res) => {
   res.render('admin/entries', { title: 'Field entries', entries: status === 'pending' ? S.entries : [], status });
 });
 router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents, audio: [], money: require('../lib/money') }));
-router.get('/admin/inquiries', (req, res) => res.render('admin/inquiries', { title: 'Inquiries', inquiries: S.inquiries, staff: S.staff, pillars: S.pillars, types: Object.keys(TYPES), q: req.query }));
-router.get('/admin/inquiries/:id', (req, res) => res.render('admin/inquiry', {
-  title: 'Inquiry', inquiry: S.inquiryDetail, staff: S.staff, pillars: ['Basic needs'], others: [],
+router.get('/admin/inquiries', (req, res) => {
+  const pillarNames = ['Water & sanitation', 'Education', 'Basic needs'];
+  const allInquiries = S.inquiries.map((row, index) => ({
+    ...row,
+    pillar_names: pillarNames[index] || '',
+    pillar_id: index + 1,
+    owner_user_id: row.owner_name ? 2 : null,
+  }));
+  const q = req.query;
+  let inquiries = allInquiries;
+  if (TYPES[q.type]) inquiries = inquiries.filter((row) => row.inquiry_type === q.type);
+  if (STATUSES[q.status]) inquiries = inquiries.filter((row) => row.status === q.status);
+  if (q.owner) inquiries = inquiries.filter((row) => String(row.owner_user_id || '') === String(q.owner));
+  if (q.pillar) inquiries = inquiries.filter((row) => String(row.pillar_id) === String(q.pillar));
+  if (q.q) {
+    const term = String(q.q).toLowerCase();
+    inquiries = inquiries.filter((row) => [row.full_name, row.email, row.organization].some((value) => String(value || '').toLowerCase().includes(term)));
+  }
+  const requestedId = parseInt(q.selected, 10) || (inquiries[0] && inquiries[0].inquiry_id);
+  const selectedRow = inquiries.find((row) => row.inquiry_id === requestedId) || null;
+  let selectedInquiry = null;
+  let selectedNotes = [];
+  let selectedPillars = [];
+  let others = [];
+  if (selectedRow) {
+    selectedInquiry = selectedRow.inquiry_id === S.inquiryDetail.inquiry_id
+      ? { ...selectedRow, ...S.inquiryDetail }
+      : { ...selectedRow, country: 'Not provided', phone: '', source_page: 'Preview data', message: 'No preview message is available for this inquiry.' };
+    selectedPillars = selectedRow.pillar_names ? [selectedRow.pillar_names] : [];
+    if (selectedRow.inquiry_id === S.inquiryDetail.inquiry_id) {
+      selectedNotes = [{ full_name: 'SRCA Admin', created_at: new Date(), note: 'Sent the annual report. Follow up next week.' }];
+    }
+    others = allInquiries.filter((row) => row.email.toLowerCase() === selectedRow.email.toLowerCase() && row.inquiry_id !== selectedRow.inquiry_id);
+  }
+  res.render('admin/inquiries', {
+    title: 'Inquiries & partners', inquiries, staff: S.staff, pillars: S.pillars,
+    types: Object.keys(TYPES), q,
+    metrics: {
+      open_count: allInquiries.filter((row) => row.status !== 'closed').length,
+      overdue_count: allInquiries.filter((row) => row.overdue).length,
+      conversation_count: allInquiries.filter((row) => row.status === 'in_conversation').length,
+      relationship_count: allInquiries.filter((row) => row.status === 'partner').length,
+    },
+    selectedInquiry, selectedNotes, selectedPillars, others,
+  });
+});router.get('/admin/inquiries/:id', (req, res) => res.render('admin/inquiry', {
+  title: 'Inquiry', inquiry: S.inquiryDetail, staff: S.staff, pillars: ['Basic needs'], pillarOptions: S.pillars, others: [],
   notes: [{ full_name: 'SRCA Admin', created_at: new Date(), note: 'Sent the annual report. Follow up next week.' }],
 }));
 router.get('/admin/projects', (req, res) => res.render('admin/projects', { title: 'Projects & businesses', projects: S.projects, pillars: S.pillars }));

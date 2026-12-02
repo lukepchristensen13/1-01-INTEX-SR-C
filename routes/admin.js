@@ -170,23 +170,102 @@ function inquiryQuery(q) {
   const query = db('inquiries as i').leftJoin('users as u', 'u.user_id', 'i.owner_user_id')
     .select('i.*', 'u.full_name as owner_name')
     .select(db.raw("(i.status = 'new' AND i.created_at < now() - interval '7 days') AS overdue"))
+    .select(db.raw("(SELECT string_agg(p.name, ', ' ORDER BY p.pillar_id) FROM inquiry_pillars ip JOIN pillars p ON p.pillar_id = ip.pillar_id WHERE ip.inquiry_id = i.inquiry_id) AS pillar_names"))
     .orderBy('i.created_at', 'desc');
   if (TYPES.includes(q.type)) query.where('i.inquiry_type', q.type);
   if (STATUSES[q.status]) query.where('i.status', q.status);
   if (q.owner) query.where('i.owner_user_id', parseInt(q.owner, 10) || 0);
   if (q.pillar) query.whereExists(db('inquiry_pillars as ip').whereRaw('ip.inquiry_id = i.inquiry_id').where('ip.pillar_id', parseInt(q.pillar, 10) || 0));
+  const term = String(q.q || '').trim().slice(0, 100);
+  if (term) {
+    const pattern = '%' + term + '%';
+    query.where((builder) => builder
+      .whereRaw('i.full_name ILIKE ?', [pattern])
+      .orWhereRaw('i.email ILIKE ?', [pattern])
+      .orWhereRaw('i.organization ILIKE ?', [pattern]));
+  }
   return query;
 }
 
 router.get('/inquiries', wrap(async (req, res) => {
-  const [inquiries, staff, pillars] = await Promise.all([
-    inquiryQuery(req.query),
+  const q = { ...req.query, q: String(req.query.q || '').trim().slice(0, 100) };
+  const [inquiries, staff, pillars, metrics] = await Promise.all([
+    inquiryQuery(q),
     db('users').whereIn('role', ['admin', 'editor']).where('is_active', true).select('user_id', 'full_name'),
     db('pillars').orderBy('pillar_id'),
+    db('inquiries').select(db.raw("COUNT(*) FILTER (WHERE status <> 'closed') AS open_count, COUNT(*) FILTER (WHERE status = 'new' AND created_at < now() - interval '7 days') AS overdue_count, COUNT(*) FILTER (WHERE status = 'in_conversation') AS conversation_count, COUNT(*) FILTER (WHERE status = 'partner') AS relationship_count")).first(),
   ]);
-  res.render('admin/inquiries', { title: 'Inquiries', inquiries, staff, pillars, types: TYPES, q: req.query });
+
+  const requestedId = parseInt(req.query.selected, 10) || (inquiries[0] && inquiries[0].inquiry_id);
+  const selectedInquiry = inquiries.find((row) => String(row.inquiry_id) === String(requestedId)) || null;
+  let selectedNotes = [];
+  let selectedPillars = [];
+  let others = [];
+  if (selectedInquiry) {
+    [selectedNotes, selectedPillars, others] = await Promise.all([
+      db('inquiry_notes as n').join('users as u', 'u.user_id', 'n.user_id')
+        .where('n.inquiry_id', selectedInquiry.inquiry_id)
+        .select('n.*', 'u.full_name').orderBy('n.created_at'),
+      db('inquiry_pillars as ip').join('pillars as p', 'p.pillar_id', 'ip.pillar_id')
+        .where('ip.inquiry_id', selectedInquiry.inquiry_id).pluck('p.name'),
+      db('inquiries').whereRaw('lower(email) = lower(?)', [selectedInquiry.email])
+        .whereNot('inquiry_id', selectedInquiry.inquiry_id)
+        .select('inquiry_id', 'created_at', 'status'),
+    ]);
+  }
+  res.render('admin/inquiries', {
+    title: 'Inquiries', inquiries, staff, pillars, types: TYPES, q, metrics,
+    selectedInquiry, selectedNotes, selectedPillars, others,
+  });
 }));
 
+router.post('/inquiries', EDIT, wrap(async (req, res) => {
+  const fullName = String(req.body.full_name || '').trim().slice(0, 120);
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 160);
+  const type = TYPES.includes(req.body.inquiry_type) ? req.body.inquiry_type : '';
+  const country = String(req.body.country || '').trim().slice(0, 80);
+  const message = String(req.body.message || '').trim();
+  const consent = req.body.consent_to_contact === 'true';
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!fullName || !validEmail || !type || !country || !message || !consent) {
+    flash(req, 'Enter a valid email, complete the required fields, and confirm the contact agreed to be contacted.');
+    return res.redirect('/admin/inquiries?new=1');
+  }
+
+  const requestedOwner = parseInt(req.body.owner_user_id, 10) || null;
+  const requestedPillar = parseInt(req.body.pillar_id, 10) || null;
+  const activeOwner = requestedOwner
+    ? await db('users').where('user_id', requestedOwner).whereIn('role', ['admin', 'editor']).where('is_active', true).first()
+    : null;
+  if (requestedOwner && !activeOwner) {
+    flash(req, 'Choose an active admin or editor as the record owner.');
+    return res.redirect('/admin/inquiries?new=1');
+  }
+  const status = ['new', 'contacted', 'in_conversation'].includes(req.body.status) ? req.body.status : 'new';
+  const inquiryId = await db.transaction(async (trx) => {
+    const [created] = await trx('inquiries').insert({
+      inquiry_type: type,
+      full_name: fullName,
+      email,
+      phone: String(req.body.phone || '').trim().slice(0, 40) || null,
+      organization: String(req.body.organization || '').trim().slice(0, 160) || null,
+      country,
+      message: message.slice(0, 4000),
+      newsletter_opt_in: req.body.newsletter_opt_in === 'true',
+      consent_to_contact: true,
+      source_page: 'Admin workspace',
+      status,
+      owner_user_id: activeOwner ? activeOwner.user_id : null,
+    }).returning('inquiry_id');
+    const id = created.inquiry_id;
+    if (requestedPillar && await trx('pillars').where('pillar_id', requestedPillar).first()) {
+      await trx('inquiry_pillars').insert({ inquiry_id: id, pillar_id: requestedPillar });
+    }
+    return id;
+  });
+  flash(req, 'Inquiry created.');
+  res.redirect('/admin/inquiries?selected=' + inquiryId);
+}));
 // CSV export (admins only)
 router.get('/inquiries.csv', ADMIN, wrap(async (req, res) => {
   const rows = await inquiryQuery(req.query);
@@ -202,29 +281,75 @@ router.get('/inquiries/:id', wrap(async (req, res) => {
   const id = parseInt(req.params.id, 10) || 0;
   const inquiry = await db('inquiries').where('inquiry_id', id).first();
   if (!inquiry) return res.status(404).render('error', { title: 'Not found', message: 'That inquiry does not exist.' });
-  const [notes, staff, pillars, others] = await Promise.all([
+  const [notes, staff, pillars, pillarOptions, others] = await Promise.all([
     db('inquiry_notes as n').join('users as u', 'u.user_id', 'n.user_id').where('n.inquiry_id', id).select('n.*', 'u.full_name').orderBy('n.created_at'),
     db('users').whereIn('role', ['admin', 'editor']).where('is_active', true).select('user_id', 'full_name'),
     db('inquiry_pillars as ip').join('pillars as p', 'p.pillar_id', 'ip.pillar_id').where('ip.inquiry_id', id).pluck('p.name'),
+    db('pillars').orderBy('pillar_id'),
     // Same person's other messages, matched by email
     db('inquiries').whereRaw('lower(email) = lower(?)', [inquiry.email]).whereNot('inquiry_id', id).select('inquiry_id', 'created_at', 'status'),
   ]);
-  res.render('admin/inquiry', { title: `Inquiry from ${inquiry.full_name}`, inquiry, notes, staff, pillars, others });
+  res.render('admin/inquiry', { title: 'Inquiry from ' + inquiry.full_name, inquiry, notes, staff, pillars, pillarOptions, others });
 }));
-
 router.post('/inquiries/:id', EDIT, wrap(async (req, res) => {
   const id = parseInt(req.params.id, 10) || 0;
-  const update = { updated_at: db.fn.now() };
-  if (STATUSES[req.body.status]) update.status = req.body.status;
-  update.owner_user_id = parseInt(req.body.owner_user_id, 10) || null;
-  await db('inquiries').where('inquiry_id', id).update(update);
-  if (String(req.body.note || '').trim()) {
-    await db('inquiry_notes').insert({ inquiry_id: id, user_id: req.session.user.id, note: req.body.note.trim().slice(0, 4000) });
+  const current = await db('inquiries').where('inquiry_id', id).first();
+  if (!current) return res.redirect('/admin/inquiries');
+  const fullName = String(req.body.full_name || '').trim().slice(0, 120);
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 160);
+  const inquiryType = TYPES.includes(req.body.inquiry_type) ? req.body.inquiry_type : '';
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!fullName || !validEmail || !inquiryType) {
+    flash(req, 'Enter a name, valid email address, and inquiry type.');
+    return res.redirect('/admin/inquiries?selected=' + id);
   }
-  flash(req, 'Inquiry updated.');
-  res.redirect(`/admin/inquiries/${id}`);
-}));
 
+  const requestedOwner = parseInt(req.body.owner_user_id, 10) || null;
+  const activeOwner = requestedOwner
+    ? await db('users').where('user_id', requestedOwner).whereIn('role', ['admin', 'editor']).where('is_active', true).first()
+    : null;
+  if (requestedOwner && !activeOwner) {
+    flash(req, 'Choose an active admin or editor as the record owner.');
+    return res.redirect('/admin/inquiries?selected=' + id);
+  }
+
+  const requestedStatus = req.body.close_record === 'true' ? 'closed' : req.body.status;
+  const update = {
+    full_name: fullName,
+    email,
+    inquiry_type: inquiryType,
+    status: STATUSES[requestedStatus] ? requestedStatus : current.status,
+    owner_user_id: activeOwner ? activeOwner.user_id : null,
+    updated_at: db.fn.now(),
+  };
+  const pillarsSubmitted = req.body.pillar_ids_present === '1';
+  const rawPillarIds = Array.isArray(req.body.pillar_ids) ? req.body.pillar_ids : [req.body.pillar_ids];
+  const requestedPillarIds = [...new Set(rawPillarIds.filter(Boolean).map((value) => parseInt(value, 10)).filter(Boolean))];
+  const validPillarIds = pillarsSubmitted && requestedPillarIds.length
+    ? await db('pillars').whereIn('pillar_id', requestedPillarIds).pluck('pillar_id')
+    : [];
+
+  await db.transaction(async (trx) => {
+    await trx('inquiries').where('inquiry_id', id).update(update);
+    if (pillarsSubmitted) {
+      await trx('inquiry_pillars').where('inquiry_id', id).del();
+      if (validPillarIds.length) {
+        await trx('inquiry_pillars').insert(validPillarIds.map((pillarId) => ({ inquiry_id: id, pillar_id: pillarId })));
+      }
+    }
+    if (String(req.body.note || '').trim()) {
+      await trx('inquiry_notes').insert({ inquiry_id: id, user_id: req.session.user.id, note: req.body.note.trim().slice(0, 4000) });
+    }
+  });
+  flash(req, 'Inquiry updated.');
+
+  const returnParams = new URLSearchParams();
+  [['q', 'return_q'], ['type', 'return_type'], ['status', 'return_status'], ['pillar', 'return_pillar'], ['owner', 'return_owner']].forEach(([key, field]) => {
+    if (req.body[field]) returnParams.set(key, String(req.body[field]));
+  });
+  returnParams.set('selected', String(id));
+  res.redirect('/admin/inquiries?' + returnParams.toString());
+}));
 router.post('/inquiries/:id/delete', ADMIN, wrap(async (req, res) => {
   await db('inquiries').where('inquiry_id', parseInt(req.params.id, 10) || 0).del();
   flash(req, 'Inquiry deleted.');

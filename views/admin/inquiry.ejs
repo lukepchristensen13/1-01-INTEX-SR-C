@@ -1,50 +1,70 @@
 <%- include('_top') %>
-<p class="back-link"><a href="/admin/inquiries">← Back to Inquiries</a></p>
+<%
+  const typeLabels = { donor: 'Individual Donor', funder: 'Institutional Funder', university: 'University', business: 'Business / NGO', volunteer: 'Volunteer', other: 'Other' };
+%>
+<p class="back-link"><a href="/admin/inquiries?selected=<%= inquiry.inquiry_id %>">← Back to Inquiries</a></p>
 <section class="page-heading detail-page-heading">
-  <div><p class="eyebrow">Inquiry · <%= inquiry.inquiry_type %></p><h1><%= inquiry.full_name %></h1><p class="page-subtitle">Received <%= new Date(inquiry.created_at).toLocaleString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) %></p></div>
+  <div><p class="eyebrow">Inquiry Record · <%= typeLabels[inquiry.inquiry_type] || inquiry.inquiry_type %></p><h1><%= inquiry.full_name %></h1><p class="page-subtitle">Received <%= new Date(inquiry.created_at).toLocaleString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) %></p></div>
   <span class="badge badge--<%= inquiry.status %>"><%= statuses[inquiry.status] %></span>
 </section>
 
-<section class="admin-panel detail-panel">
-  <div class="panel-heading"><div><h2>Contact &amp; Inquiry Details</h2><p class="panel-caption">Submitted by <%= inquiry.full_name %></p></div></div>
-  <div class="table-wrap detail-table-wrap"><table class="detail-table"><tbody>
-    <tr><th scope="row">Email Address</th><td><a href="mailto:<%= inquiry.email %>"><%= inquiry.email %></a></td></tr>
-    <% if (inquiry.phone) { %><tr><th scope="row">Phone</th><td><a href="tel:<%= inquiry.phone %>"><%= inquiry.phone %></a></td></tr><% } %>
-    <% if (inquiry.organization) { %><tr><th scope="row">Organization</th><td><%= inquiry.organization %></td></tr><% } %>
-    <tr><th scope="row">Country or State</th><td><%= inquiry.country || 'Not provided' %></td></tr>
-    <tr><th scope="row">Interested Program Areas</th><td><%= pillars.join(', ') || 'Not specified' %></td></tr>
-    <tr><th scope="row">Newsletter Updates</th><td><%= inquiry.newsletter_opt_in ? 'Opted In' : 'Not Opted In' %></td></tr>
-    <tr><th scope="row">Source Page</th><td><%= inquiry.source_page || 'Not recorded' %></td></tr>
-    <tr><th scope="row">Message</th><td class="pre-wrap"><%= inquiry.message || 'No message provided.' %></td></tr>
-  </tbody></table></div>
-</section>
-
-<% if (others.length) { %>
-<section class="admin-panel detail-panel">
-  <div class="panel-heading"><div><h2>Other Inquiries from This Contact</h2><p class="panel-caption">Matched using the contact email address.</p></div></div>
-  <div class="related-records"><% others.forEach(o => { %><a href="/admin/inquiries/<%= o.inquiry_id %>"><strong>Inquiry #<%= o.inquiry_id %></strong><span><%= new Date(o.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) %></span><span class="badge badge--<%= o.status %>"><%= statuses[o.status] %></span></a><% }) %></div>
-</section>
-<% } %>
-
-<section class="admin-panel detail-panel">
-  <div class="panel-heading"><div><h2>Follow-Up Notes</h2><p class="panel-caption">Internal notes about the inquiry and follow-up.</p></div></div>
-  <% if (notes.length) { %><div class="notes-list">
-    <% notes.forEach(n => { %><article class="note-card"><div class="note-heading"><strong><%= n.full_name %></strong><time datetime="<%= new Date(n.created_at).toISOString() %>"><%= new Date(n.created_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) %></time></div><p class="pre-wrap"><%= n.note %></p></article><% }) %>
-  </div><% } else { %><div class="empty-state"><strong>No Follow-Up Notes</strong><span>Add a note when you update this inquiry.</span></div><% } %>
-</section>
-
-<% if (canEdit) { %>
-<section class="admin-panel form-panel">
-  <div class="panel-heading"><div><p class="eyebrow">Inquiry Management</p><h2>Update Inquiry</h2><p class="panel-caption">Update the status, assign an owner, and add an internal note.</p></div></div>
-  <form method="post" action="/admin/inquiries/<%= inquiry.inquiry_id %>" class="inquiry-update-form">
-    <div class="form form-two-column">
-      <label class="field-label">Status<select name="status"><% Object.entries(statuses).forEach(([k, v]) => { %><option value="<%= k %>" <%= inquiry.status === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
-      <label class="field-label">Assigned Owner<select name="owner_user_id"><option value="">Unassigned</option><% staff.forEach(s => { %><option value="<%= s.user_id %>" <%= inquiry.owner_user_id === s.user_id ? 'selected' : '' %>><%= s.full_name %></option><% }) %></select></label>
-      <label class="field-label form-span-all">Add a Follow-Up Note<textarea name="note" rows="4" maxlength="4000" placeholder="Record the next step or conversation summary."></textarea></label>
+<div class="crm-work-area">
+  <section class="crm-panel" aria-label="Contact and inquiry information">
+    <div class="crm-panel-heading"><h2>Contact &amp; Inquiry Details</h2><small>Record #<%= inquiry.inquiry_id %></small></div>
+    <div class="crm-detail-content">
+      <div class="record-banner"><span class="record-avatar" aria-hidden="true"><%= inquiry.full_name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() %></span><div><strong><%= inquiry.full_name %></strong><span><%= inquiry.organization || inquiry.email %></span></div></div>
+      <div class="crm-section-label"><span>Contact Information</span></div>
+      <dl class="crm-context-details">
+        <dt>Email</dt><dd><a href="mailto:<%= inquiry.email %>"><%= inquiry.email %></a></dd>
+        <% if (inquiry.phone) { %><dt>Phone</dt><dd><a href="tel:<%= inquiry.phone %>"><%= inquiry.phone %></a></dd><% } %>
+        <dt>Country / State</dt><dd><%= inquiry.country || 'Not provided' %></dd>
+        <dt>Program Areas</dt><dd><%= pillars.join(', ') || 'Not specified' %></dd>
+        <dt>Newsletter</dt><dd><%= inquiry.newsletter_opt_in ? 'Opted In' : 'Not Opted In' %></dd>
+        <dt>Source</dt><dd><%= inquiry.source_page || 'Not recorded' %></dd>
+      </dl>
+      <div class="crm-section-label"><span>Submitted Message</span></div>
+      <div class="crm-note"><p class="pre-wrap"><%= inquiry.message || 'No message provided.' %></p></div>
     </div>
-    <button class="btn btn--green" type="submit">Save Inquiry Changes</button>
-  </form>
-</section>
-<% } %>
-<% if (isAdmin) { %><form class="delete-form" method="post" action="/admin/inquiries/<%= inquiry.inquiry_id %>/delete" onsubmit="return confirm('Delete this inquiry for good?')"><button class="btn btn--outline btn--danger" type="submit">Delete Inquiry</button></form><% } %>
+    <% if (others.length) { %>
+      <div class="crm-context">
+        <div class="crm-section-label" style="margin-top:0"><span>Other Inquiries From This Contact</span><span><%= others.length %></span></div>
+        <div class="related-records"><% others.forEach((other) => { %><a href="/admin/inquiries/<%= other.inquiry_id %>"><strong>Inquiry #<%= other.inquiry_id %></strong><span><%= new Date(other.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) %></span><span class="badge badge--<%= other.status %>"><%= statuses[other.status] %></span></a><% }) %></div>
+      </div>
+    <% } %>
+  </section>
+
+  <aside class="crm-panel crm-detail-panel crm-detail-panel--standalone" aria-label="Follow-up and staff notes">
+    <div class="crm-panel-heading"><h2>Follow-Up</h2><span class="badge badge--<%= inquiry.status %>"><%= statuses[inquiry.status] %></span></div>
+    <div class="crm-detail-content">
+      <% if (canEdit) { %>
+        <form method="post" action="/admin/inquiries/<%= inquiry.inquiry_id %>" class="inquiry-update-form">
+          <div class="detail-fields">
+            <label class="field">Contact Name<input name="full_name" maxlength="120" required value="<%= inquiry.full_name %>"></label>
+            <label class="field">Email Address<input name="email" type="email" maxlength="160" required value="<%= inquiry.email %>"></label>
+            <label class="field full">Inquiry Type<select name="inquiry_type" required><% Object.entries({ donor: 'Individual Donor', funder: 'Institutional Funder', university: 'University', business: 'Business / NGO', volunteer: 'Volunteer', other: 'Other' }).forEach(([type, label]) => { %><option value="<%= type %>" <%= inquiry.inquiry_type === type ? 'selected' : '' %>><%= label %></option><% }) %></select></label>
+            <label class="field">Status<select name="status"><% Object.entries(statuses).forEach(([key, label]) => { %><option value="<%= key %>" <%= inquiry.status === key ? 'selected' : '' %>><%= label %></option><% }) %></select></label>
+            <label class="field">Assigned Owner<select name="owner_user_id"><option value="">Unassigned</option><% staff.forEach((person) => { %><option value="<%= person.user_id %>" <%= String(inquiry.owner_user_id || '') === String(person.user_id) ? 'selected' : '' %>><%= person.full_name %></option><% }) %></select></label>
+            <div class="field full"><span>Program Areas</span><input type="hidden" name="pillar_ids_present" value="1"><div class="crm-pillar-options"><% pillarOptions.forEach((pillar) => { %><label class="crm-pillar-option"><input type="checkbox" name="pillar_ids" value="<%= pillar.pillar_id %>" <%= pillars.includes(pillar.name) ? 'checked' : '' %>><span><%= pillar.name %></span></label><% }) %></div></div>
+          </div>
+          <div class="crm-section-label"><span>Add a Staff Note</span><span>Internal</span></div>
+          <textarea name="note" rows="3" maxlength="4000" placeholder="Record the next step or conversation summary."></textarea>
+          <div class="crm-detail-actions"><% if (inquiry.status !== 'closed') { %><button class="btn btn--outline btn--danger" name="close_record" value="true" type="submit">Close Record</button><% } %><button class="btn btn--green" type="submit">Save Changes</button></div>
+        </form>
+      <% } else { %>
+        <div class="detail-fields">
+          <label class="field">Status<input value="<%= statuses[inquiry.status] %>" readonly></label>
+          <label class="field">Assigned Owner<input value="<%= staff.find((person) => String(person.user_id) === String(inquiry.owner_user_id))?.full_name || 'Unassigned' %>" readonly></label>
+        </div>
+      <% } %>
+
+      <div class="crm-section-label"><span>Staff Notes</span><span><%= notes.length %> <%= notes.length === 1 ? 'note' : 'notes' %></span></div>
+      <div class="crm-notes">
+        <% if (notes.length) { notes.forEach((note) => { %>
+          <article class="note-card"><div class="note-heading"><strong><%= note.full_name %></strong><time datetime="<%= new Date(note.created_at).toISOString() %>"><%= new Date(note.created_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) %></time></div><p class="pre-wrap"><%= note.note %></p></article>
+        <% }) } else { %><div class="crm-note"><p>No staff notes yet.</p><span>Add a note when you update the inquiry.</span></div><% } %>
+      </div>
+    </div>
+    <% if (isAdmin) { %><div class="crm-context"><form class="delete-form" method="post" action="/admin/inquiries/<%= inquiry.inquiry_id %>/delete" onsubmit="return confirm('Delete this inquiry for good?')"><button class="btn btn--outline btn--danger" type="submit">Delete Inquiry</button></form></div><% } %>
+  </aside>
+</div>
 <%- include('_bottom') %>
