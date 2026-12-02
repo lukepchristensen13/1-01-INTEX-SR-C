@@ -8,7 +8,10 @@
 -- Safe to re-run: it drops and recreates every table.
 -- ============================================================
 
-DROP TABLE IF EXISTS inquiry_notes, inquiry_pillars, inquiries,
+DROP TABLE IF EXISTS audit_log, milestones, application_scores, team_applications,
+  rubric_criteria, university_problems, documents, fund_allocations, contact_people,
+  partners, board_members,
+  inquiry_notes, inquiry_pillars, inquiries,
   consents, entry_photos, field_entries, projects, pillars, users, "session" CASCADE;
 
 -- ---------- Staff accounts ----------
@@ -146,3 +149,165 @@ CREATE TABLE "session" (
   "expire" TIMESTAMP(6) NOT NULL
 );
 CREATE INDEX "IDX_session_expire" ON "session" ("expire");
+
+-- ============================================================
+-- Public site, university board and audit log
+-- (same as db/migrations/001_public_site.sql; keep in sync)
+-- ============================================================
+-- ---------- Pillar pages (one page per pillar) ----------
+ALTER TABLE pillars ADD COLUMN IF NOT EXISTS tagline VARCHAR(160);
+ALTER TABLE pillars ADD COLUMN IF NOT EXISTS goals   TEXT;          -- one goal per line
+ALTER TABLE pillars ADD COLUMN IF NOT EXISTS image   VARCHAR(200);  -- hero photo path
+
+-- ---------- About page: board and partners ----------
+CREATE TABLE IF NOT EXISTS board_members (
+  member_id   SERIAL PRIMARY KEY,
+  full_name   VARCHAR(120) NOT NULL UNIQUE,
+  role        VARCHAR(120) NOT NULL,
+  bio         VARCHAR(600),
+  sort_order  INT NOT NULL DEFAULT 0,
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS partners (
+  partner_id    SERIAL PRIMARY KEY,
+  name          VARCHAR(160) NOT NULL UNIQUE,
+  partner_type  VARCHAR(20) NOT NULL CHECK (partner_type IN ('church','funder','university','ngo','business')),
+  description   VARCHAR(400) NOT NULL,
+  url           VARCHAR(300),
+  status        VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','in_discussion')),
+  sort_order    INT NOT NULL DEFAULT 0,
+  is_active     BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- ---------- Contact page: named contact people ----------
+CREATE TABLE IF NOT EXISTS contact_people (
+  contact_id  SERIAL PRIMARY KEY,
+  full_name   VARCHAR(120) NOT NULL,
+  role        VARCHAR(120) NOT NULL,
+  helps_with  VARCHAR(200) NOT NULL,
+  email       VARCHAR(160),
+  phone       VARCHAR(40),
+  location    VARCHAR(120),
+  sort_order  INT NOT NULL DEFAULT 0,
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- ---------- Accountability: where the money goes ----------
+CREATE TABLE IF NOT EXISTS fund_allocations (
+  allocation_id  SERIAL PRIMARY KEY,
+  fiscal_year    INT NOT NULL CHECK (fiscal_year BETWEEN 2025 AND 2100),
+  category       VARCHAR(60) NOT NULL,
+  pillar_id      INT REFERENCES pillars(pillar_id),     -- NULL = running costs
+  amount_usd     NUMERIC(12,2) NOT NULL CHECK (amount_usd >= 0),
+  is_estimate    BOOLEAN NOT NULL DEFAULT TRUE,          -- TRUE until the year's accounts are final
+  note           VARCHAR(200),
+  UNIQUE (fiscal_year, category)
+);
+
+-- ---------- Accountability: reports and governance documents ----------
+-- A document is either a file shipped with the site (file_path, e.g. /docs/x.pdf)
+-- or a PDF uploaded by staff (stored in the database, like photos).
+CREATE TABLE IF NOT EXISTS documents (
+  document_id  SERIAL PRIMARY KEY,
+  title        VARCHAR(160) NOT NULL,
+  doc_type     VARCHAR(20) NOT NULL CHECK (doc_type IN ('annual_report','donor_report','governance','policy')),
+  doc_year     INT,
+  summary      VARCHAR(300),
+  file_path    VARCHAR(200),
+  data         BYTEA,
+  size_kb      INT,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (file_path IS NOT NULL OR data IS NOT NULL),
+  UNIQUE (title)
+);
+
+-- ---------- University project board ----------
+CREATE TABLE IF NOT EXISTS university_problems (
+  problem_id    SERIAL PRIMARY KEY,
+  title         VARCHAR(160) NOT NULL UNIQUE,
+  pillar_id     INT NOT NULL REFERENCES pillars(pillar_id),
+  summary       VARCHAR(300) NOT NULL,
+  details       TEXT NOT NULL,
+  skills        VARCHAR(200),
+  funding_usd   NUMERIC(10,2) NOT NULL CHECK (funding_usd >= 0),
+  apply_by      DATE,
+  status        VARCHAR(10) NOT NULL DEFAULT 'open' CHECK (status IN ('open','filled','closed')),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS rubric_criteria (
+  criterion_id  SERIAL PRIMARY KEY,
+  name          VARCHAR(80) NOT NULL UNIQUE,
+  description   VARCHAR(300) NOT NULL,
+  max_points    INT NOT NULL CHECK (max_points > 0),
+  sort_order    INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS team_applications (
+  application_id   SERIAL PRIMARY KEY,
+  problem_id       INT NOT NULL REFERENCES university_problems(problem_id),
+  team_name        VARCHAR(120) NOT NULL,
+  university       VARCHAR(160) NOT NULL,
+  program          VARCHAR(160) NOT NULL,
+  lead_name        VARCHAR(120) NOT NULL,
+  lead_email       VARCHAR(160) NOT NULL,
+  team_size        INT NOT NULL CHECK (team_size BETWEEN 1 AND 12),
+  faculty_advisor  VARCHAR(120),
+  proposal         TEXT NOT NULL,
+  consent_to_contact BOOLEAN NOT NULL CHECK (consent_to_contact = TRUE),
+  status           VARCHAR(15) NOT NULL DEFAULT 'submitted'
+                   CHECK (status IN ('submitted','approved','declined')),
+  access_token     VARCHAR(64) UNIQUE,            -- private link for the team's progress page (set on approval)
+  decided_by       INT REFERENCES users(user_id),
+  decided_at       TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_applications_problem ON team_applications(problem_id);
+
+-- One score per reviewer per criterion
+CREATE TABLE IF NOT EXISTS application_scores (
+  score_id        SERIAL PRIMARY KEY,
+  application_id  INT NOT NULL REFERENCES team_applications(application_id) ON DELETE CASCADE,
+  criterion_id    INT NOT NULL REFERENCES rubric_criteria(criterion_id),
+  reviewer_id     INT NOT NULL REFERENCES users(user_id),
+  points          INT NOT NULL CHECK (points >= 0),
+  comment         VARCHAR(300),
+  scored_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (application_id, criterion_id, reviewer_id)
+);
+
+-- Funding is released one milestone at a time, after that milestone's progress report
+CREATE TABLE IF NOT EXISTS milestones (
+  milestone_id     SERIAL PRIMARY KEY,
+  application_id   INT NOT NULL REFERENCES team_applications(application_id) ON DELETE CASCADE,
+  seq              INT NOT NULL CHECK (seq > 0),
+  title            VARCHAR(120) NOT NULL,
+  due_date         DATE NOT NULL,
+  amount_usd       NUMERIC(10,2) NOT NULL CHECK (amount_usd >= 0),
+  status           VARCHAR(20) NOT NULL DEFAULT 'upcoming'
+                   CHECK (status IN ('upcoming','report_submitted','released')),
+  report_text      TEXT,
+  report_submitted_at TIMESTAMPTZ,
+  released_by      INT REFERENCES users(user_id),
+  released_at      TIMESTAMPTZ,
+  UNIQUE (application_id, seq),
+  CHECK (status = 'upcoming' OR report_text IS NOT NULL)
+);
+
+-- ---------- Audit log: who changed or exported what ----------
+CREATE TABLE IF NOT EXISTS audit_log (
+  audit_id     BIGSERIAL PRIMARY KEY,
+  user_id      INT REFERENCES users(user_id) ON DELETE SET NULL,
+  user_label   VARCHAR(180),                 -- name/email at the time, kept even if the user is deleted
+  action       VARCHAR(60) NOT NULL,         -- e.g. 'login', 'login_failed', 'export', 'update'
+  method       VARCHAR(8),
+  path         VARCHAR(300),
+  details      JSONB,                        -- safe fields only; passwords and codes are never stored
+  status_code  INT,
+  ip           VARCHAR(64),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id);

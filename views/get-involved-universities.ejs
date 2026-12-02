@@ -1,0 +1,44 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main id="main">
+  <section class="page-hero"><div class="wrap">
+    <p class="crumbs"><a href="/get-involved">Get involved</a> / Universities</p>
+    <h1>For universities</h1>
+    <p>Give your students a real client, a real problem and real impact. SRCA posts open problems, funds the teams it selects, and releases funding at each milestone.</p>
+  </div></section>
+
+  <section class="section"><div class="wrap split" style="align-items:flex-start">
+    <div>
+      <h2>How the project board works</h2>
+      <ol class="steps">
+        <li>Browse open problems on the <a href="/university">university project board</a>.</li>
+        <li>Your team applies with a short plan.</li>
+        <li>SRCA reviewers score every application against a published rubric.</li>
+        <li>Selected teams get a private progress page and funding released at each milestone, after a short progress report.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Open problems right now</h2>
+      <% if (problems.length) { %>
+        <ul class="list-plain">
+          <% problems.slice(0, 4).forEach(p => { %>
+            <li><a href="/university/<%= p.problem_id %>"><strong><%= p.title %></strong></a><br><span class="small"><%= p.pillar %> · up to $<%= Number(p.funding_usd).toLocaleString('en-US') %></span></li>
+          <% }) %>
+        </ul>
+      <% } else { %><p>No problems are open right now. Ask us about the next round.</p><% } %>
+    </div>
+  </div></section>
+
+  <section class="section section--white"><div class="wrap grid">
+    <div><h3>Other ways to help</h3><p>Faculty can mentor SRCA staff, run a class project, or connect students with BYU Pathway Worldwide study paths.</p></div>
+    <div><h3>Who you'll talk to</h3><p>Corey Lindley, co-founder, coordinates university partnerships. See <a href="/contact">all contacts</a>.</p></div>
+  </div></section>
+
+  <section class="wrap" style="padding:56px 24px">
+    <div class="cta-band">
+      <div><h2>Have an idea that isn't on the board?</h2><p>Send it to us. The form opens with "university" already selected.</p></div>
+      <div class="btn-row"><a class="btn btn--sun" href="/contact?type=university">Contact us as a university</a><a class="btn btn--ghost" href="/university">See the project board</a></div>
+    </div>
+  </section>
+</main>
+<%- include('partials/footer') %>

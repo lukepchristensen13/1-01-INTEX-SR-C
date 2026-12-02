@@ -1,0 +1,53 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<% const money = (n) => '$' + Number(n).toLocaleString('en-US'); const fmt = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; %>
+<main id="main">
+  <section class="page-hero"><div class="wrap">
+    <p class="crumbs"><a href="/university">University project board</a> / <%= problem.pillar %></p>
+    <h1><%= problem.title %></h1>
+    <p><%= problem.summary %></p>
+  </div></section>
+
+  <section class="section"><div class="wrap split" style="align-items:flex-start">
+    <div class="prose">
+      <h2>The problem</h2>
+      <p><%= problem.details %></p>
+      <ul class="list-plain">
+        <li><strong>Funding:</strong> up to <%= money(problem.funding_usd) %>, released at milestones</li>
+        <% if (problem.skills) { %><li><strong>Helpful skills:</strong> <%= problem.skills %></li><% } %>
+        <% if (problem.apply_by) { %><li><strong>Apply by:</strong> <%= fmt(problem.apply_by) %></li><% } %>
+        <li><strong>Pillar:</strong> <a href="/our-work/<%= problem.pillar_slug %>"><%= problem.pillar %></a></li>
+      </ul>
+      <h2 style="margin-top:28px">Scoring</h2>
+      <p class="small">Out of <%= rubric.reduce((s, c) => s + c.max_points, 0) %> points: <%= rubric.map(c => `${c.name} (${c.max_points})`).join(', ') %>.</p>
+    </div>
+
+    <div>
+      <h2>Apply as a team</h2>
+      <% if (sent) { %>
+        <div class="alert alert--ok" role="status"><strong>Application received.</strong> SRCA reviewers will score it and email your team lead with a decision.</div>
+      <% } else if (problem.status !== 'open') { %>
+        <p>A team has already been selected for this problem. <a href="/university">See other open problems</a>.</p>
+      <% } else { %>
+        <% if (errors.length) { %>
+          <div class="alert alert--error" role="alert"><strong>Please fix:</strong><ul style="margin:6px 0 0"><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+        <% } %>
+        <form class="form" method="post" action="/university/<%= problem.problem_id %>/apply" novalidate>
+          <label>Team name<input name="team_name" required maxlength="120" value="<%= values.team_name || '' %>"></label>
+          <label>Team size<input name="team_size" type="number" min="1" max="12" required value="<%= values.team_size || '' %>"></label>
+          <label>University<input name="university" required maxlength="160" autocomplete="organization" value="<%= values.university || '' %>"></label>
+          <label>Program or major<input name="program" required maxlength="160" value="<%= values.program || '' %>"></label>
+          <label>Team lead's name<input name="lead_name" required maxlength="120" autocomplete="name" value="<%= values.lead_name || '' %>"></label>
+          <label>Team lead's email<input name="lead_email" type="email" required autocomplete="email" value="<%= values.lead_email || '' %>"></label>
+          <label class="full">Faculty advisor (optional)<input name="faculty_advisor" maxlength="120" value="<%= values.faculty_advisor || '' %>"></label>
+          <label class="full">Your plan: what you'd deliver, your milestones, and why your team fits
+            <textarea name="proposal" rows="7" required minlength="80" maxlength="6000"><%= values.proposal || '' %></textarea></label>
+          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <label class="check full"><input type="checkbox" name="consent_to_contact" value="1" required <%= values.consent_to_contact ? 'checked' : '' %>><span>I agree to be contacted by SRCA about this application (<a href="/privacy">privacy policy</a>)</span></label>
+          <div class="full"><button class="btn btn--green" type="submit">Send application</button></div>
+        </form>
+      <% } %>
+    </div>
+  </div></section>
+</main>
+<%- include('partials/footer') %>

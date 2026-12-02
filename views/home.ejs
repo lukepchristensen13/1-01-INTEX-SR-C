@@ -9,7 +9,7 @@
         <p>SRCA is a Honiara charity with about 115 local staff. We build, teach and hire, and we show every result.</p>
         <div class="btn-row">
           <a class="btn btn--sun" href="/impact-map">See our results</a>
-          <a class="btn btn--ghost" href="/contact">Partner with us</a>
+          <a class="btn btn--ghost" href="/get-involved">Get involved</a>
         </div>
       </div>
     </div>
@@ -20,9 +20,9 @@
       <h2>Our three pillars</h2>
       <div class="grid">
         <article class="card"><img src="/img/tank-kids.jpg" alt="Children and two women in front of a new blue rainwater tank" loading="lazy" width="720" height="960">
-          <div class="card__body"><h3>Basic needs</h3><p>Water tanks, washing stations and home repairs for widows, the elderly and single parents.</p><a href="/our-work#basic-needs"><strong>Learn more</strong><span class="visually-hidden"> about basic needs</span> →</a></div></article>
+          <div class="card__body"><h3>Basic needs</h3><p>Water tanks, washing stations and home repairs for widows, the elderly and single parents.</p><a href="/our-work/basic-needs"><strong>Learn more</strong><span class="visually-hidden"> about basic needs</span> →</a></div></article>
         <article class="card"><img src="/img/students.jpg" alt="Schoolchildren in green uniforms with visitors" loading="lazy" width="720" height="540">
-          <div class="card__body"><h3>Education</h3><p>School fees, uniforms, books and mentoring from nursery to Form 7.</p><a href="/our-work#education"><strong>Learn more</strong><span class="visually-hidden"> about education</span> →</a></div></article>
+          <div class="card__body"><h3>Education</h3><p>School fees, uniforms, books and mentoring from nursery to Form 7.</p><a href="/our-work/education"><strong>Learn more</strong><span class="visually-hidden"> about education</span> →</a></div></article>
         <article class="card"><img src="/img/business-class.jpg" alt="Women with phones and worksheets at a small-business class" loading="lazy" width="720" height="540">
           <div class="card__body"><h3>Jobs &amp; small business</h3><p>SRCA businesses that hire, train and launch new business owners.</p><a href="/businesses"><strong>Learn more</strong><span class="visually-hidden"> about our businesses</span> →</a></div></article>
       </div>
@@ -88,12 +88,13 @@
       <div>
         <h2>Talk to a real person</h2>
         <p class="lead">Donors, funders, universities and businesses: tell us how you'd like to help and the right person on our team will reply.</p>
-        <p>[Contact name], [Role]<br><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a> · +677 715 0132</p>
+        <% const lead = (locals.contacts || [])[0]; %>
+        <% if (lead) { %><p><strong><%= lead.full_name %></strong>, <%= lead.role %><br><a href="mailto:<%= lead.email %>"><%= lead.email %></a> · +677 715 0132 · <a href="/contact">All contacts</a></p><% } %>
       </div>
       <div class="btn-row">
-        <a class="btn btn--green" href="/contact?type=donor">I want to give</a>
-        <a class="btn btn--outline" href="/contact?type=university">University</a>
-        <a class="btn btn--outline" href="/contact?type=business">Business or NGO</a>
+        <a class="btn btn--green" href="/get-involved/donors">I want to give</a>
+        <a class="btn btn--outline" href="/get-involved/universities">University</a>
+        <a class="btn btn--outline" href="/get-involved/businesses">Business or NGO</a>
       </div>
     </div>
   </section>

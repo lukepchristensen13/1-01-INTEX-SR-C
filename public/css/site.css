@@ -119,7 +119,7 @@ p { margin: 0 0 1em; }
 .form label, .field-label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .95rem; }
 input, select, textarea { font: inherit; font-weight: 400; padding: 12px; border: 1px solid #8A94A6; border-radius: 8px; background: #fff; color: var(--ink); }
 .check { flex-direction: row !important; align-items: center; gap: 10px !important; font-weight: 400 !important; }
-.check input { width: 20px; height: 20px; }
+.check input { width: 24px; height: 24px; flex: none; }
 fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 0; }
 legend { font-weight: 600; padding: 0 6px; }
 .hp { position: absolute; left: -5000px; }
@@ -165,3 +165,47 @@ th { background: #F4F6FA; }
 .photos img { width: 200px; height: 150px; object-fit: cover; border-radius: 8px; }
 .inline-form { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0; }
 details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
+
+/* ---------- Pages added Dec 2: pillars, get involved, university board ---------- */
+.crumbs { font-size: .9rem; margin-bottom: 10px; }
+.crumbs a { color: #fff; }
+.page-hero .crumbs { color: #D7E1F5; }
+.photo-hero { color: #fff; padding: 72px 0; background-size: cover; background-position: center; }
+.photo-hero p { color: #fff; max-width: 40rem; font-size: 1.15rem; margin: 0; }
+.goals { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.goals li { position: relative; padding-left: 34px; }
+.goals li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 99px; background: var(--green); color: #fff; font-weight: 800; font-size: .85rem; display: flex; align-items: center; justify-content: center; }
+.stat-row { display: flex; flex-wrap: wrap; gap: 16px; }
+.stat-row .stat { flex: 1 1 180px; }
+.story { background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--sun); border-radius: var(--radius); padding: 20px 22px; margin: 0; }
+.story p { font-size: 1.05rem; margin-bottom: 10px; }
+.story img { width: 100%; height: 220px; object-fit: cover; border-radius: 8px; margin-bottom: 14px; }
+.story footer { font-size: .9rem; color: var(--muted); }
+.list-plain { list-style: none; padding: 0; margin: 0; }
+.list-plain li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.list-plain li:last-child { border-bottom: 0; }
+.path-card { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); }
+.path-card .card__body { flex: 1; display: flex; flex-direction: column; }
+.path-card .go { margin-top: auto; font-weight: 700; color: var(--navy); }
+.path-card:hover h3 { text-decoration: underline; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.steps li { counter-increment: s; position: relative; padding-left: 52px; min-height: 38px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 38px; height: 38px; border-radius: 99px; background: var(--sun); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.cta-band { background: var(--navy); color: #fff; border-radius: 14px; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; }
+.cta-band h2 { margin: 0 0 4px; }
+.cta-band p { margin: 0; color: #D7E1F5; }
+.tag { display: inline-block; font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #E8EEF9; color: var(--navy); }
+.tag--green { background: #E3F2E1; color: #1B5E20; }
+.tag--sun { background: #FFF4CC; color: #6B4F00; }
+.money { display: grid; gap: 14px; }
+.money .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.money .bar { grid-column: 1 / -1; height: 14px; }
+.people { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.person { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.person h3 { margin-bottom: 2px; font-size: 1.1rem; }
+.person .role { color: var(--green-dark); font-weight: 700; font-size: .92rem; margin-bottom: 8px; }
+.milestones { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.milestones li { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.prose { max-width: 46rem; }
+.prose p { white-space: pre-line; }
+.card .card-title { font-size: 1.2rem; margin-bottom: 6px; }

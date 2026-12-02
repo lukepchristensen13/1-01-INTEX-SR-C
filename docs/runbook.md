@@ -1,0 +1,70 @@
+# Runbook: common technical tasks
+
+For whoever looks after the site. The code is a Node.js (Express) app with a PostgreSQL database on AWS (Elastic Beanstalk + RDS, region us-east-2 / Ohio). Setup and local running are in the main `README.md`.
+
+## Check the site is healthy
+- Open `https://YOUR-DOMAIN/health`: it should show `{"ok":true}`. (It doesn't touch the database, so the load balancer can always reach it.)
+- AWS console → **Elastic Beanstalk** → environment → *Health* should be **Green / OK**. *Logs* → **Request logs → Last 100 lines** shows recent errors.
+- Database: RDS → `srca-db` → *Monitoring* (CPU, free storage, connections).
+- From a laptop with `.env` set: `npm run db:check` lists every table as OK or MISSING.
+
+## Deploy a new version
+1. Merge the pull request into `main` on GitHub.
+2. On a laptop: `git pull`, then `npm ci` and `npm run preview` to click through it.
+3. Zip the project **without** `node_modules` and `.env` (or use `eb deploy`), then Elastic Beanstalk → *Upload and deploy*.
+4. If the version includes a new file in `db/migrations/`, run `npm run db:migrate` against the AWS database (from a laptop whose IP is allowed in the `srca-db-sg` security group).
+5. Check `/health` and click through the home page, admin site and field app.
+- **Roll back:** Beanstalk → *Application versions* → pick the previous version → *Deploy*.
+
+## Update the database structure without losing data
+`npm run db:migrate` runs each new SQL file in `db/migrations/` once and records it in `schema_migrations`. Never run `db/schema.sql` on the live database: it **deletes and recreates every table**. It's only for a brand-new empty database.
+
+## Add or remove a staff member
+Use Admin → Staff accounts (see the admin guide). The first admin is created automatically from `ADMIN_EMAIL` / `ADMIN_PASSWORD` only when no admin exists.
+
+## Someone lost their phone (MFA)
+Admin → Staff accounts → their row → *Reset two-step login*. They set it up again at next login.
+
+## Change the database password
+1. RDS → `srca-db` → the secret in **Secrets Manager** → *Rotate secret immediately* (or set a new password with *Modify*).
+2. Update `DB_PASSWORD` in Beanstalk → *Configuration → Environment properties* (and every developer's `.env`).
+3. Beanstalk restarts the app automatically. Check `/health` and log in.
+
+## Change the Google Maps key
+Google Cloud console → *APIs & Services → Credentials*. Restrict the key to the site's domain and to the Maps JavaScript API. Put it in the Beanstalk property `GOOGLE_MAPS_API_KEY`.
+
+## Backups and restore
+- **Automatic:** RDS takes a daily snapshot and keeps transaction logs, so the database can be restored to any second in the last 7 days (*Backup retention period*, RDS → Modify; we recommend 7).
+- **Before risky changes:** RDS → `srca-db` → *Actions* → **Take snapshot**.
+
+### Restore (or test a restore)
+1. RDS → **Automated backups** → `srca-db` → *Actions* → **Restore to point in time**. Pick a time.
+2. New identifier: `srca-db-restore-YYYYMMDD`. Same VPC, subnet group `srca-public-subnets`, security group `srca-db-sg`, class `db.t4g.micro`, public access **No** unless testing from a laptop.
+3. Wait until it's *Available* (about 10–20 minutes). Copy its endpoint.
+4. **Test:** point a laptop `.env` `DB_HOST` at the new endpoint and run `npm run db:check`, then `npm run dev` and look at the home page numbers, an inquiry and an entry. Compare them with the live site.
+5. **To switch over for real:** change `DB_HOST` in the Beanstalk environment properties to the restored endpoint (or rename instances so the restored one takes `srca-db`).
+6. **After a test:** delete the restored instance (*Actions → Delete*, no final snapshot) so it stops costing money.
+
+### Restore test record (fill in before launch)
+| Date | Restored to time | Who | Tables OK (`db:check`) | Data matched live site | Restored instance deleted |
+|---|---|---|---|---|---|
+| | | | | | |
+
+## The site is down or slow
+1. `/health` fails → Beanstalk *Events* and *Logs*. A bad deploy: roll back (above).
+2. Pages say "could not reach its database" → RDS instance stopped or out of storage, wrong `DB_*` properties, or `srca-db-sg` doesn't allow the Beanstalk servers' security group on port 5432.
+3. Slow → RDS/EC2 CPU in *Monitoring*. The t4g "burst" instances can run out of CPU credits under heavy load; move up one size (Beanstalk → *Capacity*, RDS → *Modify*).
+
+## Replace the sample data
+`db/seed.sql` adds projects and entries marked "(sample)" and 3 sample stories. Before launch, in pgAdmin:
+```sql
+DELETE FROM field_entries WHERE note LIKE 'Sample story:%' OR project_id IN (SELECT project_id FROM projects WHERE name LIKE '%(sample)%');
+DELETE FROM projects WHERE name LIKE '%(sample)%';
+```
+Then add SRCA's real projects in Admin → Projects, and field staff record them in the app.
+
+## Security housekeeping (monthly)
+- Admin → **Audit log**: look for `login_failed` bursts, unexpected `export`s, unknown users.
+- Staff accounts: deactivate people who have left.
+- RDS security group: only the Beanstalk servers (and, temporarily, named developer IPs).
+- Check AWS Budgets and the bill.

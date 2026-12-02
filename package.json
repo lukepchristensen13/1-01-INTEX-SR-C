@@ -8,7 +8,8 @@
     "start": "node index.js",
     "dev": "node --watch index.js",
     "preview": "node index.js --preview",
-    "db:check": "node scripts/db-check.js"
+    "db:check": "node scripts/db-check.js",
+    "db:migrate": "node scripts/migrate.js"
   },
   "engines": {
     "node": ">=18"
