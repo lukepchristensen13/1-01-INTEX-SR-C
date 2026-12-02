@@ -42,7 +42,12 @@ router.get('/our-work/:slug', wrap(async (req, res, next) => {
   res.render('pillar', { title: page.pillar.name, ...page });
 }));
 
-router.get('/impact-map', (req, res) => res.render('impact-map', { title: 'Impact map' }));
+router.get('/impact-map', wrap(async (req, res) => {
+  // The same pins as the map, also as a table: for screen readers, keyboards and phones where the map can't load
+  const points = await site.getMapPoints().catch(() => []);
+  points.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  res.render('impact-map', { title: 'Impact map', points });
+}));
 
 router.get('/businesses', wrap(async (req, res) => {
   const [businesses, results] = await Promise.all([getBusinesses(), getResults()]);
@@ -81,6 +86,7 @@ router.get('/get-involved/:who', wrap(async (req, res, next) => {
   res.render(p.view, { title: p.title, ...extra });
 }));
 
+router.get('/accessibility', (req, res) => res.render('accessibility', { title: 'Accessibility' }));
 router.get('/privacy', (req, res) => res.render('privacy', { title: 'Privacy policy' }));
 
 // Cookie: remember that the visitor closed the privacy notice (1 year)

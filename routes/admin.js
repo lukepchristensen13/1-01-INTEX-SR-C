@@ -83,7 +83,9 @@ router.get('/entries', wrap(async (req, res) => {
     .select('e.entry_id', 'e.entry_type', 'e.entry_date', 'e.people_served', 'e.employees', 'p.name as project', 'u.full_name as recorder')
     .count({ photos: 'ph.photo_id' })
     .orderBy('e.entry_date', 'desc');
-  res.render('admin/entries', { title: 'Field entries', entries, status });
+  // Reviewer checks for each listed entry (advice only)
+  const checks = await require('../lib/review-checks').checksFor(db, entries.map((e) => e.entry_id)).catch(() => new Map());
+  res.render('admin/entries', { title: 'Field entries', entries, status, checks });
 }));
 
 router.get('/entries/:id', wrap(async (req, res) => {
@@ -97,12 +99,59 @@ router.get('/entries/:id', wrap(async (req, res) => {
     .first();
   if (!entry) return res.status(404).render('error', { title: 'Not found', message: 'That entry does not exist.' });
   const [photos, consents, audio] = await Promise.all([
-    db('entry_photos').where('entry_id', id).select('photo_id', 'is_public'),
+    db('entry_photos as ph').leftJoin('users as rb', 'rb.user_id', 'ph.ai_reviewed_by').where('ph.entry_id', id).orderBy('ph.photo_id')
+      .select('ph.photo_id', 'ph.is_public', 'ph.ai_person_flag', 'ph.ai_reviewed_at', 'ph.person_score', 'ph.check_status', 'rb.full_name as ai_reviewer')
+      .catch(() => db('entry_photos').where('entry_id', id).orderBy('photo_id').select('photo_id', 'is_public')),
     db('consents').where('entry_id', id).orderBy('consent_id'),
     // Voice notes and spoken consent (empty until npm run db:migrate adds the table)
-    db('entry_audio').where('entry_id', id).select('audio_id', 'kind', 'person_name', 'seconds').orderBy('audio_id').catch(() => []),
+    db('entry_audio as a').leftJoin('users as eb', 'eb.user_id', 'a.transcript_edited_by').where('a.entry_id', id)
+      .select('a.audio_id', 'a.kind', 'a.person_name', 'a.seconds', 'a.transcript', 'a.transcript_status', 'a.transcript_error', 'eb.full_name as transcript_editor')
+      .orderBy('a.audio_id')
+      // before npm run db:migrate adds the transcript columns
+      .catch(() => db('entry_audio').where('entry_id', id).select('audio_id', 'kind', 'person_name', 'seconds').orderBy('audio_id').catch(() => [])),
   ]);
-  res.render('admin/entry', { title: `Entry #${id}`, entry, photos, consents, audio, money });
+  const checks = (await require('../lib/review-checks').checksFor(db, [id]).catch(() => new Map())).get(id) || [];
+  res.render('admin/entry', { title: `Entry #${id}`, entry, photos, consents, audio, money, checks, transcripts: require('../lib/transcribe').status(), photoCheck: require('../lib/photo-check').status() });
+}));
+
+// Photo privacy check: the reviewer decides about a photo where the AI saw a person the officer didn't mention
+router.post('/photos/:id/privacy', EDIT, wrap(async (req, res) => {
+  const photo = await db('entry_photos').where('photo_id', parseInt(req.params.id, 10) || 0).first('photo_id', 'entry_id');
+  if (!photo) return res.status(404).send('Not found');
+  let isPublic = false;
+  if (req.body.decision === 'allow') {
+    // Allowed only if everyone who gave consent for this report still agrees (same rule as when it arrived)
+    const consents = await db('consents').where('entry_id', photo.entry_id);
+    isPublic = consents.every((c) => c.consent_given && !c.withdrawn_at);
+  }
+  await db('entry_photos').where('photo_id', photo.photo_id).update({ is_public: isPublic, ai_reviewed_by: req.session.user.id, ai_reviewed_at: db.fn.now() });
+  flash(req, isPublic ? 'Photo can be shown on the website once the entry is approved.' : 'Photo kept private.');
+  res.redirect(`/admin/entries/${photo.entry_id}`);
+}));
+
+// The "Stay logged in" button in the log-out warning: any request keeps the session alive
+router.get('/ping', (req, res) => res.status(204).end());
+
+// Staff correct an AI transcript (the corrected text replaces the draft; who corrected it is shown)
+router.post('/audio/:id/edit', EDIT, wrap(async (req, res) => {
+  const clip = await db('entry_audio').where('audio_id', parseInt(req.params.id, 10) || 0).first('audio_id', 'entry_id');
+  if (!clip) return res.status(404).send('Not found');
+  await db('entry_audio').where('audio_id', clip.audio_id).update({
+    transcript: String(req.body.transcript || '').trim().slice(0, 5000) || null,
+    transcript_status: 'done', transcript_error: null, transcript_edited_by: req.session.user.id,
+  });
+  flash(req, 'Transcript saved.');
+  res.redirect(`/admin/entries/${clip.entry_id}`);
+}));
+
+// Ask the server to write the AI transcript again (after a failure, or to replace a staff edit)
+router.post('/audio/:id/transcribe', EDIT, wrap(async (req, res) => {
+  const clip = await db('entry_audio').where('audio_id', parseInt(req.params.id, 10) || 0).first('audio_id', 'entry_id');
+  if (!clip) return res.status(404).send('Not found');
+  await db('entry_audio').where('audio_id', clip.audio_id).update({ transcript_status: 'pending', transcript_attempts: 0, transcript_error: null });
+  require('../lib/transcribe').kick();
+  flash(req, 'The transcript will be ready in a minute or two. Refresh the page to see it.');
+  res.redirect(`/admin/entries/${clip.entry_id}`);
 }));
 
 // Play a voice clip. Staff only (this whole router needs a staff login); never public or cached.

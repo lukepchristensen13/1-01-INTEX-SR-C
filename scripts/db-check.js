@@ -15,7 +15,7 @@ const db = require('../db/knex');
       console.log(`  ${exists ? 'OK     ' : 'MISSING'}  ${t}`);
     }
     // Columns added for the field app (photo resume, "two versions" screen, voice notes)
-    const cols = [['field_entries', 'version'], ['field_entries', 'photo_count'], ['field_entries', 'updated_by'], ['entry_photos', 'client_photo_id'], ['field_entries', 'audio_count']];
+    const cols = [['field_entries', 'version'], ['field_entries', 'photo_count'], ['field_entries', 'updated_by'], ['entry_photos', 'client_photo_id'], ['field_entries', 'audio_count'], ['entry_audio', 'transcript'], ['entry_photos', 'ai_person_flag']];
     let needUpdate = false;
     for (const [t, c] of cols) {
       const ok = (await db.schema.hasTable(t)) && (await db.schema.hasColumn(t, c));

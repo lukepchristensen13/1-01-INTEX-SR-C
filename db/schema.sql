@@ -108,8 +108,23 @@ CREATE TABLE entry_photos (
   mime_type   VARCHAR(30) NOT NULL DEFAULT 'image/jpeg',
   data        BYTEA NOT NULL,
   is_public   BOOLEAN NOT NULL DEFAULT TRUE,   -- set FALSE when consent is withdrawn
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- Checks made on the server (lib/photo-check.js), used by the reviewer checks
+  officer_said_person BOOLEAN,                 -- the officer's answer on the phone (NULL for older reports)
+  check_status   VARCHAR(10) NOT NULL DEFAULT 'pending',  -- pending | working | done | failed
+  check_attempts INT NOT NULL DEFAULT 0,
+  check_error    VARCHAR(300),
+  checked_at     TIMESTAMPTZ,
+  check_model    VARCHAR(80),
+  phash          CHAR(16),                     -- photo fingerprint: spots the same photo sent twice
+  brightness     INT,                          -- 0 (black) to 255 (white)
+  sharpness      REAL,                         -- low = blurry
+  person_score   REAL,                         -- how sure the AI is that a person is in it (0-1)
+  ai_person_flag BOOLEAN NOT NULL DEFAULT false, -- AI saw a person the officer didn't mention: kept private
+  ai_reviewed_by INT REFERENCES users(user_id),
+  ai_reviewed_at TIMESTAMPTZ
 );
+CREATE INDEX entry_photos_check_idx ON entry_photos (photo_id) WHERE check_status = 'pending';
 
 -- Voice notes and spoken consent recorded on the phone. Staff-only, never public.
 CREATE TABLE entry_audio (
@@ -121,9 +136,18 @@ CREATE TABLE entry_audio (
   seconds         INT,
   mime_type       VARCHAR(60) NOT NULL,
   data            BYTEA NOT NULL,
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- AI transcript made on this server (lib/transcribe.js); staff can correct it
+  transcript           TEXT,
+  transcript_status    VARCHAR(10) NOT NULL DEFAULT 'pending',  -- pending | working | done | failed
+  transcript_attempts  INT NOT NULL DEFAULT 0,
+  transcript_model     VARCHAR(80),
+  transcript_error     VARCHAR(300),
+  transcribed_at       TIMESTAMPTZ,
+  transcript_edited_by INT REFERENCES users(user_id)
 );
 CREATE INDEX entry_audio_entry_idx ON entry_audio (entry_id);
+CREATE INDEX entry_audio_waiting_idx ON entry_audio (audio_id) WHERE transcript_status = 'pending';
 
 -- One row per person shown in an entry's photos or story
 CREATE TABLE consents (

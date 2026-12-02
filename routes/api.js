@@ -108,33 +108,8 @@ function decodePhoto(dataUrl) {
 // ---------- Public map data ----------
 // One pin per project that has an approved entry
 router.get('/map/points', wrap(async (req, res) => {
-  const rows = await db.raw(`
-    SELECT p.project_id, p.name, p.category, p.project_type, p.village, p.province, p.description,
-           p.latitude, p.longitude,
-           MAX(e.entry_date) AS last_update,
-           SUM(COALESCE(e.people_served, 0)) AS people_served,
-           (SELECT ph.photo_id FROM entry_photos ph
-              JOIN field_entries e2 ON e2.entry_id = ph.entry_id
-             WHERE e2.project_id = p.project_id AND e2.review_status = 'approved' AND ph.is_public
-             ORDER BY ph.photo_id DESC LIMIT 1) AS photo_id
-    FROM projects p
-    JOIN field_entries e ON e.project_id = p.project_id AND e.review_status = 'approved'
-    WHERE p.latitude IS NOT NULL AND p.longitude IS NOT NULL
-    GROUP BY p.project_id`);
   res.set('Cache-Control', 'public, max-age=300');
-  res.json(rows.rows.map((r) => ({
-    id: r.project_id,
-    name: r.name,
-    category: r.category,
-    type: r.project_type,
-    place: [r.village, r.province].filter(Boolean).join(', '),
-    description: r.description,
-    lat: Number(r.latitude),
-    lng: Number(r.longitude),
-    lastUpdate: r.last_update,
-    peopleServed: Number(r.people_served) || 0,
-    photo: r.photo_id ? `/photos/${r.photo_id}` : null,
-  })));
+  res.json(await require('../lib/site-data').getMapPoints());
 }));
 
 // ---------- Field app login ----------
@@ -322,6 +297,7 @@ router.post('/field/entries/:uuid/audio', requireLogin, wrap(async (req, res) =>
     return row.audio_id || row;
   });
   if (!audioId) return res.status(400).json({ errors: ['This report already has all its voice notes.'] });
+  require('../lib/transcribe').kick(); // write the AI transcript in the background (if turned on)
   res.status(201).json({ ok: true, audio_id: audioId });
 }));
 
@@ -346,16 +322,20 @@ router.post('/field/entries/:uuid/photos', requireLogin, wrap(async (req, res) =
   const photoId = await db.transaction(async (trx) => {
     const [{ n }] = await trx('entry_photos').where('entry_id', entry.entry_id).count({ n: '*' });
     if (Number(n) >= Math.max(entry.photo_count, 1) || Number(n) >= MAX_PHOTOS) return null;
-    const [row] = await trx('entry_photos').insert({
+    const row = {
       entry_id: entry.entry_id,
       client_photo_id: b.client_photo_id,
       mime_type: photo.mime,
       data: photo.buf,
       is_public: await photosArePublic(trx, entry.entry_id),
-    }).returning('photo_id');
-    return row.photo_id ?? row;
+    };
+    // The officer's answer to "Is there a person in the photo?" (used by the photo privacy check)
+    if (typeof b.person === 'boolean') row.officer_said_person = b.person;
+    const [saved] = await trx('entry_photos').insert(row).returning('photo_id');
+    return saved.photo_id ?? saved;
   });
   if (!photoId) return res.status(400).json({ errors: ['This report already has all its photos.'] });
+  require('../lib/photo-check').kick(); // fingerprint, dark/blurry and privacy check in the background
   res.status(201).json({ ok: true, photo_id: photoId });
 }));
 

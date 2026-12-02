@@ -192,6 +192,7 @@
       voiceNote: 'Or say it out loud', recordVoice: 'Record a voice note', recording: 'Recording… tap to stop', voiceNoteShort: 'Voice note',
       removeVoice: 'Remove', recordYes: 'Record them saying YES (best)', recordParentYes: 'Record the parent saying YES (best)', micNo: 'Allow the microphone to record.',
       addPersonTitle: 'Add a person',
+      listen: 'Listen', stopListening: 'Stop reading', pinCount: '{n} of 4 numbers', homeTitle: 'SRCA Field App home', stepOf: 'Step {a} of 4',
     },
     pjn: {
       app: 'SRCA Fild App', back: 'Go bak', signal: 'Netwok', noSignal: 'No netwok',
@@ -245,6 +246,7 @@
       voiceNote: 'O talem nomoa', recordVoice: 'Rekodim voes', recording: 'Hem rekod… tapim fo stopem', voiceNoteShort: 'Voes not',
       removeVoice: 'Tekaotem', recordYes: 'Rekodim olketa talem YES (best)', recordParentYes: 'Rekodim mami o dadi talem YES (best)', micNo: 'Letem maekrofon fo rekod.',
       addPersonTitle: 'Addim nara man',
+      listen: 'Lisin', stopListening: 'Stopem rid', pinCount: '{n} long 4 namba', homeTitle: 'SRCA Fild App', stepOf: 'Step {a} long 4',
     },
   };
   let lang = (document.cookie.match(/(?:^|;\s*)srca_lang=(\w+)/) || [])[1] || 'en';
@@ -453,7 +455,7 @@
     for (const photo of item.photos || []) {
       if (item.sentPhotos.includes(photo.id)) continue;
       const r = await api(`${ENTRY_URL}/${item.payload.client_uuid}/photos`, {
-        method: 'POST', body: JSON.stringify({ client_photo_id: photo.id, data: photo.data }),
+        method: 'POST', body: JSON.stringify({ client_photo_id: photo.id, data: photo.data, person: typeof photo.person === 'boolean' ? photo.person : undefined }),
       }, tok);
       if (r.status === 401) return AUTH;
       if (r.status === 400) return markError(item, r);
@@ -634,7 +636,7 @@
   // One record / stop / play-and-remove control. key: 'note' or 'c<photo number>'
   function recorderHtml(key, clip, label) {
     if (rec && state.recKey === key) {
-      return `<button type="button" class="recbtn recbtn--on" data-rec-stop><span class="pic" aria-hidden="true">${ic('⏹')}</span><span>${esc(t('recording'))} <strong id="rec-time">0:00</strong></span></button>`;
+      return `<button type="button" class="recbtn recbtn--on" data-rec-stop="${key}"><span class="pic" aria-hidden="true">${ic('⏹')}</span><span>${esc(t('recording'))} <strong id="rec-time">0:00</strong></span></button>`;
     }
     if (clip) {
       return `<div class="clip"><audio controls preload="metadata" src="${clip.data}"></audio><span class="small muted">${clock(clip.seconds)}</span><button type="button" class="link" data-rec-del="${key}">${ic('🗑')} ${esc(t('removeVoice'))}</button></div>`;
@@ -673,7 +675,24 @@
   const view = $('#view');
   const route = () => location.hash.replace('#', '') || 'home';
   function go(r) { if (route() === r) render(); else location.hash = r; }
-  window.addEventListener('hashchange', () => { stopRecording(true); render(); view.focus(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { stopRecording(true); stopListening(); view.onkeydown = null; render(); view.focus(); window.scrollTo(0, 0); });
+
+  // ---------- Listen: read the screen aloud with the phone's own voice (works with no signal) ----------
+  const listenBtn = $('#listen');
+  function setListening(on) {
+    listenBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    listenBtn.setAttribute('aria-label', on ? t('stopListening') : t('listen'));
+    listenBtn.title = listenBtn.getAttribute('aria-label');
+  }
+  function stopListening() { if (window.ReadAloud && window.ReadAloud.speaking()) window.ReadAloud.stop(); }
+  if (window.ReadAloud && window.ReadAloud.supported) {
+    listenBtn.hidden = false;
+    listenBtn.addEventListener('click', () => {
+      if (listenBtn.getAttribute('aria-pressed') === 'true') return window.ReadAloud.stop();
+      setListening(true);
+      window.ReadAloud.start(view, { onDone: () => setListening(false) });
+    });
+  }
   $('#back').addEventListener('click', () => {
     const editing = state.draft && state.draft.mode === 'edit';
     const prev = { work: 'home', project: 'work', count: editing ? 'list' : 'project', photo: 'count', check: editing ? 'count' : 'photo', list: 'home', login: officers().length > 1 || !me() ? 'people' : 'home', conflict: 'list', people: 'home', pin: 'people', pinset: 'home' }[route()] || 'home';
@@ -689,9 +708,36 @@
     net.className = `pill ${navigator.onLine ? 'pill--on' : 'pill--off'}`;
   }
 
+  // Which control has focus, as a selector that still finds it after the screen is redrawn
+  function focusKey() {
+    const a = document.activeElement;
+    if (!a || a === view || !view.contains(a)) return null;
+    const inShot = a.closest('[data-i]');
+    const pre = inShot && inShot !== a ? `[data-i="${inShot.getAttribute('data-i')}"] ` : '';
+    if (a.id) return { sel: `#${CSS.escape(a.id)}`, el: a };
+    const attrs = [...a.attributes].filter((x) => x.name.startsWith('data-'));
+    if (!attrs.length) return null;
+    return { sel: pre + a.tagName.toLowerCase() + attrs.map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join(''), el: a };
+  }
+  function restoreFocus(k) {
+    if (!k) return;
+    let el = view.querySelector(k.sel);
+    // Record button became Stop (or the other way round): keep focus on the same spot
+    if (!el && k.el.dataset.rec) el = view.querySelector(`[data-rec-stop="${CSS.escape(k.el.dataset.rec)}"]`);
+    if (!el && k.el.dataset.recStop) el = view.querySelector(`[data-rec-del="${CSS.escape(k.el.dataset.recStop)}"], [data-rec="${CSS.escape(k.el.dataset.recStop)}"]`);
+    if (el) el.focus({ preventScroll: true });
+  }
+
   function render() {
+    const k = focusKey();
+    renderScreen();
+    restoreFocus(k);
+  }
+
+  function renderScreen() {
     const r = route();
     document.documentElement.lang = lang === 'pjn' ? 'pis' : 'en';
+    if (listenBtn && listenBtn.getAttribute('aria-pressed') !== 'true') setListening(false);
     // No way back from: a required PIN, the first log in, or the locked "who is using the phone" screen
     const noBack = ['home', 'done'].concat(me() || officers().length ? [] : ['login'], state.locked || !me() ? ['people'] : [], state.afterPin ? [] : ['pinset']);
     $('#back').hidden = noBack.includes(r);
@@ -705,7 +751,7 @@
     (screens[r] || screens.home)();
   }
 
-  const dots = (n) => `<div class="dots" aria-label="Step ${n} of 4">${[1, 2, 3, 4].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
+  const dots = (n) => `<div class="dots" role="img" aria-label="${esc(t2('stepOf', { a: n }))}">${[1, 2, 3, 4].map((i) => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
   const yn = (key, val) => `<div class="yn"><button type="button" class="yes" data-yn="${key}" data-v="1" aria-pressed="${val === true}"><span class="pic">${ic('👍')}</span>${esc(t('yes'))}</button>`
     + `<button type="button" class="no" data-yn="${key}" data-v="0" aria-pressed="${val === false}"><span class="pic">${ic('✋')}</span>${esc(t('no'))}</button></div>`;
   const projectsFor = (kind) => store.get('srca.projects', []).filter((p) => (kind === 'business' ? p.type === 'business' : p.type !== 'business' && p.category === kind));
@@ -784,7 +830,7 @@
       const shared = officers().length > 1;
       const overdue = store.get('srca.overdue', []);
       const resume = state.draft && state.draft.mode !== 'edit' && state.draft.kind && state.draft.project_id;
-      view.innerHTML = `${user ? `<p class="muted" style="margin:4px 0 12px">${ic('👋')} ${esc(user.name.split(' ')[0])}</p>` : ''}
+      view.innerHTML = `<h1 class="visually-hidden">${esc(t('homeTitle'))}</h1>${user ? `<p class="muted" style="margin:4px 0 12px">${ic('👋')} ${esc(user.name.split(' ')[0])}</p>` : ''}
         ${statusCard()}
         ${resume ? `<button class="big big--outline" type="button" id="resume"><span class="ico">${ic(KINDS[state.draft.kind].pic)}</span>${esc(state.draft.project_name)} …</button>` : ''}
         <button class="big" type="button" id="new"><span class="ico">${ic('➕')}</span>${esc(t('newEntry'))}</button>
@@ -1102,10 +1148,14 @@
     let digits = '';
     view.innerHTML = `<h1>${ic('🔢')} ${esc(title)}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}
       <div class="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <p class="visually-hidden" id="pin-count" aria-live="polite"></p>
       <p id="pin-msg" class="alert" role="alert" hidden></p>
       <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}<span></span><button type="button" data-n="0">0</button><button type="button" data-del aria-label="Delete">⌫</button></div>`;
     const dots = view.querySelectorAll('.pin-dots span');
-    const show = () => dots.forEach((el, i) => el.classList.toggle('on', i < digits.length));
+    const show = () => {
+      dots.forEach((el, i) => el.classList.toggle('on', i < digits.length));
+      const c = $('#pin-count'); if (c) c.textContent = digits.length ? t('pinCount', digits.length) : '';
+    };
     view.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', async () => {
       if (digits.length >= 4) return;
       digits += b.dataset.n;
@@ -1117,6 +1167,11 @@
       }
     }));
     view.querySelector('[data-del]').addEventListener('click', () => { digits = digits.slice(0, -1); show(); });
+    // A keyboard (or a screen reader's typing mode) can type the PIN too
+    view.onkeydown = (e) => {
+      if (/^[0-9]$/.test(e.key)) { const b = view.querySelector(`.keypad [data-n="${e.key}"]`); if (b) { e.preventDefault(); b.click(); } }
+      if (e.key === 'Backspace') { e.preventDefault(); view.querySelector('[data-del]').click(); }
+    };
   }
   function pinMsg(m) { const el = $('#pin-msg'); if (el) { el.textContent = m; el.hidden = !m; } }
 
@@ -1252,7 +1307,7 @@
     };
     const item = {
       client_uuid: d.client_uuid, op: 'create', status: 'waiting', savedAt: Date.now(), label: d.project_name, project_name: d.project_name, kind: d.kind, payload,
-      photos: d.photos.map((p) => ({ id: uuid(), data: p.data })), created: false, sentPhotos: [],
+      photos: d.photos.map((p) => ({ id: uuid(), data: p.data, person: p.person })), created: false, sentPhotos: [],
       audio, sentAudio: [], officer_id: me().id,
     };
     try {

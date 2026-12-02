@@ -82,8 +82,18 @@ How sending works:
 - **Photos resume:** the report goes first, then each photo on its own (`POST /api/field/entries/:uuid/photos`). If the signal drops, the phone remembers which photos arrived and carries on from the next one. While photos are still coming, the admin entry page says "2 of 3 photos received".
 - **Shared phones:** several officers can use one phone. Each logs in once (with signal) and picks a 4-number PIN; **Switch person** changes who is working with no signal. Each officer gets their own sign-in for that phone (`field_tokens`, sent as the `X-Field-Token` header), so every report is credited to the person who recorded it, even if someone else is holding the phone when it sends. After 30 minutes untouched, a shared phone asks "Who is using the phone?". Lost phone: **Admin → Staff accounts → Sign out of phones**.
 - **Voice:** officers can say their note out loud instead of typing, and record each person (or parent) saying YES to sharing their photo. Clips are about 2 KB a second (16 kbit/s Opus), sent after the photos the same resumable way (`POST /api/field/entries/:uuid/audio`), stored in `entry_audio`, and only staff can play them (Admin → entry page). Never public.
+- **AI transcripts (server only):** with `TRANSCRIBE_AUDIO=true`, the server writes a transcript of every voice clip in the background, using Whisper (an open speech model) run on the SRCA server with transformers.js. The phones do nothing extra and still work offline; no recording goes to an outside AI company. Staff see the transcript on the entry page as an *AI draft* and can correct it. See `docs/runbook.md` → Voice-note transcripts.
+- **Photo privacy check and reviewer checks (server only):** each photo gets a fingerprint and brightness/sharpness check when it arrives; with `PHOTO_PRIVACY_CHECK=true` an open object-detection model on the SRCA server also looks for people the officer said weren't there and keeps those photos private until a reviewer decides. The entry page lists *Reviewer checks* (likely typos, repeated reports or photos, GPS far from the project, blurry/dark photos). See `docs/runbook.md`.
 - **Data saver:** a home-screen switch, **Send photos and voice on Wi-Fi only**. On phone data the report itself still goes right away; photos and voice wait for Wi-Fi. The home screen shows the data used this month, and the check screen shows how big the report is before saving.
 - **Two versions, pick one:** a field officer can **Fix** a report that is waiting or was sent back (`PUT /api/field/entries/:uuid`). Staff can also **Correct the numbers** on the admin entry page. Every change adds 1 to the entry's `version`. If both changed the same report, the phone shows the two versions side by side (differences highlighted) and the officer taps **Keep mine** or **Keep office**. In preview mode, fixing the sample "Home repair – Kukum" report shows this screen.
+
+**Accessibility (WCAG 2.2 AA):** every public, admin and field app page was checked in December 2026 with axe-core (0 problems on 40 pages), by keyboard only, and at 400% zoom. Highlights:
+- **Listen** button on every page and every field app screen: reads it aloud with the device's own voice and highlights each part (`public/js/read-aloud.js`; free, nothing sent anywhere, works offline in the field app).
+- The impact map has the same projects as a table; voice recordings have transcripts; scrolling tables can be scrolled by keyboard.
+- Admin warns 2 minutes before the 30-minute log-out, with **Stay logged in**.
+- Field app keeps keyboard/screen-reader focus in place when a screen updates; the PIN pad works with a keyboard.
+- Text contrast meets 4.5:1; links and buttons are at least 24 px; motion is turned off for people who ask for less.
+- Public statement and known limits: `/accessibility`. To re-check a page: Chrome DevTools → Lighthouse → Accessibility.
 
 Money: business revenue is entered in Solomon dollars (SBD), the currency the businesses use. Staff pages show the US dollar amount next to it for donors, using `SBD_TO_USD` in `.env` (default 0.1235, the Central Bank of Solomon Islands rate in November 2026; update it now and then).
 
@@ -104,9 +114,9 @@ Already set up in the code:
 
 Steps:
 1. Create an RDS PostgreSQL (or Aurora PostgreSQL) database in your VPC (**not** 10.10.0.0/16). Connect pgAdmin to its endpoint and run `schema.sql` + `seed.sql`.
-2. Store the DB username/password in **Secrets Manager**, and set them as Beanstalk environment properties: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=true`. Also set `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GOOGLE_MAPS_API_KEY`, `REQUIRE_MFA=true`.
+2. Store the DB username/password in **Secrets Manager**, and set them as Beanstalk environment properties: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=true`. Also set `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GOOGLE_MAPS_API_KEY`, `REQUIRE_MFA=true`, and optionally `TRANSCRIBE_AUDIO=true` (AI transcripts of voice notes) and `PHOTO_PRIVACY_CHECK=true` (see the runbook).
 3. Zip the project **without** `node_modules` and `.env`, and upload it to a load-balanced Node.js environment across 2+ AZs.
-4. Add your custom domain (Route 53) and an ACM certificate on the load balancer's HTTPS listener.
+4. Turn on free HTTPS with CloudFront (no domain needed): follow [docs/https-cloudfront.md](docs/https-cloudfront.md). A custom domain can be added later.
 5. Add your domain to the Google Maps key's website restrictions.
 
 ## What each class requirement maps to

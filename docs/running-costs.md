@@ -13,11 +13,12 @@ Prices checked **2 December 2026** (US dollars, AWS region US East (Ohio), on-de
 | RDS storage (20 GB) + backups | Data and 7 days of daily backups | **~$2.50** | Backup storage up to the database size is free |
 | Public IPv4 addresses | Every public IP AWS gives out | **$11 – 15** | $0.005/hour each: load balancer (2), web server, database. Turning off "public access" on the database after launch saves ~$3.65 |
 | Secrets Manager | Stores the database password | **~$0.80** | $0.40 per secret (database + app secrets) |
-| Route 53 | DNS for the domain | **~$0.50** | Per hosted zone |
-| Certificate (AWS Certificate Manager) | HTTPS | **$0** | Free with the load balancer |
+| CloudFront | HTTPS address (`…cloudfront.net`), no domain needed | **$0** | Free plan, or pay-as-you-go inside the always-free allowance. See docs/https-cloudfront.md |
+| Route 53 | DNS for a custom domain (later, optional) | **~$0.50** | Per hosted zone |
+| Certificate (AWS Certificate Manager) | HTTPS for a custom domain | **$0** | Free with CloudFront or the load balancer |
 | Amazon SES | Auto-replies and staff alerts | **< $1** | $0.10 per 1,000 emails à la carte (new accounts start on the Essentials plan at $0.16 per 1,000, with no monthly fee) |
 | Google Maps JavaScript API | Impact map | **$0** | 10,000 free map loads every month; then $7 per 1,000 |
-| Domain name (e.g. srca.org) | The website address | **~$1.25** | About $15 per year |
+| Domain name (e.g. srca.org) | A custom address (later, optional) | **~$1.25** | About $15 per year. $0 until SRCA buys one |
 | **Total** | | **≈ $55 – 70 / month** | Up to ~$85 if it scales to 2 servers all month |
 
 **Data transfer:** the first 100 GB/month out to the internet is free. The site is designed to be light (pages under 1 MB), so SRCA should stay inside it.

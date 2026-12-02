@@ -5,6 +5,15 @@
   <span class="badge badge--<%= entry.review_status %>"><%= entry.review_status %></span>
 </section>
 
+<% if (checks.length) { %>
+<section class="admin-panel detail-panel review-checks" aria-labelledby="checks-h">
+  <div class="panel-heading"><div><h2 id="checks-h">Reviewer Checks</h2><p class="panel-caption">Automatic checks to help you review. They can be wrong: you decide.</p></div></div>
+  <ul class="check-list">
+    <% checks.forEach(c => { %><li class="check-item check-item--<%= c.level %>"><span class="check-tag"><%= c.level === 'warn' ? 'Check' : 'Note' %></span><span><%= c.text %><% if (c.link) { %> <a href="<%= c.link %>">Open it</a><% } %></span></li><% }) %>
+  </ul>
+</section>
+<% } %>
+
 <section class="admin-panel detail-panel">
   <div class="panel-heading"><div><h2>Entry Details</h2><p class="panel-caption">Submission #<%= entry.entry_id %></p></div></div>
   <div class="table-wrap detail-table-wrap"><table class="detail-table">
@@ -23,16 +32,28 @@
 
 <section class="admin-panel detail-panel">
   <% const expected = Math.max(entry.photo_count || 0, photos.length); %>
-  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= expected > photos.length ? `${photos.length} of ${expected} photos received` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} attached` %></p></div></div>
+  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= expected > photos.length ? `${photos.length} of ${expected} photos received` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} attached` %><%= photoCheck.peopleCheck ? ' · Photo privacy check on (made on the SRCA server)' : '' %></p></div></div>
   <% if (expected > photos.length) { %><p class="alert alert--error" style="margin:0 18px 14px">The rest are still on the field officer's phone and will arrive when it has signal. Wait for them before approving.</p><% } %>
   <% if (photos.length) { %><div class="photos admin-photos">
-    <% photos.forEach(p => { %><figure><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= p.photo_id %>"><figcaption><span class="badge <%= p.is_public ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_public ? 'Approved for Public Use' : 'Private · No Consent' %></span></figcaption></figure><% }) %>
+    <% photos.forEach((p, i) => { const flagged = p.ai_person_flag && !p.ai_reviewed_at; %><figure><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= i + 1 %> of <%= photos.length %>"><figcaption>
+      <% if (flagged) { %>
+        <span class="badge badge--late">AI saw a person · Private</span>
+        <p class="small" style="margin:6px 0">The officer said no one is in this photo. Look at it: can anyone be recognised?</p>
+        <% if (canEdit) { %><form method="post" action="/admin/photos/<%= p.photo_id %>/privacy" class="btn-row" style="gap:6px">
+          <button class="btn btn--outline btn--compact" name="decision" value="allow" type="submit">No one can be recognised: allow</button>
+          <button class="btn btn--outline btn--compact btn--danger" name="decision" value="private" type="submit">Keep private</button>
+        </form><% } %>
+      <% } else { %>
+        <span class="badge <%= p.is_public ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_public ? 'Approved for Public Use' : (p.ai_person_flag ? 'Private · Reviewer kept it private' : 'Private · No Consent') %></span>
+        <% if (p.ai_reviewed_at) { %><span class="small" style="display:block;margin-top:4px">AI flag checked by <%= p.ai_reviewer || 'staff' %></span><% } %>
+      <% } %>
+    </figcaption></figure><% }) %>
   </div><% } else { %><div class="empty-state"><strong>No Photos Attached</strong><span>This field entry did not include photos.</span></div><% } %>
 </section>
 
 <section class="admin-panel detail-panel">
   <% const expectedAudio = Math.max(entry.audio_count || 0, audio.length); %>
-  <div class="panel-heading"><div><h2>Voice Recordings</h2><p class="panel-caption"><%= expectedAudio > audio.length ? `${audio.length} of ${expectedAudio} recordings received` : `${audio.length} ${audio.length === 1 ? 'recording' : 'recordings'}` %> · Staff only, never shown on the public site</p></div></div>
+  <div class="panel-heading"><div><h2>Voice Recordings</h2><p class="panel-caption"><%= expectedAudio > audio.length ? `${audio.length} of ${expectedAudio} recordings received` : `${audio.length} ${audio.length === 1 ? 'recording' : 'recordings'}` %> · Staff only, never shown on the public site<%= transcripts.enabled ? ' · AI transcripts are made on the SRCA server; no recording is sent to an outside AI company' : '' %></p></div></div>
   <% if (expectedAudio > audio.length) { %><p class="alert alert--error" style="margin:0 18px 14px">The rest are still on the field officer's phone and will arrive when it has signal.</p><% } %>
   <% if (audio.length) { %><div class="table-wrap"><table>
     <thead><tr><th scope="col">Recording</th><th scope="col">Length</th><th scope="col">Listen</th></tr></thead>
@@ -41,6 +62,29 @@
         <tr><td class="table-primary-text"><%= a.kind === 'consent' ? `Spoken consent: ${a.person_name || 'person in photo'}` : 'Voice note from the field officer' %></td>
           <td><%= a.seconds ? `${Math.floor(a.seconds / 60)}:${String(a.seconds % 60).padStart(2, '0')}` : '—' %></td>
           <td><audio controls preload="none" src="/admin/audio/<%= a.audio_id %>" aria-label="<%= a.kind === 'consent' ? 'Spoken consent' : 'Voice note' %>"></audio></td></tr>
+        <% if (a.transcript_status !== undefined) { %>
+        <tr class="transcript-row"><td colspan="3">
+          <% if (a.transcript_status === 'done' && a.transcript) { %>
+            <p class="transcript-label"><%= a.transcript_editor ? `Transcript (corrected by ${a.transcript_editor})` : 'AI transcript (draft: check it against the recording)' %></p>
+            <p class="transcript-text pre-wrap"><%= a.transcript %></p>
+          <% } else if (a.transcript_status === 'failed') { %>
+            <p class="transcript-label">The AI could not transcribe this recording<%= a.transcript_error ? `: ${a.transcript_error}` : '' %>.</p>
+          <% } else if (transcripts.enabled) { %>
+            <p class="transcript-label">AI transcript coming. It is made on the SRCA server; refresh in a minute or two.<%= transcripts.problem ? ` (Waiting: ${transcripts.problem})` : '' %></p>
+          <% } else { %>
+            <p class="transcript-label">AI transcripts are turned off (TRANSCRIBE_AUDIO in the server settings).</p>
+          <% } %>
+          <% if (canEdit) { %>
+            <details class="transcript-edit"><summary><%= a.transcript ? 'Correct the transcript' : 'Type a transcript' %></summary>
+              <form method="post" action="/admin/audio/<%= a.audio_id %>/edit" class="review-form" style="padding:10px 0 0">
+                <label class="field-label">Transcript<textarea name="transcript" rows="4" maxlength="5000"><%= a.transcript || '' %></textarea></label>
+                <div class="btn-row"><button class="btn btn--green btn--compact" type="submit">Save Transcript</button></div>
+              </form>
+              <% if (transcripts.enabled) { %><form method="post" action="/admin/audio/<%= a.audio_id %>/transcribe" style="padding:8px 0 0"><button class="btn btn--outline btn--compact" type="submit">Ask the AI to transcribe it again</button></form><% } %>
+            </details>
+          <% } %>
+        </td></tr>
+        <% } %>
       <% }) %>
     </tbody>
   </table></div><% } else if (!expectedAudio) { %><div class="empty-state"><strong>No Voice Recordings</strong><span>This field entry did not include voice notes or spoken consent.</span></div><% } %>

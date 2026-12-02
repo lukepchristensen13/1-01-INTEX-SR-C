@@ -3,7 +3,7 @@
 For whoever looks after the site. The code is a Node.js (Express) app with a PostgreSQL database on AWS (Elastic Beanstalk + RDS, region us-east-2 / Ohio). Setup and local running are in the main `README.md`.
 
 ## Check the site is healthy
-- Open `https://YOUR-DOMAIN/health`: it should show `{"ok":true}`. (It doesn't touch the database, so the load balancer can always reach it.)
+- Open `https://YOUR-CLOUDFRONT-ADDRESS/health` (for example `https://d1234abcd.cloudfront.net/health`): it should show `{"ok":true}`. (It doesn't touch the database, so the load balancer can always reach it.)
 - AWS console → **Elastic Beanstalk** → environment → *Health* should be **Green / OK**. *Logs* → **Request logs → Last 100 lines** shows recent errors.
 - Database: RDS → `srca-db` → *Monitoring* (CPU, free storage, connections).
 - From a laptop with `.env` set: `npm run db:check` lists every table as OK or MISSING.
@@ -32,6 +32,21 @@ Admin → Staff accounts → their row → *Reset two-step login*. They set it u
 
 ## Change the Google Maps key
 Google Cloud console → *APIs & Services → Credentials*. Restrict the key to the site's domain and to the Maps JavaScript API. Put it in the Beanstalk property `GOOGLE_MAPS_API_KEY`.
+
+## Voice-note transcripts (AI, on the server)
+Field voice notes and spoken consent get an AI transcript written **on this server** (`lib/transcribe.js`, Whisper via transformers.js). No recording is sent to an outside AI company.
+- **Turn on:** Beanstalk property `TRANSCRIBE_AUDIO=true` (and optionally `TRANSCRIBE_MODEL`). Off by default.
+- **Model:** `Xenova/whisper-base` (about 80 MB, fine on a 2 GB instance such as t3.small). `Xenova/whisper-small` is more accurate but needs about 4 GB (t3.medium). The model downloads once from Hugging Face after each deploy, the first time a clip arrives.
+- **Install size:** the speech libraries are about 380 MB in `node_modules`. Let Beanstalk run `npm install`; don't zip `node_modules` into the upload. They are *optional* dependencies: if they fail to install, the site still runs and transcripts just stay "coming".
+- **Check it:** the server log says `Voice transcripts on`. If the model can't download, the admin entry page shows the reason, clips wait (no tries used up), and the server tries again every 5 minutes.
+- **A transcript failed** (bad recording): the entry page says so after 3 tries. Staff can type the transcript, or click *Ask the AI to transcribe it again*.
+- Pijin is not one of Whisper's languages: it writes the closest English. Transcripts are drafts; the recording is the record.
+
+## Photo privacy check and reviewer checks
+- **Reviewer checks** are always on and need no AI download (`lib/review-checks.js`): numbers far from a project's usual (a typo like 600 for 60), the same report twice, GPS more than 25 km from the project, dates in the future, and photos that are very dark, blurry, or the same as another photo (a fingerprint made by `lib/photo-check.js` when the photo arrives). They are advice only.
+- **Photo privacy check:** Beanstalk property `PHOTO_PRIVACY_CHECK=true`. An open object-detection model (`Xenova/detr-resnet-50`, about 40 MB) runs **on this server** and looks for people. If it sees someone in a photo the officer said has no one in it, the photo is kept off the public website and flagged on the entry page until a reviewer chooses *allow* or *keep private*. No photo leaves the server.
+- The model downloads once after each deploy. If it can't, photos wait (no tries used up) and the server tries again every 5 minutes; the other checks still work.
+- Thresholds (dark, blurry, "same photo", 25 km) are at the top of `lib/photo-check.js` and `lib/review-checks.js`.
 
 ## Backups and restore
 - **Automatic:** RDS takes a daily snapshot and keeps transaction logs, so the database can be restored to any second in the last 7 days (*Backup retention period*, RDS → Modify; we recommend 7).

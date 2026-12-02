@@ -136,7 +136,7 @@ router.get('/university/applications/:id', wrap(async (req, res, next) => {
   const myComments = Object.fromEntries(mine.map((s) => [s.criterion_id, s.comment || '']));
   res.render('admin/application', {
     title: `Application: ${app.team_name}`, app, rubric, myScores, myComments, reviews, milestones,
-    teamLink: app.access_token ? `${req.protocol}://${req.get('host')}/university/team/${app.access_token}` : null,
+    teamLink: app.access_token ? `${req.app.locals.publicUrl || `${req.protocol}://${req.get('host')}`}/university/team/${app.access_token}` : null,
   });
 }));
 
