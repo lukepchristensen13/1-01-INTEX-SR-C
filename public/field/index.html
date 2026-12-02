@@ -1,30 +1,33 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#123E8C">
-<title>SRCA Field App</title>
-<link rel="manifest" href="/field/manifest.webmanifest">
-<link rel="icon" href="/field/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/field/icons/icon-192.png">
-<link rel="stylesheet" href="/field/app.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#123E8C">
+    <title>SRCA Field App</title>
+    <link rel="manifest" href="/field/manifest.webmanifest">
+    <link rel="icon" href="/field/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/field/icons/icon-192.png">
+    <link rel="stylesheet" href="/field/app.css">
 </head>
+
 <body>
-<!--
+    <!--
   SRCA Field App: one simple question per screen, big picture buttons, few words.
   All screens are drawn by app.js (so English and Pijin can switch with one tap).
 -->
-<header class="top">
-  <button id="back" class="back" type="button" hidden><span aria-hidden="true">←</span> <span id="back-text">Back</span></button>
-  <span id="title" class="top__title">SRCA</span>
-  <span id="net" class="pill pill--off" role="status" aria-live="polite">No signal</span>
-</header>
+    <header class="top">
+        <button id="back" class="back" type="button" hidden><span aria-hidden="true">←</span> <span id="back-text">Back</span></button>
+        <span id="title" class="top__title">SRCA</span>
+        <span id="net" class="pill pill--off" role="status" aria-live="polite">No signal</span>
+    </header>
 
-<main id="view" tabindex="-1"></main>
+    <main id="view" tabindex="-1"></main>
 
-<div id="toast" class="toast" role="status" hidden></div>
-<noscript>This app needs JavaScript turned on.</noscript>
-<script src="/field/app.js"></script>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <noscript>This app needs JavaScript turned on.</noscript>
+    <script src="/field/app.js"></script>
 </body>
+
 </html>
