@@ -43,9 +43,9 @@ Open http://localhost:3000. Every page shows sample data. Any email/password log
    DB_USER=postgres
    DB_PASSWORD=your_pgadmin_password
    ```
-5. Run `npm run db:check`. It says **Connected** and lists every table as **OK**.
+5. Run `npm run db:check`. It says **Connected** and lists every table and column as **OK**.
 
-> **Already have a database with data in it** (like the shared AWS one)? Don't re-run `schema.sql`, which deletes everything. Run `npm run db:migrate` instead: it adds only the new tables from `db/migrations/` and is safe to run again.
+> **Already have a database with data in it** (like the shared AWS one)? Don't re-run `schema.sql`, which deletes everything. Run `npm run db:migrate` instead: it adds only the new tables and columns from `db/migrations/` (including the field app's photo-resume and two-versions columns) and is safe to run again.
 
 > Want a teammate's or a cloud database instead? Set `DATABASE_URL=postgres://user:pass@host:5432/srca` in `.env` and it takes priority.
 
@@ -74,9 +74,17 @@ The map opens on the whole Solomon Islands. Pins come from approved field entrie
 
 1. Run `npm start` on your laptop and open `http://<your-laptop-IP>:3000/field/` on an Android phone on the same Wi-Fi. (Install-to-home-screen and offline mode need HTTPS or localhost, so they fully work once it's on AWS with HTTPS.)
 2. Log in once with a `field` account, then in Chrome: **⋮ → Add to Home screen / Install app**.
-3. **Acceptance test:** turn on airplane mode, record 10 entries with photos, turn airplane mode off. They send by themselves. Check **Admin → Field entries**: all 10 are there with no duplicates (each entry carries its own id, so a retry can't double-save).
+3. **Acceptance test:** turn on airplane mode, record 10 entries with photos, turn airplane mode off. They send by themselves. Check **Admin → Field entries**: all 10 are there with no duplicates (each entry carries its own id, so a retry can't double-save). Step-by-step script for recording it on a phone: `docs/field-app-acceptance-test.md`.
+
+How sending works:
+
+- **No duplicates:** every report and every photo gets its own id on the phone. Sending again never saves twice.
+- **Photos resume:** the report goes first, then each photo on its own (`POST /api/field/entries/:uuid/photos`). If the signal drops, the phone remembers which photos arrived and carries on from the next one. While photos are still coming, the admin entry page says "2 of 3 photos received".
+- **Two versions, pick one:** a field officer can **Fix** a report that is waiting or was sent back (`PUT /api/field/entries/:uuid`). Staff can also **Correct the numbers** on the admin entry page. Every change adds 1 to the entry's `version`. If both changed the same report, the phone shows the two versions side by side (differences highlighted) and the officer taps **Keep mine** or **Keep office**. In preview mode, fixing the sample "Home repair – Kukum" report shows this screen.
 
 How it stays light on data: photos are shrunk on the phone to about 150 KB, the app's files are cached after the first visit, and the GPS uses low-accuracy mode to save battery.
+
+**Google Play:** not needed. Staff install the app from the website (Add to Home screen), and updates reach every phone without a store review. If SRCA wants a Play Store listing later, the same app can be wrapped for the store without rewriting it: see `docs/google-play-later.md`.
 
 ## 5. Deploy to AWS Elastic Beanstalk (IS 404)
 
@@ -142,6 +150,7 @@ Steps:
 | Daily backups | Complete (RDS automated backups) | `docs/runbook.md` |
 | Restore tested before launch | **Not complete**: run the test in `docs/runbook.md` and fill in the record | |
 | Admin guide, README, runbook | Complete | `docs/admin-guide.md`, this file, `docs/runbook.md` |
+| Field app in Google Play | Optional, not needed for launch. Steps documented | `docs/google-play-later.md` |
 | Under 1 MB, readable in 5 s on slow 3G, WCAG 2.2 AA checks | Complete (measured) | `docs/accessibility-and-performance.md` |
 | Lighthouse screenshot on the live site | **Not complete**: after deploying | |
 | Logo (full + icon; color, black, white; SVG/PNG/PDF; editable) and brand guide | Complete | `brand/` |
@@ -158,6 +167,6 @@ All placeholder text is gone. These come from the client deck and brief; please 
 ## Not built yet (from your MoSCoW board)
 
 - Auto-reply and staff email alerts, AI draft replies: **Won't Have** this version.
-- Edit-after-sync conflict screen: entries are create-only from the phone, so two people can't overwrite each other. If you add editing, compare `updated_at` and show both versions.
+- Changing photos in a fix: a fix changes the numbers, date and note; the photos stay as sent.
 - Drafts and version history for public info: edits in Admin → Public info go live immediately (and are recorded in the audit log), but there is no draft/approve step or version history yet.
 - CSRF tokens: cookies are `SameSite=Lax`, which blocks most cross-site form posts. Add a CSRF package if your instructors require it.

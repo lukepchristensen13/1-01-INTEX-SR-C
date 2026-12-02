@@ -76,6 +76,9 @@ CREATE TABLE field_entries (
   review_comment  VARCHAR(300),
   reviewed_by     INT REFERENCES users(user_id),
   reviewed_at     TIMESTAMPTZ,
+  version         INT NOT NULL DEFAULT 1,     -- +1 on every change; spots edit conflicts
+  photo_count     INT NOT NULL DEFAULT 0,     -- photos the phone will send (they arrive one by one)
+  updated_by      INT REFERENCES users(user_id),
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -87,6 +90,7 @@ CREATE INDEX idx_entries_project ON field_entries(project_id);
 CREATE TABLE entry_photos (
   photo_id    SERIAL PRIMARY KEY,
   entry_id    INT NOT NULL REFERENCES field_entries(entry_id) ON DELETE CASCADE,
+  client_photo_id UUID UNIQUE,                 -- made on the phone; a photo sent twice is saved once
   mime_type   VARCHAR(30) NOT NULL DEFAULT 'image/jpeg',
   data        BYTEA NOT NULL,
   is_public   BOOLEAN NOT NULL DEFAULT TRUE,   -- set FALSE when consent is withdrawn

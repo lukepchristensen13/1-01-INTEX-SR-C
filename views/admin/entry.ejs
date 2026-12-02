@@ -1,7 +1,7 @@
 <%- include('_top') %>
 <p class="back-link"><a href="/admin/entries">← Back to Field Entries</a></p>
 <section class="page-heading detail-page-heading">
-  <div><p class="eyebrow">Field Entry · <%= entry.entry_type.replace(/_/g, ' ') %></p><h1><%= entry.project %></h1><p class="page-subtitle">Recorded by <strong><%= entry.recorder %></strong> on <%= new Date(entry.entry_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) %></p></div>
+  <div><p class="eyebrow">Field Entry · <%= entry.entry_type.replace(/_/g, ' ') %></p><h1><%= entry.project %></h1><p class="page-subtitle">Recorded by <strong><%= entry.recorder %></strong> on <%= new Date(entry.entry_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) %> · Version <%= entry.version || 1 %><%= entry.updater ? ` (last changed by ${entry.updater})` : '' %></p></div>
   <span class="badge badge--<%= entry.review_status %>"><%= entry.review_status %></span>
 </section>
 
@@ -22,7 +22,9 @@
 </section>
 
 <section class="admin-panel detail-panel">
-  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= photos.length %> <%= photos.length === 1 ? 'photo' : 'photos' %> attached</p></div></div>
+  <% const expected = Math.max(entry.photo_count || 0, photos.length); %>
+  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= expected > photos.length ? `${photos.length} of ${expected} photos received` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} attached` %></p></div></div>
+  <% if (expected > photos.length) { %><p class="alert alert--error" style="margin:0 18px 14px">The rest are still on the field officer's phone and will arrive when it has signal. Wait for them before approving.</p><% } %>
   <% if (photos.length) { %><div class="photos admin-photos">
     <% photos.forEach(p => { %><figure><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= p.photo_id %>"><figcaption><span class="badge <%= p.is_public ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_public ? 'Approved for Public Use' : 'Private · No Consent' %></span></figcaption></figure><% }) %>
   </div><% } else { %><div class="empty-state"><strong>No Photos Attached</strong><span>This field entry did not include photos.</span></div><% } %>
@@ -42,6 +44,21 @@
 </section>
 
 <% if (canEdit) { %>
+<section class="admin-panel form-panel">
+  <div class="panel-heading"><div><p class="eyebrow">Corrections</p><h2>Correct the Numbers or Note</h2><p class="panel-caption">Saving makes a new version. If the field officer is fixing this report on their phone at the same time, their phone shows both versions and lets them choose.</p></div></div>
+  <details style="padding:0 18px 18px"><summary>Open the correction form</summary>
+  <form method="post" action="/admin/entries/<%= entry.entry_id %>/edit" class="form admin-form" style="padding:14px 0 0">
+    <label class="field-label">Date<input type="date" name="entry_date" value="<%= new Date(entry.entry_date).toISOString().slice(0, 10) %>"></label>
+    <label class="field-label">People Served<input type="number" min="0" name="people_served" value="<%= entry.people_served == null ? '' : entry.people_served %>"></label>
+    <label class="field-label">Employees<input type="number" min="0" name="employees" value="<%= entry.employees == null ? '' : entry.employees %>"></label>
+    <label class="field-label">Hours Worked<input type="number" min="0" name="hours_worked" value="<%= entry.hours_worked == null ? '' : entry.hours_worked %>"></label>
+    <label class="field-label">Monthly Revenue (SBD)<input type="number" min="0" step="0.01" name="monthly_revenue" value="<%= entry.monthly_revenue == null ? '' : entry.monthly_revenue %>"></label>
+    <label class="field-label form-span-all">Field Notes<textarea name="note" rows="3" maxlength="2000"><%= entry.note || '' %></textarea></label>
+    <div class="form-span-all"><button class="btn btn--outline" type="submit">Save Correction</button></div>
+  </form>
+  </details>
+</section>
+
 <section class="admin-panel form-panel">
   <div class="panel-heading"><div><p class="eyebrow">Review Workflow</p><h2>Review This Entry</h2><p class="panel-caption">Approved entries can be included in public impact reporting.</p></div></div>
   <form method="post" action="/admin/entries/<%= entry.entry_id %>/review" class="review-form">
