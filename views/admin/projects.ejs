@@ -54,8 +54,8 @@
           <% if (hist.length) { %>
             <details class="version-history"><summary>Version history (<%= hist.length %>)</summary><ol>
               <% hist.forEach((h, i) => { %><li><span><%= h.action === 'create' ? 'Created' : 'Updated' %> <%= when(h.published_at) %> by <%= h.publisher || 'staff' %><%= i === 0 ? ' (live now)' : '' %></span>
-                <% if (i > 0) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><button class="link-button" type="submit">Restore this version</button></form><% } %>
-                <% if (i === hist.length - 1 && h.hasPrevious) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><input type="hidden" name="which" value="previous"><button class="link-button" type="submit">Restore the version before this</button></form><% } %></li><% }) %>
+                <% if (i > 0) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><button class="link-button" type="submit">Restore This Version</button></form><% } %>
+                <% if (i === hist.length - 1 && h.hasPrevious) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><input type="hidden" name="which" value="previous"><button class="link-button" type="submit">Restore the Version Before This</button></form><% } %></li><% }) %>
             </ol></details>
           <% } %>
         </details><% } %></td>

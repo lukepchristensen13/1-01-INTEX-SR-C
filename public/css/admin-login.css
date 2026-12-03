@@ -1,0 +1,27 @@
+/* Staff sign-in page only; public page layouts remain untouched. */
+.staff-login-section { padding:28px 0; }
+.staff-login-wrap { max-width:520px; }
+.staff-login-card {
+  padding:clamp(22px,4vw,34px);
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#fff;
+  box-shadow:0 12px 32px rgba(15,42,92,.08);
+}
+.staff-login-card h1 {
+  margin:0 0 18px;
+  color:var(--navy-dark);
+  font-size:clamp(2rem,4vw,2.5rem);
+}
+.staff-login-card .alert { margin:0 0 14px; }
+.staff-login-form { display:grid; gap:11px; }
+.staff-login-form .field-label { gap:5px; color:var(--ink); font-size:.95rem; }
+.staff-login-form input { min-height:44px; padding:9px 12px; border-radius:7px; }
+.staff-login-form .btn { width:100%; min-height:44px; margin-top:2px; padding:10px 18px; }
+.staff-login-note { margin:13px 0 0; }
+
+@media (max-width:640px) {
+  .staff-login-section { padding:20px 0; }
+  .staff-login-card { padding:22px 18px; }
+  .staff-login-card h1 { margin-bottom:15px; }
+}

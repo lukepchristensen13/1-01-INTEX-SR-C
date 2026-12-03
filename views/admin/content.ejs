@@ -70,8 +70,8 @@
             <ol>
               <% hist.forEach((h, i) => { %>
                 <li><span><%= h.action === 'create' ? 'Created' : 'Updated' %> <%= when(h.published_at) %> by <%= h.publisher || 'staff' %><%= i === 0 ? ' (live now)' : '' %></span>
-                  <% if (canEdit && i > 0) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><button class="link-button" type="submit">Restore this version</button></form><% } %>
-                  <% if (canEdit && i === hist.length - 1 && h.hasPrevious) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><input type="hidden" name="which" value="previous"><button class="link-button" type="submit">Restore the version before this</button></form><% } %>
+                  <% if (canEdit && i > 0) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><button class="link-button" type="submit">Restore This Version</button></form><% } %>
+                  <% if (canEdit && i === hist.length - 1 && h.hasPrevious) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><input type="hidden" name="which" value="previous"><button class="link-button" type="submit">Restore the Version Before This</button></form><% } %>
                 </li>
               <% }) %>
             </ol>
@@ -95,10 +95,10 @@
         <h2 style="font-size:1.05rem">Upload a PDF</h2>
         <form id="upload" class="form" novalidate>
           <label class="field-label" for="up-title">Title<input id="up-title" name="title" required maxlength="160"></label>
-          <label class="field-label" for="up-type">Type<select id="up-type" name="doc_type"><option value="annual_report">annual report</option><option value="donor_report">donor report</option><option value="governance">governance</option><option value="policy">policy</option></select></label>
+          <label class="field-label" for="up-type">Type<select id="up-type" name="doc_type"><option value="annual_report">Annual Report</option><option value="donor_report">Donor Report</option><option value="governance">Governance</option><option value="policy">Policy</option></select></label>
           <label class="field-label" for="up-year">Year<input id="up-year" name="doc_year" type="number" min="2025" max="2100"></label>
           <label class="field-label" for="up-summary">Summary<input id="up-summary" name="summary" maxlength="300"></label>
-          <label class="field-label" for="up-file" style="grid-column:1/-1">PDF file (8 MB or smaller)<input id="up-file" type="file" accept="application/pdf" required></label>
+          <label class="field-label" for="up-file" style="grid-column:1/-1">PDF File (8 MB or Smaller)<input id="up-file" type="file" accept="application/pdf" required></label>
           <p id="up-msg" class="small" role="status" style="grid-column:1/-1;margin:0"></p>
           <div style="grid-column:1/-1"><button class="btn btn--green" type="submit">Upload</button></div>
         </form>

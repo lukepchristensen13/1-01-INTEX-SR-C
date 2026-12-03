@@ -1,16 +1,18 @@
-<%- include('partials/head') %>
+<%- include('partials/head', { staffLogin: true }) %>
 <%- include('partials/header') %>
-<main id="main">
-  <section class="section"><div class="wrap" style="max-width:460px">
-    <h1>Staff login</h1>
+<main id="main" class="staff-login-main">
+  <section class="section staff-login-section"><div class="wrap staff-login-wrap">
+    <div class="staff-login-card">
+    <h1>Staff Login</h1>
     <% if (error) { %><div class="alert alert--error" role="alert"><%= error %></div><% } %>
-    <form method="post" action="/login" style="display:flex;flex-direction:column;gap:16px">
+    <form method="post" action="/login" class="staff-login-form">
       <input type="hidden" name="next" value="<%= next %>">
       <label class="field-label">Email<input name="email" type="email" autocomplete="username" required></label>
       <label class="field-label">Password<input name="password" type="password" autocomplete="current-password" required></label>
-      <button class="btn btn--green" type="submit">Log in</button>
+      <button class="btn btn--green" type="submit">Log In</button>
     </form>
-    <p class="small" style="margin-top:20px">Field staff: use the <a href="/field/">field app</a> on your phone.</p>
+    <p class="small staff-login-note">Field staff: use the <a href="/field/">field app</a> on your phone.</p>
+    </div>
   </div></section>
 </main>
 <%- include('partials/footer') %>

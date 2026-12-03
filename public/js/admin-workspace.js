@@ -29,6 +29,42 @@
     if (!event.matches) setSidebarOpen(false);
   });
 
+  document.querySelectorAll('.crm-table tbody tr[data-row-href]').forEach((row) => {
+    row.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.target instanceof Element && event.target.closest('a,button,input,select,textarea,summary,[role="button"],[contenteditable="true"]')) return;
+      window.location.assign(row.dataset.rowHref);
+    });
+  });
+
+  const deleteInquiryForm = document.querySelector('.crm-delete-form');
+  const deleteInquiryDialog = document.getElementById('delete-inquiry-dialog');
+  if (deleteInquiryForm && deleteInquiryDialog && typeof deleteInquiryDialog.showModal === 'function') {
+    const deleteButton = deleteInquiryForm.querySelector('button[type="submit"]');
+    const cancelDelete = deleteInquiryDialog.querySelector('[data-cancel-delete]');
+    const confirmDelete = deleteInquiryDialog.querySelector('[data-confirm-delete]');
+    let confirmed = false;
+    deleteInquiryForm.dataset.confirmDialogReady = 'true';
+
+    deleteInquiryForm.addEventListener('submit', (event) => {
+      if (confirmed) {
+        confirmed = false;
+        return;
+      }
+      event.preventDefault();
+      deleteInquiryDialog.showModal();
+    });
+    cancelDelete?.addEventListener('click', () => deleteInquiryDialog.close());
+    confirmDelete?.addEventListener('click', () => {
+      confirmed = true;
+      deleteInquiryDialog.close();
+      deleteInquiryForm.requestSubmit(deleteButton || undefined);
+    });
+    deleteInquiryDialog.addEventListener('close', () => {
+      if (!confirmed) deleteButton?.focus();
+    });
+  }
+
   const search = document.getElementById('workspace-search');
   if (!search) return;
 
