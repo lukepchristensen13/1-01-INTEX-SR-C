@@ -1,4 +1,44 @@
 (() => {
+  const sidebar = document.getElementById('admin-sidebar');
+  const mobileMenu = document.querySelector('.admin-mobile-menu');
+  const sidebarBackdrop = document.querySelector('.admin-sidebar-backdrop');
+  const mobileViewport = window.matchMedia('(max-width: 930px)');
+
+  document.querySelectorAll('.admin-nav-group-toggle').forEach((toggle) => {
+    const group = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!group) return;
+    toggle.addEventListener('click', () => {
+      const expanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!expanded));
+      group.hidden = expanded;
+    });
+  });
+
+  const setSidebarOpen = (open) => {
+    if (!sidebar || !mobileMenu || !sidebarBackdrop) return;
+    sidebar.classList.toggle('is-open', open);
+    mobileMenu.setAttribute('aria-expanded', String(open));
+    mobileMenu.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    sidebarBackdrop.hidden = !open;
+    document.body.classList.toggle('admin-menu-open', open);
+  };
+
+  mobileMenu?.addEventListener('click', () => {
+    setSidebarOpen(mobileMenu.getAttribute('aria-expanded') !== 'true');
+  });
+  sidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
+  sidebar?.querySelectorAll('.admin-nav a').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (mobileViewport.matches) setSidebarOpen(false);
+    });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && mobileViewport.matches) setSidebarOpen(false);
+  });
+  mobileViewport.addEventListener('change', (event) => {
+    if (!event.matches) setSidebarOpen(false);
+  });
+
   const search = document.getElementById('workspace-search');
   if (!search) return;
 
