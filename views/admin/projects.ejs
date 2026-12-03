@@ -50,6 +50,7 @@
             <label class="field-label">Project Status<select name="is_active"><option value="true" <%= shown.is_active ? 'selected' : '' %>>Active</option><option value="false" <%= !shown.is_active ? 'selected' : '' %>>Inactive</option></select></label>
             <div class="form-span-all"><button class="btn btn--green" type="submit"><%= dg ? (draft ? 'Update Draft' : 'Save Draft') : 'Save Changes' %></button></div>
           </form>
+          <% if (isAdmin) { %><form method="post" action="/admin/projects/<%= p.project_id %>/delete" class="delete-form" onsubmit="return confirm('Delete this project? Only possible if it has no field reports. This cannot be undone.')"><button class="btn btn--outline btn--danger btn--small" type="submit">Delete Project<span class="visually-hidden"> <%= p.name %></span></button><span class="small"> Only for projects with no field reports; otherwise set it to Inactive.</span></form><% } %>
           <% if (hist.length) { %>
             <details class="version-history"><summary>Version history (<%= hist.length %>)</summary><ol>
               <% hist.forEach((h, i) => { %><li><span><%= h.action === 'create' ? 'Created' : 'Updated' %> <%= when(h.published_at) %> by <%= h.publisher || 'staff' %><%= i === 0 ? ' (live now)' : '' %></span>

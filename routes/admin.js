@@ -622,4 +622,51 @@ router.post('/users/:id', ADMIN, wrap(async (req, res) => {
   res.redirect('/admin/users');
 }));
 
+// ---------- Delete (admins only) ----------
+// Permanent deletes, for mistakes and test data. Each one is recorded in the audit log.
+// When other records depend on this one, the database refuses the delete (foreign keys), so nothing
+// is lost by accident, and we tell the admin the safe alternative instead.
+async function removeOrExplain(req, res, { table, key, id, done, blocked, back }) {
+  try {
+    const n = await db(table).where(key, id).del();
+    flash(req, n ? done : 'That record was already deleted.');
+  } catch (err) {
+    if (err.code !== '23503') throw err; // 23503 = other records still point at this one
+    flash(req, blocked);
+  }
+  res.redirect(back);
+}
+
+// A field entry (its photos, voice notes and consent records go with it)
+router.post('/entries/:id/delete', ADMIN, wrap(async (req, res) => removeOrExplain(req, res, {
+  table: 'field_entries', key: 'entry_id', id: parseInt(req.params.id, 10) || 0,
+  done: 'Field entry deleted, with its photos, voice notes and consent records. Public results update right away.',
+  blocked: 'This entry could not be deleted because other records depend on it.',
+  back: '/admin/entries',
+})));
+
+// A project or business, only while no field reports use it
+router.post('/projects/:id/delete', ADMIN, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  if (await versions.ready(db)) await db('content_versions').where({ table_name: 'projects', row_id: id, status: 'draft' }).update({ status: 'discarded' });
+  return removeOrExplain(req, res, {
+    table: 'projects', key: 'project_id', id,
+    done: 'Project deleted.',
+    blocked: "This project has field reports, so deleting it would remove results. Set it to Inactive instead: it disappears from the field app but its results stay.",
+    back: '/admin/projects',
+  });
+}));
+
+// A staff account, only if it has no history (reports, reviews, inquiries, scores)
+router.post('/users/:id/delete', ADMIN, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  if (id === req.session.user.id) { flash(req, "You can't delete your own account."); return res.redirect('/admin/users'); }
+  return removeOrExplain(req, res, {
+    table: 'users', key: 'user_id', id,
+    done: 'Account deleted.',
+    blocked: "This person has recorded, reviewed or owns records, so deleting the account would break that history. Set the account to Disabled instead: they can't sign in, and the history stays.",
+    back: '/admin/users',
+  });
+}));
+
 module.exports = router;
