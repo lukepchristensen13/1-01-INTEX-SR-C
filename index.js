@@ -127,6 +127,36 @@ app.use((req, res, next) => {
   next();
 });
 
+// Changes on every deploy/restart, so browsers fetch the newest CSS and JS instead of an old saved copy.
+app.locals.assetVersion = Date.now().toString(36);
+
+// Language: English, or draft Pijin for the public pages (lib/pijin.js).
+// Uses the same srca_lang cookie as the field app, so one choice covers both.
+const pijin = require('./lib/pijin');
+app.get('/lang/:l', (req, res) => {
+  const l = req.params.l === 'pjn' ? 'pjn' : 'en';
+  res.cookie('srca_lang', l, { maxAge: 365 * 24 * 3600 * 1000, sameSite: 'lax', secure: isProd });
+  const back = String(req.query.next || '');
+  res.redirect(303, /^\/(?![/\\])/.test(back) ? back : '/');
+});
+app.use((req, res, next) => {
+  const lang = pijin.langOf(req);
+  res.locals.lang = lang;
+  res.locals.currentUrl = req.originalUrl;
+  if (lang !== 'pjn' || req.path.startsWith('/admin') || req.path.startsWith('/api')) return next();
+  const render = res.render.bind(res);
+  res.render = (view, opts, cb) => {
+    if (typeof opts === 'function') { cb = opts; opts = {}; }
+    const options = { ...(opts || {}), englishOnly: !pijin.TRANSLATED_VIEWS.has(view) };
+    render(view, options, (err, html) => {
+      if (err) return cb ? cb(err) : req.next(err);
+      const out = pijin.translate(html);
+      return cb ? cb(null, out) : res.send(out);
+    });
+  };
+  next();
+});
+
 // Audit log: records every admin change, CSV export and field sync (lib/audit.js)
 if (!PREVIEW) app.use(require('./lib/audit').trail());
 

@@ -51,10 +51,11 @@ p { margin: 0 0 1em; }
 .site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding-top: 10px; padding-bottom: 10px; }
 .site-header .logo img { height: 52px; width: auto; }
 .nav { display: flex; flex-wrap: wrap; gap: 4px 20px; flex: 1; justify-content: flex-end; }
+.nav a { white-space: nowrap; }
 .nav a { color: var(--ink); text-decoration: none; font-weight: 600; padding: 10px 0; border-bottom: 3px solid transparent; }
 .nav a[aria-current="page"], .nav a:hover { border-bottom-color: var(--sun); }
 .menu-toggle { display: none; }
-@media (max-width: 860px) {
+@media (max-width: 1100px) {
   .menu-toggle { display: inline-flex; margin-left: auto; background: none; border: 2px solid var(--navy); border-radius: 8px; padding: 8px 12px; font: inherit; font-weight: 700; color: var(--navy); }
   .nav, .site-header .btn { display: none; width: 100%; }
   .site-header.open .nav { display: flex; flex-direction: column; align-items: flex-start; }
@@ -468,7 +469,7 @@ input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px;
 
 /* Listen button placement */
 .admin-topbar .listen { margin-left: auto; margin-right: 12px; }
-@media (max-width: 860px) {
+@media (max-width: 1100px) {
   .site-header .wrap { gap: 12px; }
   .site-header .logo img { width: 160px; height: auto; }
   .site-header .listen { order: 1; margin-left: auto; width: 40px; height: 40px; padding: 0; justify-content: center; }
@@ -476,6 +477,30 @@ input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px;
   .site-header .menu-toggle { order: 2; margin-left: 0; }
   .site-header .nav { order: 3; }
   .site-header .wrap > .btn { order: 4; }
+}
+
+/* Language switch (English / draft Pijin): quiet, same style as Listen */
+.lang-switch { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; border-radius: 8px; color: var(--navy); font-size: 14px; font-weight: 600; text-decoration: none; }
+.lang-switch svg { width: 18px; height: 18px; opacity: .85; }
+.lang-switch:hover { background: #EDF2FA; }
+.lang-note { margin: 0; padding: 6px 16px; background: #F5F7FA; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; text-align: center; }
+@media (max-width: 1100px) {
+  .site-header .lang-switch { display: none; order: 3; padding-left: 0; }
+  .site-header.open .lang-switch { display: inline-flex; flex: 0 0 100%; }
+}
+/* Wide screens: keep the whole menu on one line */
+@media (min-width: 1101px) {
+  .site-header .wrap { flex-wrap: nowrap; gap: 12px; }
+  .site-header .logo, .site-header .lang-switch, .site-header .listen, .site-header .wrap > .btn { flex-shrink: 0; white-space: nowrap; }
+  .nav { flex-wrap: nowrap; gap: 0 clamp(10px, 1.1vw, 18px); }
+}
+/* In-between widths: smaller menu text, and Pijin / Listen show just their icons */
+@media (min-width: 1101px) and (max-width: 1360px) {
+  .nav a { font-size: 15px; }
+  .site-header .logo img { height: 44px; }
+  .site-header .listen .listen__text, .site-header .lang-switch > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .site-header .listen, .site-header .lang-switch { padding: 6px 8px; }
+  .site-header .wrap > .btn { padding: 10px 16px; }
 }
 
 /* Reviewer checks (admin entry page) */

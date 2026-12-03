@@ -16,11 +16,11 @@
 </footer>
 <% if (!privacyOk) { %>
 <div class="privacy-note" role="region" aria-label="Privacy notice">
-  <span>We only use cookies to keep staff logged in and to remember this message. <a href="/privacy">Privacy policy</a></span>
+  <span>We only use cookies to keep staff logged in, remember this message and remember your language. <a href="/privacy">Privacy policy</a></span>
   <form method="post" action="/privacy-ok"><button class="btn btn--sun" type="submit">OK</button></form>
 </div>
 <% } %>
-<script src="/js/read-aloud.js" defer></script>
-<script src="/js/site-a11y.js" defer></script>
+<script src="/js/read-aloud.js?v=<%= assetVersion %>" defer></script>
+<script src="/js/site-a11y.js?v=<%= assetVersion %>" defer></script>
 </body>
 </html>
