@@ -74,5 +74,6 @@ ${misses.map(({ item, r }) => `| ${item.id} | ${short(item.message).replace(/\|/
   fs.writeFileSync(out, md);
   console.log(md.split('## Where')[0]);
   console.log(`Report written to ${path.relative(process.cwd(), out)}`);
-  process.exit(0);
+  await triage.close();
+  process.exitCode = 0;
 })();

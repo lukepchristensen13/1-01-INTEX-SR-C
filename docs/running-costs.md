@@ -14,12 +14,11 @@ Prices checked **2 December 2026** (US dollars, AWS region US East (Ohio), on-de
 | Public IPv4 addresses | Every public IP AWS gives out | **$11 – 15** | $0.005/hour each: load balancer (2), web server, database. Turning off "public access" on the database after launch saves ~$3.65 |
 | Secrets Manager | Stores the database password | **~$0.80** | $0.40 per secret (database + app secrets) |
 | CloudFront | HTTPS address (`…cloudfront.net`), no domain needed | **$0** | Free plan, or pay-as-you-go inside the always-free allowance. See docs/https-cloudfront.md |
-| Route 53 | DNS for a custom domain (later, optional) | **~$0.50** | Per hosted zone |
-| Certificate (AWS Certificate Manager) | HTTPS for a custom domain | **$0** | Free with CloudFront or the load balancer |
-| Amazon SES | Auto-replies and staff alerts | **< $1** | $0.10 per 1,000 emails à la carte (new accounts start on the Essentials plan at $0.16 per 1,000, with no monthly fee) |
+| Certificate (AWS Certificate Manager) | HTTPS for srcasolomons.org | **$0** | Free with CloudFront |
+| Amazon SES | Staff alerts about new and assigned inquiries (docs/email-dns-setup.md) | **< $1** | $0.10 per 1,000 emails à la carte (new accounts start on the Essentials plan at $0.16 per 1,000, with no monthly fee) |
 | AI (inquiry triage, voice transcripts, photo privacy check) | Open-source models that run on SRCA's own server | **$0** | No per-use fees and no outside AI company. They need the 2 GB server (t4g.small, about $6/month more than t4g.micro) |
 | Google Maps JavaScript API | Impact map | **$0** | 10,000 free map loads every month; then $7 per 1,000 |
-| Domain name (e.g. srca.org) | A custom address (later, optional) | **~$1.25** | About $15 per year. $0 until SRCA buys one |
+| Domain name: srcasolomons.org (Porkbun) | The website and email address | **~$1** | $7.98 the first year, about $11.84 a year after. DNS at Porkbun is free (no Route 53 needed) |
 | **Total** | | **≈ $55 – 70 / month** | Up to ~$85 if it scales to 2 servers all month |
 
 **Data transfer:** the first 100 GB/month out to the internet is free. The site is designed to be light (pages under 1 MB), so SRCA should stay inside it.
@@ -28,7 +27,7 @@ Prices checked **2 December 2026** (US dollars, AWS region US East (Ohio), on-de
 - Up to ~5,000 visitors a month and fewer than 10,000 impact-map loads.
 - 1 web server most of the time; auto scaling allows 2.
 - Database stays under 20 GB (photos are compressed to ~150 KB, so 20 GB holds well over 100,000 photos).
-- Fewer than 3,000 emails a month (auto-replies plus staff alerts).
+- Fewer than 1,000 emails a month (staff alerts only; no automatic emails to the public).
 - No NAT gateway (it would add ~$33/month); servers sit in public subnets behind security groups.
 - AI features run on SRCA's own server with open-source models, so they add no per-use cost. See docs/ai-triage.md.
 
@@ -38,4 +37,4 @@ Prices checked **2 December 2026** (US dollars, AWS region US East (Ohio), on-de
 3. After launch, turn **off public access** on the database (the website reaches it privately inside the VPC).
 4. A 1-year **Reserved Instance** for the database cuts its cost by about a third once SRCA is sure it will keep the site.
 
-Sources: AWS pricing pages for Elastic Load Balancing, EC2, RDS for PostgreSQL, Secrets Manager, SES and VPC; Google Maps Platform pricing (checked 2 December 2026).
+Sources: AWS pricing pages for Elastic Load Balancing, EC2, RDS for PostgreSQL, Secrets Manager, SES and VPC; Google Maps Platform pricing; Porkbun .org pricing (checked 2 December 2026).

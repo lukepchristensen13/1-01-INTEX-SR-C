@@ -9,7 +9,7 @@ const db = require('../db/knex');
     const tables = ['users', 'pillars', 'projects', 'field_entries', 'entry_photos', 'consents', 'inquiries',
       'board_members', 'partners', 'contact_people', 'fund_allocations', 'documents',
       'university_problems', 'rubric_criteria', 'team_applications', 'application_scores', 'milestones', 'audit_log',
-      'field_tokens', 'entry_audio', 'inquiry_support_types', 'inquiry_contacts', 'inquiry_triage', 'inquiry_triage_pillars', 'triage_reviews', 'content_versions'];
+      'field_tokens', 'entry_audio', 'inquiry_support_types', 'inquiry_contacts', 'inquiry_triage', 'inquiry_triage_pillars', 'triage_reviews', 'content_versions', 'email_outbox'];
     for (const t of tables) {
       const exists = await db.schema.hasTable(t);
       console.log(`  ${exists ? 'OK     ' : 'MISSING'}  ${t}`);

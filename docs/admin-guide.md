@@ -41,6 +41,7 @@ Open the entry → in *Consent* click **Withdraw** next to the person. Every pho
 4. **Other Contacts on This Record**: add extra people (e.g. a foundation's finance contact) with **Add a contact**.
 5. If the same email has written before, the other messages are listed so you can see the history.
 6. The record also shows what they told us on the form: support offered, giving range (donors and funders) and university and program.
+7. **Emails** on the record lists the alerts the website sent to staff: one to the team inbox when the inquiry arrived, and one to whoever you assign as owner. If one says **Failed**, the reason is shown underneath; **Try again** resends it. The website never emails the person who wrote in: reply to them yourself from your own email.
 
 More detail on how triage works and what data it uses: `docs/ai-triage.md`.
 

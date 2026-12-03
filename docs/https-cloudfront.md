@@ -89,7 +89,26 @@ AWS will email you if anything starts costing money.
 4. Open `/impact-map` and check that the map shows.
 5. On the Android phone, open `https://d1234abcd.cloudfront.net/field/`, log in, choose **Install app**, then run the offline test in `docs/field-app-acceptance-test.md`.
 
-## Later: a real domain
+## The custom domain: srcasolomons.org
 
-When SRCA has a budget, buy a domain (for example in Route 53) and add it to this same distribution under **Alternate domain names**, with a free certificate from AWS Certificate Manager (request it in **us-east-1**).
-Then change `PUBLIC_URL` to the new address and add it to the Maps key restrictions.
+The domain is registered at **Porkbun** (about $8 the first year, about $12 a year after). It uses the same CloudFront distribution, with a free AWS certificate.
+
+1. **Certificate.** AWS console, switch the region to **N. Virginia (us-east-1)** (CloudFront only uses certificates from there) → **Certificate Manager** → **Request** → public certificate → names `srcasolomons.org` and `www.srcasolomons.org` → **DNS validation** → Request.
+2. **Prove we own it.** Porkbun → **Domain Management** → srcasolomons.org → **DNS**:
+   - Delete Porkbun's default parking records (ALIAS and CNAME pointing at `pixie.porkbun.com`).
+   - For each certificate record, add a **CNAME**. In **Host** type only the part before the domain (`_abc123.srcasolomons.org.` → `_abc123`); **Answer** is the value AWS shows.
+   - Wait until the certificate says **Issued** (usually 5–30 minutes).
+3. **CloudFront** → the distribution → **Edit** → **Alternate domain names**: `srcasolomons.org` and `www.srcasolomons.org` → **Custom SSL certificate**: the new one → Save. Wait for it to deploy.
+4. **Point the domain at CloudFront** (Porkbun DNS):
+
+   | Type | Host | Answer |
+   |---|---|---|
+   | ALIAS | *(blank)* | `d3sxnrbqe0g9cg.cloudfront.net` |
+   | CNAME | `www` | `d3sxnrbqe0g9cg.cloudfront.net` |
+5. **Beanstalk** environment property `PUBLIC_URL` = `https://srcasolomons.org` → Apply. The old `…cloudfront.net` and `…elasticbeanstalk.com` addresses now redirect to the domain.
+6. **Google Maps key:** add `https://srcasolomons.org/*` and `https://www.srcasolomons.org/*` to the website restrictions.
+7. **Email** from the domain: see [email-dns-setup.md](email-dns-setup.md).
+
+Check: `https://srcasolomons.org/health` shows `{"ok":true}`, the padlock shows, `/admin` login works and the impact map loads.
+
+At handoff, move the domain to an SRCA-owned Porkbun account (Porkbun: **Domain Management → Transfer to another Porkbun account**; free).

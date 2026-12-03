@@ -8,7 +8,7 @@
 -- Safe to re-run: it drops and recreates every table.
 -- ============================================================
 
-DROP TABLE IF EXISTS content_versions, triage_reviews, inquiry_triage_pillars, inquiry_triage, inquiry_contacts, inquiry_support_types,
+DROP TABLE IF EXISTS email_outbox, content_versions, triage_reviews, inquiry_triage_pillars, inquiry_triage, inquiry_contacts, inquiry_support_types,
   audit_log, milestones, application_scores, team_applications,
   rubric_criteria, university_problems, documents, fund_allocations, contact_people,
   partners, board_members,
@@ -460,3 +460,24 @@ CREATE INDEX IF NOT EXISTS idx_content_versions_row ON content_versions(table_na
 -- At most one open draft per existing row
 CREATE UNIQUE INDEX IF NOT EXISTS idx_content_versions_one_draft
   ON content_versions(table_name, row_id) WHERE status = 'draft' AND row_id IS NOT NULL;
+
+-- ---------- Email outbox (same as migration 008) ----------
+--
+-- Emails are queued here first, then sent in the background with retries, so a slow or
+-- failing email service can never lose an inquiry or slow down the contact form.
+CREATE TABLE IF NOT EXISTS email_outbox (
+  email_id     SERIAL PRIMARY KEY,
+  inquiry_id   INT REFERENCES inquiries(inquiry_id) ON DELETE CASCADE,
+  kind         VARCHAR(20) NOT NULL CHECK (kind IN ('new_inquiry','assigned')),
+  to_email     VARCHAR(160) NOT NULL,
+  subject      VARCHAR(200) NOT NULL,
+  body_text    TEXT NOT NULL,
+  status       VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','sent','failed','skipped')),
+  tries        INT NOT NULL DEFAULT 0,
+  last_error   VARCHAR(300),
+  message_id   VARCHAR(200),           -- the email service's ID once sent
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  sent_at      TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_email_outbox_pending ON email_outbox(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_email_outbox_inquiry ON email_outbox(inquiry_id);

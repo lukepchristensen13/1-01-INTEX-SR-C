@@ -175,6 +175,21 @@
           <% if (selectedInquiry.university_program) { %><dt>University &amp; Program</dt><dd><%= selectedInquiry.university_program %></dd><% } %>
           <dt>Source</dt><dd><%= selectedInquiry.source_page || 'Not recorded' %></dd>
         </dl>
+        <% const mails = locals.emails || []; const mailLabel = { new_inquiry: 'Team alert', assigned: 'Owner alert' };
+           const mailState = { pending: 'Waiting to send', sent: 'Sent', failed: 'Failed', skipped: 'Not sent' }; %>
+        <% if (mails.length) { %>
+          <div class="crm-section-label"><span>Emails</span><span><%= mails.length %></span></div>
+          <ul class="email-log">
+            <% mails.forEach((m) => { %>
+              <li><strong><%= mailLabel[m.kind] || m.kind %></strong> to <%= m.to_email %>:
+                <span class="badge badge--<%= m.status === 'sent' ? 'approved' : m.status === 'failed' ? 'late' : 'new' %>"><%= mailState[m.status] %></span>
+                <% if (m.sent_at) { %><span class="small"><%= new Date(m.sent_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) %></span><% } %>
+                <% if (m.last_error && m.status !== 'sent') { %><div class="small"><%= m.last_error %></div><% } %>
+                <% if (canEdit && (m.status === 'failed' || m.status === 'skipped')) { %><form method="post" action="/admin/emails/<%= m.email_id %>/retry"><button class="link-button" type="submit">Try again<span class="visually-hidden">: <%= mailLabel[m.kind] %></span></button></form><% } %>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
         <% if (locals.contacts) { %>
         <div class="crm-section-label"><span>Other Contacts on This Record</span><span><%= extraContacts.length %></span></div>
         <% extraContacts.forEach((c) => { %>

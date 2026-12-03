@@ -114,7 +114,7 @@ Already set up in the code:
 
 Steps:
 1. Create an RDS PostgreSQL (or Aurora PostgreSQL) database in your VPC (**not** 10.10.0.0/16). Connect pgAdmin to its endpoint and run `schema.sql` + `seed.sql`.
-2. Store the DB username/password in **Secrets Manager**, and set them as Beanstalk environment properties: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=true`. Also set `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GOOGLE_MAPS_API_KEY`, `REQUIRE_MFA=true`, and optionally `TRANSCRIBE_AUDIO=true` (AI transcripts of voice notes) and `PHOTO_PRIVACY_CHECK=true` (see the runbook).
+2. Store the DB username/password in **Secrets Manager**, and set them as Beanstalk environment properties: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=true`. Also set `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GOOGLE_MAPS_API_KEY`, `REQUIRE_MFA=true`, `PUBLIC_URL=https://srcasolomons.org`, `TRUST_PROXY_HOPS=2`, the email settings in `docs/email-dns-setup.md` (`MAIL_FROM`, `STAFF_ALERT_EMAIL`, `SES_REGION`), and optionally `TRANSCRIBE_AUDIO=true` (AI transcripts of voice notes) and `PHOTO_PRIVACY_CHECK=true` (see the runbook).
 3. Zip the project **without** `node_modules` and `.env`, and upload it to a load-balanced Node.js environment across 2+ AZs.
 4. Turn on free HTTPS with CloudFront (no domain needed): follow [docs/https-cloudfront.md](docs/https-cloudfront.md). A custom domain can be added later.
 5. Add your domain to the Google Maps key's website restrictions.
@@ -139,7 +139,11 @@ Steps:
 - Results on the public site are **calculated** from approved field entries, with an as-of date (`lib/results.js`)
 - Review before publishing: admin approves/rejects each field entry
 - Consent for each person, guardian required for children, withdraw → photos come off the site at once
-- Lite CRM: types, statuses, owners, notes, filters, repeat submitters matched by email, CSV export (admins only), flag after 5 business days with no reply
+- Lite CRM: types, statuses, owners, notes, extra contacts per record, filters, repeat submitters matched by email, CSV export (admins only), flag after 5 business days with no reply
+- Inquiry form: type, pillars, type of support, giving range (donors/funders), university and program (universities), organization required for organizations, country/state dropdown
+- AI inquiry triage: suggests type, pillars, likely value, spam and owner; staff apply or override, every decision logged; runs on SRCA's own server (`docs/ai-triage.md`, accuracy in `docs/ai-triage-accuracy.md`)
+- Staff email alerts (Amazon SES): new inquiry → team inbox, assigned inquiry → its owner (`docs/email-dns-setup.md`)
+- Drafts and version history: Public info and Projects & businesses changes are saved as drafts, published by an editor or admin, and can be restored
 - Spam protection (hidden honeypot field + rate limit) on the contact form
 - Accessibility: skip link, labels on every field, visible focus, alt text, color contrast (aim: Lighthouse 95+)
 - Low bandwidth: no web fonts, compressed images (home page well under 1 MB), lazy-loaded photos
@@ -160,7 +164,8 @@ Steps:
 | HTTPS, roles, MFA, privacy policy, consent on forms | Complete | |
 | Audit log | Complete | Admin → Audit log |
 | Threat model | Complete | `docs/threat-model.md` |
-| SPF / DKIM / DMARC | Documented, set up when SRCA's domain exists | `docs/email-dns-setup.md` |
+| Custom domain | srcasolomons.org (Porkbun) through CloudFront | `docs/https-cloudfront.md` |
+| SPF / DKIM / DMARC | Records listed for Porkbun; set up with SES | `docs/email-dns-setup.md` |
 | Build vs. buy, running costs | Complete | `docs/build-vs-buy.md`, `docs/running-costs.md` |
 | Daily backups | Complete (RDS automated backups) | `docs/runbook.md` |
 | Restore tested before launch | **Not complete**: run the test in `docs/runbook.md` and fill in the record | |
@@ -181,7 +186,6 @@ All placeholder text is gone. These come from the client deck and brief; please 
 
 ## Not built yet (from your MoSCoW board)
 
-- Auto-reply and staff email alerts, AI draft replies: **Won't Have** this version.
+- Automatic email replies to the public and AI draft replies: **Won't Have** this version. Staff reply personally; the website only emails staff (alerts).
 - Changing photos in a fix: a fix changes the numbers, date and note; the photos stay as sent.
-- Drafts and version history for public info: edits in Admin → Public info go live immediately (and are recorded in the audit log), but there is no draft/approve step or version history yet.
 - CSRF tokens: cookies are `SameSite=Lax`, which blocks most cross-site form posts. Add a CSRF package if your instructors require it.

@@ -216,9 +216,14 @@ app.listen(port, async () => {
   // Photo checks: fingerprint, dark/blurry, and (PHOTO_PRIVACY_CHECK=true) people the officer didn't mention
   const triage = require('./lib/triage');
   triage.start(db);
+  // Staff alerts about inquiries (Amazon SES), sent from the email_outbox table
+  const mailer = require('./lib/mailer');
+  mailer.start(db);
   const photoCheck = require('./lib/photo-check');
   photoCheck.start(db);
   if (photoCheck.status().peopleCheck) console.log(`Photo privacy check on (${photoCheck.status().model}).`);
   if (transcribe.status().enabled) console.log(`Voice transcripts on (${transcribe.status().model}).`);
+  const mail = mailer.status();
+  console.log(mail.mode === 'ses' ? `Email on (from ${mail.from}).` : mail.mode === 'fake' ? 'Email in test mode (nothing is really sent).' : 'Email off (set MAIL_FROM to send staff alerts).');
   console.log(triage.status().aiEnabled ? `Inquiry triage on (rules + ${triage.status().model}).` : 'Inquiry triage on (rules only).');
 });
