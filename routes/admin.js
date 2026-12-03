@@ -9,6 +9,9 @@ const { requireRole } = require('../lib/auth');
 const { getResults } = require('../lib/results');
 const totp = require('../lib/totp');
 const money = require('../lib/money');
+const triage = require('../lib/triage');
+const OPTIONS = require('../lib/inquiry-options');
+const versions = require('../lib/content-versions');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -34,6 +37,16 @@ router.use((req, res, next) => {
 });
 
 function flash(req, msg) { req.session.flash = msg; }
+
+// Weekdays (Mon–Fri) since a date, worked out in SQL. "Overdue" = still New after 5 business days.
+const businessDaysSince = (col) => `(SELECT count(*) FROM generate_series((${col})::date + 1, current_date, interval '1 day') d WHERE extract(isodow FROM d) < 6)`;
+
+// The triage tables arrive with migration 006. Until it has run, the CRM works as before.
+let triageReady = false;
+async function triageTables() {
+  if (!triageReady) triageReady = await db.schema.hasTable('triage_reviews');
+  return triageReady;
+}
 
 // ---------- MFA setup (authenticator app) ----------
 router.get('/mfa', wrap(async (req, res) => {
@@ -61,8 +74,8 @@ router.get('/', wrap(async (req, res) => {
   const [[{ pending }], [{ openInq }], [{ overdue }], results, recentEntries] = await Promise.all([
     db('field_entries').where('review_status', 'pending').count({ pending: '*' }),
     db('inquiries').whereNot('status', 'closed').count({ openInq: '*' }),
-    // Open inquiries with no staff update after 5 business days (~7 calendar days)
-    db('inquiries').where('status', 'new').where('created_at', '<', db.raw("now() - interval '7 days'")).count({ overdue: '*' }),
+    // Inquiries still marked New after 5 business days
+    db('inquiries').where('status', 'new').whereRaw(`${businessDaysSince('created_at')} >= 5`).count({ overdue: '*' }),
     getResults(),
     db('field_entries as e').join('projects as p', 'p.project_id', 'e.project_id').join('users as u', 'u.user_id', 'e.recorded_by')
       .select('e.entry_id', 'e.entry_type', 'e.entry_date', 'e.review_status', 'p.name as project', 'u.full_name as recorder')
@@ -215,12 +228,23 @@ router.post('/consents/:id/withdraw', EDIT, wrap(async (req, res) => {
 }));
 
 // ---------- Inquiries (lite CRM) ----------
-function inquiryQuery(q) {
+function inquiryQuery(q, withTriage) {
   const query = db('inquiries as i').leftJoin('users as u', 'u.user_id', 'i.owner_user_id')
     .select('i.*', 'u.full_name as owner_name')
-    .select(db.raw("(i.status = 'new' AND i.created_at < now() - interval '7 days') AS overdue"))
+    .select(db.raw(`(i.status = 'new' AND ${businessDaysSince('i.created_at')} >= 5) AS overdue`))
     .select(db.raw("(SELECT string_agg(p.name, ', ' ORDER BY p.pillar_id) FROM inquiry_pillars ip JOIN pillars p ON p.pillar_id = ip.pillar_id WHERE ip.inquiry_id = i.inquiry_id) AS pillar_names"))
     .orderBy('i.created_at', 'desc');
+  if (withTriage) {
+    // AI flags for the list. A staff decision (triage_reviews) wins over the AI suggestion.
+    const latest = (field) => `(SELECT r.chosen FROM triage_reviews r WHERE r.inquiry_id = i.inquiry_id AND r.field = '${field}' ORDER BY r.review_id DESC LIMIT 1)`;
+    query.leftJoin('inquiry_triage as t', 't.inquiry_id', 'i.inquiry_id')
+      .select('t.suggested_type', db.raw(`COALESCE(${latest('value')}, t.likely_value) AS value_flag`),
+        db.raw(`COALESCE(${latest('spam')} = 'spam', t.is_spam) AS spam_flag`));
+    if (q.flag === 'spam') query.whereRaw(`COALESCE(${latest('spam')} = 'spam', t.is_spam) = TRUE`);
+    if (q.flag === 'high') query.whereRaw(`COALESCE(${latest('value')}, t.likely_value) = 'high'`);
+    if (q.flag === 'type') query.whereRaw("t.suggested_type IS NOT NULL AND t.suggested_type <> i.inquiry_type");
+    if (q.flag === 'untriaged') query.whereNull('t.inquiry_id');
+  }
   if (TYPES.includes(q.type)) query.where('i.inquiry_type', q.type);
   if (STATUSES[q.status]) query.where('i.status', q.status);
   if (q.owner) query.where('i.owner_user_id', parseInt(q.owner, 10) || 0);
@@ -236,13 +260,32 @@ function inquiryQuery(q) {
   return query;
 }
 
+// Everything the CRM shows about one inquiry beyond the main row: AI triage, support types, extra contacts
+async function inquiryExtras(id, withTriage) {
+  const out = { triage: null, support: [], contacts: [] };
+  if (!withTriage) return out;
+  const [t, tPillars, decisions, support, contacts] = await Promise.all([
+    db('inquiry_triage as t').leftJoin('users as u', 'u.user_id', 't.suggested_owner_id').where('t.inquiry_id', id).select('t.*', 'u.full_name as owner_name').first(),
+    db('inquiry_triage_pillars as tp').join('pillars as p', 'p.pillar_id', 'tp.pillar_id').where('tp.inquiry_id', id).orderBy('p.pillar_id').select('p.pillar_id', 'p.name'),
+    db('triage_reviews').where('inquiry_id', id).distinctOn('field').orderBy([{ column: 'field' }, { column: 'review_id', order: 'desc' }]).select('field', 'chosen', 'agreed'),
+    db('inquiry_support_types').where('inquiry_id', id).pluck('support_type'),
+    db('inquiry_contacts').where('inquiry_id', id).orderBy('contact_id'),
+  ]);
+  if (t) out.triage = { ...t, pillars: tPillars, decisions: Object.fromEntries(decisions.map((d) => [d.field, d])) };
+  out.support = support;
+  out.contacts = contacts;
+  return out;
+}
+
 router.get('/inquiries', wrap(async (req, res) => {
   const q = { ...req.query, q: String(req.query.q || '').trim().slice(0, 100) };
-  const [inquiries, staff, pillars, metrics] = await Promise.all([
-    inquiryQuery(q),
+  const withTriage = await triageTables();
+  const [inquiries, staff, pillars, metrics, triageAccuracy] = await Promise.all([
+    inquiryQuery(q, withTriage),
     db('users').whereIn('role', ['admin', 'editor']).where('is_active', true).select('user_id', 'full_name'),
     db('pillars').orderBy('pillar_id'),
-    db('inquiries').select(db.raw("COUNT(*) FILTER (WHERE status <> 'closed') AS open_count, COUNT(*) FILTER (WHERE status = 'new' AND created_at < now() - interval '7 days') AS overdue_count, COUNT(*) FILTER (WHERE status = 'in_conversation') AS conversation_count, COUNT(*) FILTER (WHERE status = 'partner') AS relationship_count")).first(),
+    db('inquiries').select(db.raw(`COUNT(*) FILTER (WHERE status <> 'closed') AS open_count, COUNT(*) FILTER (WHERE status = 'new' AND ${businessDaysSince('created_at')} >= 5) AS overdue_count, COUNT(*) FILTER (WHERE status = 'in_conversation') AS conversation_count, COUNT(*) FILTER (WHERE status = 'partner') AS relationship_count`)).first(),
+    withTriage ? triage.accuracy(db) : null,
   ]);
 
   const requestedId = parseInt(req.query.selected, 10) || (inquiries[0] && inquiries[0].inquiry_id);
@@ -250,7 +293,9 @@ router.get('/inquiries', wrap(async (req, res) => {
   let selectedNotes = [];
   let selectedPillars = [];
   let others = [];
+  let extras = { triage: null, support: [], contacts: [] };
   if (selectedInquiry) {
+    extras = await inquiryExtras(selectedInquiry.inquiry_id, withTriage);
     [selectedNotes, selectedPillars, others] = await Promise.all([
       db('inquiry_notes as n').join('users as u', 'u.user_id', 'n.user_id')
         .where('n.inquiry_id', selectedInquiry.inquiry_id)
@@ -265,6 +310,8 @@ router.get('/inquiries', wrap(async (req, res) => {
   res.render('admin/inquiries', {
     title: 'Inquiries', inquiries, staff, pillars, types: TYPES, q, metrics,
     selectedInquiry, selectedNotes, selectedPillars, others,
+    triage: extras.triage, support: extras.support, contacts: extras.contacts, triageAccuracy, options: OPTIONS,
+    triageStatus: triage.status(),
   });
 }));
 
@@ -312,13 +359,19 @@ router.post('/inquiries', EDIT, wrap(async (req, res) => {
     }
     return id;
   });
+  if (await triageTables()) triage.kick(inquiryId);
   flash(req, 'Inquiry created.');
   res.redirect('/admin/inquiries?selected=' + inquiryId);
 }));
 // CSV export (admins only)
 router.get('/inquiries.csv', ADMIN, wrap(async (req, res) => {
-  const rows = await inquiryQuery(req.query);
-  const cols = ['inquiry_id', 'created_at', 'inquiry_type', 'full_name', 'email', 'phone', 'organization', 'country', 'status', 'owner_name', 'message'];
+  const withTriage = await triageTables();
+  const rows = await inquiryQuery(req.query, withTriage);
+  if (withTriage && rows.length) {
+    const support = await db('inquiry_support_types').whereIn('inquiry_id', rows.map((r) => r.inquiry_id));
+    rows.forEach((r) => { r.support_types = support.filter((x) => x.inquiry_id === r.inquiry_id).map((x) => x.support_type).join('; '); });
+  }
+  const cols = ['inquiry_id', 'created_at', 'inquiry_type', 'full_name', 'email', 'phone', 'organization', 'country', 'pillar_names', 'support_types', 'giving_range', 'university_program', 'status', 'owner_name', 'value_flag', 'spam_flag', 'message'];
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const csv = [cols.join(',')].concat(rows.map((r) => cols.map((c) => esc(r[c] instanceof Date ? r[c].toISOString() : r[c])).join(','))).join('\n');
   res.set('Content-Type', 'text/csv');
@@ -338,7 +391,8 @@ router.get('/inquiries/:id', wrap(async (req, res) => {
     // Same person's other messages, matched by email
     db('inquiries').whereRaw('lower(email) = lower(?)', [inquiry.email]).whereNot('inquiry_id', id).select('inquiry_id', 'created_at', 'status'),
   ]);
-  res.render('admin/inquiry', { title: 'Inquiry from ' + inquiry.full_name, inquiry, notes, staff, pillars, pillarOptions, others });
+  const extras = await inquiryExtras(id, await triageTables());
+  res.render('admin/inquiry', { title: 'Inquiry from ' + inquiry.full_name, inquiry, notes, staff, pillars, pillarOptions, others, support: extras.support, contacts: extras.contacts, options: OPTIONS });
 }));
 router.post('/inquiries/:id', EDIT, wrap(async (req, res) => {
   const id = parseInt(req.params.id, 10) || 0;
@@ -389,6 +443,16 @@ router.post('/inquiries/:id', EDIT, wrap(async (req, res) => {
     if (String(req.body.note || '').trim()) {
       await trx('inquiry_notes').insert({ inquiry_id: id, user_id: req.session.user.id, note: req.body.note.trim().slice(0, 4000) });
     }
+    // Log what staff chose next to the AI triage suggestion (how triage accuracy is measured)
+    if (await triageTables()) {
+      await triage.recordReview(trx, id, req.session.user.id, {
+        type: inquiryType,
+        pillars: pillarsSubmitted && validPillarIds.length ? validPillarIds.slice().sort((a, b) => a - b).join(',') : null,
+        value: ['high', 'medium', 'low'].includes(req.body.triage_value) ? req.body.triage_value : null,
+        spam: ['spam', 'not_spam'].includes(req.body.triage_spam) ? req.body.triage_spam : null,
+        owner: activeOwner ? String(activeOwner.user_id) : null,
+      });
+    }
   });
   flash(req, 'Inquiry updated.');
 
@@ -399,6 +463,38 @@ router.post('/inquiries/:id', EDIT, wrap(async (req, res) => {
   returnParams.set('selected', String(id));
   res.redirect('/admin/inquiries?' + returnParams.toString());
 }));
+// Extra people on a CRM record
+router.post('/inquiries/:id/contacts', EDIT, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const name = String(req.body.contact_name || '').trim().slice(0, 120);
+  const email = String(req.body.contact_email || '').trim().toLowerCase().slice(0, 160);
+  if (!name || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    flash(req, 'Enter a name for the extra contact (and a valid email if you add one).');
+  } else if (await db('inquiries').where('inquiry_id', id).first()) {
+    await db('inquiry_contacts').insert({
+      inquiry_id: id, full_name: name, email: email || null,
+      phone: String(req.body.contact_phone || '').trim().slice(0, 40) || null,
+      role: String(req.body.contact_role || '').trim().slice(0, 120) || null,
+      added_by: req.session.user.id,
+    });
+    flash(req, 'Contact added.');
+  }
+  res.redirect(String(req.body.back || '').startsWith('/admin/inquiries') ? req.body.back : `/admin/inquiries?selected=${id}`);
+}));
+router.post('/inquiries/:id/contacts/:cid/delete', EDIT, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  await db('inquiry_contacts').where({ inquiry_id: id, contact_id: parseInt(req.params.cid, 10) || 0 }).del();
+  flash(req, 'Contact removed.');
+  res.redirect(String(req.body.back || '').startsWith('/admin/inquiries') ? req.body.back : `/admin/inquiries?selected=${id}`);
+}));
+// Run AI triage again (e.g. after the model finishes downloading)
+router.post('/inquiries/:id/triage', EDIT, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  if (await triageTables()) await triage.triageInquiry(db, id);
+  flash(req, 'Triage suggestions updated.');
+  res.redirect(`/admin/inquiries?selected=${id}`);
+}));
+
 router.post('/inquiries/:id/delete', ADMIN, wrap(async (req, res) => {
   await db('inquiries').where('inquiry_id', parseInt(req.params.id, 10) || 0).del();
   flash(req, 'Inquiry deleted.');
@@ -411,7 +507,8 @@ router.get('/projects', wrap(async (req, res) => {
     db('projects as p').join('pillars as pl', 'pl.pillar_id', 'p.pillar_id').select('p.*', 'pl.name as pillar').orderBy('p.name'),
     db('pillars').orderBy('pillar_id'),
   ]);
-  res.render('admin/projects', { title: 'Projects & businesses', projects, pillars });
+  const drafts = await versions.ready(db) ? (await versions.overview(db, ['projects'])).projects : null;
+  res.render('admin/projects', { title: 'Projects & businesses', projects, pillars, drafts });
 }));
 
 function projectFromBody(b) {
@@ -436,13 +533,27 @@ function projectFromBody(b) {
 router.post('/projects', EDIT, wrap(async (req, res) => {
   const p = projectFromBody(req.body);
   if (!p.name) { flash(req, 'Name is required.'); return res.redirect('/admin/projects'); }
+  // Business profiles are on the public site, so new ones wait as drafts until an editor publishes them
+  if (await versions.ready(db)) {
+    await versions.saveDraft(db, { table: 'projects', rowId: null, action: 'create', data: p, userId: req.session.user.id });
+    flash(req, `${p.name} saved as a draft. Press Publish to add it to the website and the field app.`);
+    return res.redirect('/admin/projects');
+  }
   await db('projects').insert(p);
   flash(req, `Added ${p.name}.`);
   res.redirect('/admin/projects');
 }));
 
 router.post('/projects/:id', EDIT, wrap(async (req, res) => {
-  await db('projects').where('project_id', parseInt(req.params.id, 10) || 0).update(projectFromBody(req.body));
+  const id = parseInt(req.params.id, 10) || 0;
+  const p = projectFromBody(req.body);
+  if (!p.name) { flash(req, 'Name is required.'); return res.redirect('/admin/projects'); }
+  if (await versions.ready(db)) {
+    await versions.saveDraft(db, { table: 'projects', rowId: id, action: 'update', data: p, userId: req.session.user.id });
+    flash(req, 'Draft saved. The website hasn\'t changed yet: press Publish when it\'s ready.');
+    return res.redirect('/admin/projects');
+  }
+  await db('projects').where('project_id', id).update(p);
   flash(req, 'Project saved.');
   res.redirect('/admin/projects');
 }));

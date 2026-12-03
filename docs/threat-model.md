@@ -24,7 +24,7 @@ What we protect, from whom, and how. Written for SRCA staff and whoever maintain
 | Clickjacking | Admin site loaded inside a hidden frame | `X-Frame-Options: DENY` |
 | Eavesdropping | Public Wi-Fi in Honiara | HTTPS only: HTTP redirects to HTTPS, HSTS header, certificate from AWS Certificate Manager |
 | Exposing beneficiaries | Photo shared without permission, or a family's house located | Consent recorded per person (a guardian for children); unapproved or withdrawn items never reach the public site; locations rounded to village level (~1 km) |
-| Leaking data to AI services | Inquiry text containing a family's details sent to an AI | Rule: no beneficiary personal information and no photo without consent is sent to any AI service; a person approves every AI output before it leaves SRCA |
+| Leaking data to AI services | Inquiry text containing a family's details sent to an AI | All AI models run on SRCA's own server, so no data goes to an outside AI company. Triage only sees the organization and message, with emails, phones and links removed. A person approves every AI output before it leaves SRCA |
 | Database exposed to the internet | Port 5432 scanned | Security group allows only the web servers (and named developer IPs during the build). **Before launch: remove developer IPs and turn off public access** |
 | Leaked secrets | Password committed to GitHub | `.env` is git-ignored; production passwords live in AWS Secrets Manager and Beanstalk environment properties, never in code |
 | Data loss | Accidental delete, bad update | Daily automated RDS backups (7 days); point-in-time restore; restore tested (see runbook); deletions limited to admins |

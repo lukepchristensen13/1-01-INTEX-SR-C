@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const db = require('../db/knex');
 const { requireRole } = require('../lib/auth');
 const audit = require('../lib/audit');
+const versions = require('../lib/content-versions');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -36,6 +37,7 @@ router.use((req, res, next) => {
 
 // Postgres rejected the data (e.g. a CHECK rule): tell staff in plain words
 function friendly(err) {
+  if (err.friendly) return err.message;
   if (err.code === '23505') return 'That would create a duplicate (the name or title is already used).';
   if (err.code === '23514' || err.code === '22P02' || err.code === '23502') return 'Some values were not valid. Check the numbers and required fields.';
   if (err.code === '23503') return 'That row is still used somewhere else, so it can\'t be removed. Hide it instead.';
@@ -293,7 +295,8 @@ router.get('/content', wrap(async (req, res) => {
       data[name] = await db(name).select(name === 'documents' ? [...cols, db.raw('data IS NOT NULL AS uploaded')] : cols).orderBy(cfg.order);
     }
   }
-  res.render('admin/content', { title: 'Public info', tables: TABLES, data, open: req.query.open || '' });
+  const drafts = !isPreview() && await versions.ready(db) ? await versions.overview(db, Object.keys(TABLES)) : null;
+  res.render('admin/content', { title: 'Public info', tables: TABLES, data, open: req.query.open || '', drafts });
 }));
 
 router.post('/content/:table', EDIT, wrap(async (req, res, next) => {
@@ -302,6 +305,11 @@ router.post('/content/:table', EDIT, wrap(async (req, res, next) => {
   const { row, errors } = readRow(cfg, req.body);
   if (req.params.table === 'documents' && !row.file_path) errors.push('Give a file path, or use "Upload a PDF" instead.');
   if (errors.length) { flash(req, errors.join(' ')); return res.redirect(`/admin/content?open=${req.params.table}`); }
+  if (await versions.ready(db)) {
+    await versions.saveDraft(db, { table: req.params.table, rowId: null, action: 'create', data: row, userId: req.session.user.id });
+    flash(req, `Saved as a draft in ${cfg.label}. Press Publish to put it on the website.`);
+    return res.redirect(`/admin/content?open=${req.params.table}`);
+  }
   try { await db(req.params.table).insert(row); flash(req, `Added to ${cfg.label}.`); } catch (err) {
     if (!friendly(err)) throw err; flash(req, friendly(err));
   }
@@ -320,17 +328,19 @@ router.post('/content/documents/upload', EDIT,
       return res.status(400).json({ error: 'Please choose a PDF file (8 MB or smaller).' });
     }
     if (!title || !TABLES.documents.fields[1][3].includes(type)) return res.status(400).json({ error: 'Enter a title and type first.' });
+    const drafts = await versions.ready(db);
+    const doc = { title, doc_type: type, doc_year: parseInt(req.query.doc_year, 10) || null, summary: String(req.query.summary || '').trim().slice(0, 300) || null };
     try {
-      await db('documents').insert({
-        title, doc_type: type, doc_year: parseInt(req.query.doc_year, 10) || null,
-        summary: String(req.query.summary || '').trim().slice(0, 300) || null,
-        data: buf, size_kb: Math.ceil(buf.length / 1024), is_published: true,
-      });
+      // With drafts on, the PDF is stored hidden and a draft "publish this document" waits for an editor
+      const [row] = await db('documents').insert({ ...doc, data: buf, size_kb: Math.ceil(buf.length / 1024), is_published: !drafts }).returning('document_id');
+      if (drafts) {
+        await versions.saveDraft(db, { table: 'documents', rowId: row.document_id ?? row, action: 'update', data: { ...doc, file_path: null, is_published: true }, userId: req.session.user.id });
+      }
     } catch (err) {
       if (!friendly(err)) throw err;
       return res.status(400).json({ error: friendly(err) });
     }
-    req.session.flash = `Uploaded "${title}". It is now on the Accountability page.`;
+    req.session.flash = drafts ? `Uploaded "${title}" as a draft. Press Publish to put it on the Accountability page.` : `Uploaded "${title}". It is now on the Accountability page.`;
     res.json({ ok: true });
   }));
 
@@ -339,8 +349,14 @@ router.post('/content/:table/:id', EDIT, wrap(async (req, res, next) => {
   if (!cfg) return next();
   const { row, errors } = readRow(cfg, req.body);
   if (errors.length) { flash(req, errors.join(' ')); return res.redirect(`/admin/content?open=${req.params.table}`); }
+  const id = parseInt(req.params.id, 10) || 0;
+  if (await versions.ready(db)) {
+    await versions.saveDraft(db, { table: req.params.table, rowId: id, action: 'update', data: row, userId: req.session.user.id });
+    flash(req, 'Draft saved. The website hasn\'t changed yet: press Publish when it\'s ready.');
+    return res.redirect(`/admin/content?open=${req.params.table}#row-${req.params.table}-${id}`);
+  }
   try {
-    await db(req.params.table).where(cfg.key, parseInt(req.params.id, 10) || 0).update(row);
+    await db(req.params.table).where(cfg.key, id).update(row);
     flash(req, `Saved. The public site shows the change right away.`);
   } catch (err) { if (!friendly(err)) throw err; flash(req, friendly(err)); }
   res.redirect(`/admin/content?open=${req.params.table}`);
@@ -349,11 +365,45 @@ router.post('/content/:table/:id', EDIT, wrap(async (req, res, next) => {
 router.post('/content/:table/:id/delete', ADMIN, wrap(async (req, res, next) => {
   const cfg = TABLES[req.params.table];
   if (!cfg || cfg.noDelete) return next();
+  const id = parseInt(req.params.id, 10) || 0;
+  if (await versions.ready(db)) {
+    const current = await db(req.params.table).where(cfg.key, id).first(cfg.fields.map((f) => f[0]));
+    if (current) await versions.saveDraft(db, { table: req.params.table, rowId: id, action: 'delete', data: current, userId: req.session.user.id });
+    flash(req, 'Deletion saved as a draft. Press Publish to remove it from the website.');
+    return res.redirect(`/admin/content?open=${req.params.table}`);
+  }
   try {
-    await db(req.params.table).where(cfg.key, parseInt(req.params.id, 10) || 0).del();
+    await db(req.params.table).where(cfg.key, id).del();
     flash(req, 'Deleted.');
   } catch (err) { if (!friendly(err)) throw err; flash(req, friendly(err)); }
   res.redirect(`/admin/content?open=${req.params.table}`);
+}));
+
+// ---------- Drafts: publish, discard, restore an old version ----------
+// Shared by Public info and Projects & businesses. "back" says which screen to return to.
+const backTo = (req, table) => (table === 'projects' ? '/admin/projects' : `/admin/content?open=${table}`);
+
+router.post('/versions/:vid/publish', EDIT, wrap(async (req, res) => {
+  const v = await db('content_versions').where('version_id', parseInt(req.params.vid, 10) || 0).first();
+  if (!v) return res.redirect('/admin/content');
+  try {
+    const done = await versions.publish(db, v.version_id, req.session.user.id);
+    flash(req, done ? (done.action === 'delete' ? 'Published: removed from the website.' : 'Published. The website now shows this version.') : 'That draft was already published or discarded.');
+  } catch (err) { if (!friendly(err)) throw err; flash(req, friendly(err)); }
+  res.redirect(backTo(req, v.table_name));
+}));
+router.post('/versions/:vid/discard', EDIT, wrap(async (req, res) => {
+  const v = await db('content_versions').where('version_id', parseInt(req.params.vid, 10) || 0).first();
+  if (!v) return res.redirect('/admin/content');
+  await versions.discard(db, v.version_id);
+  flash(req, 'Draft discarded. The website is unchanged.');
+  res.redirect(backTo(req, v.table_name));
+}));
+router.post('/versions/:vid/restore', EDIT, wrap(async (req, res) => {
+  const r = await versions.restore(db, parseInt(req.params.vid, 10) || 0, req.body.which === 'previous' ? 'previous' : 'version', req.session.user.id);
+  if (!r) { flash(req, 'That version can\'t be restored.'); return res.redirect('/admin/content'); }
+  flash(req, 'Old version copied into a draft. Check it, then press Publish.');
+  res.redirect(backTo(req, r.table));
 }));
 
 // ======================================================================

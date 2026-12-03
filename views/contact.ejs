@@ -35,14 +35,33 @@
         <label>Name<input name="full_name" autocomplete="name" required value="<%= values.full_name || '' %>"></label>
         <label>Email<input name="email" type="email" autocomplete="email" required value="<%= values.email || '' %>"></label>
         <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></label>
-        <label>Organization and role (optional)<input name="organization" value="<%= values.organization || '' %>"></label>
-        <label class="full">Country or state<input name="country" autocomplete="country-name" required value="<%= values.country || '' %>"></label>
+        <label>Organization and role <span class="small" data-org="any">(required for organizations)</span><span class="small" data-org="req" hidden>(required)</span><span class="small" data-org="opt" hidden>(optional)</span><input name="organization" autocomplete="organization" value="<%= values.organization || '' %>"></label>
+        <label class="full" data-show-for="university">University and program <span class="small">(universities only)</span><input name="university_program" maxlength="160" placeholder="e.g. BYU, Information Systems" value="<%= values.university_program || '' %>"></label>
+        <label class="full">Country or state
+          <select name="country" autocomplete="country-name" required>
+            <option value="">Choose one</option>
+            <optgroup label="United States"><% options.US_STATES.forEach(st => { const val = st + ', USA'; %><option value="<%= val %>" <%= values.country === val ? 'selected' : '' %>><%= st %></option><% }) %></optgroup>
+            <optgroup label="Other countries"><% options.COUNTRIES.forEach(c => { %><option value="<%= c %>" <%= values.country === c ? 'selected' : '' %>><%= c %></option><% }) %></optgroup>
+          </select>
+        </label>
         <fieldset class="full"><legend>Which areas interest you?</legend>
           <% const chosen = [].concat(values.pillars || []).map(String); %>
           <% pillars.forEach(p => { %>
             <label class="check"><input type="checkbox" name="pillars" value="<%= p.pillar_id %>" <%= chosen.includes(String(p.pillar_id)) ? 'checked' : '' %>><%= p.name %></label>
           <% }) %>
         </fieldset>
+        <fieldset class="full"><legend>What kind of support?</legend>
+          <% const support = [].concat(values.support_types || []); %>
+          <% Object.entries(options.SUPPORT_TYPES).forEach(([k, label]) => { %>
+            <label class="check"><input type="checkbox" name="support_types" value="<%= k %>" <%= support.includes(k) ? 'checked' : '' %>><%= label %></label>
+          <% }) %>
+        </fieldset>
+        <label class="full" data-show-for="donor funder">Giving range <span class="small">(donors and funders only)</span>
+          <select name="giving_range">
+            <option value="">Choose one</option>
+            <% Object.entries(options.GIVING_RANGES).forEach(([k, label]) => { %><option value="<%= k %>" <%= values.giving_range === k ? 'selected' : '' %>><%= label %></option><% }) %>
+          </select>
+        </label>
         <label class="full">Message<textarea name="message" rows="5" required><%= values.message || '' %></textarea></label>
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
         <input type="hidden" name="source_page" value="<%= values.source_page || '' %>">
@@ -53,4 +72,5 @@
     </div>
   </div></section>
 </main>
+<script src="/js/contact-form.js" defer></script>
 <%- include('partials/footer') %>

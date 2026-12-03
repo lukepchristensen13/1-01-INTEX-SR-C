@@ -1,7 +1,10 @@
 <%- include('_top') %>
 <section class="page-heading">
-  <div><p class="eyebrow">Website Management</p><h1>Public Information</h1><p class="page-subtitle">Edit the pillar pages, About, Contact, and Accountability content. Saved changes appear on the public website.</p></div>
+  <div><p class="eyebrow">Website Management</p><h1>Public Information</h1><p class="page-subtitle">Edit the pillar pages, About, Contact, and Accountability content. <% if (locals.drafts) { %>Changes are saved as drafts; an editor or admin publishes them to the website.<% } else { %>Saved changes appear on the public website.<% } %></p></div>
 </section>
+<% if (locals.drafts) { const waiting = Object.values(drafts).reduce((n, g) => n + g.count, 0); if (waiting) { %>
+  <div class="attention"><div class="attention-content"><span class="attention-icon" aria-hidden="true">!</span><span><strong><%= waiting %> draft<%= waiting === 1 ? '' : 's' %> waiting to be published.</strong> Look for the yellow "Draft" labels below.</span></div></div>
+<% } } %>
 <%
   // One generic editor for every table described in routes/admin-extra.js (TABLES)
   function input(f, row, idPrefix) {
@@ -18,29 +21,61 @@
       <label class="field-label" for="<%= id %>"><%= label %><input id="<%= id %>" name="<%= col %>" <%= type === 'number' ? 'type="number" step="any"' : '' %> <%= extra ? `maxlength="${extra}"` : '' %> <%= required ? 'required' : '' %> value="<%= v ?? '' %>"></label>
 <%  }
   }
+  const when = (d) => new Date(d).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  // Publish / discard buttons for one draft
+  function draftActions(d, label) { %>
+    <div class="draft-bar" role="group" aria-label="<%= label %>">
+      <span class="small">Draft by <%= d.author || 'staff' %>, <%= when(d.created_at) %>. Not on the website yet.</span>
+      <% if (canEdit) { %>
+        <form method="post" action="/admin/versions/<%= d.version_id %>/publish"><button class="btn btn--green btn--small" type="submit">Publish<span class="visually-hidden"> <%= label %></span></button></form>
+        <form method="post" action="/admin/versions/<%= d.version_id %>/discard"><button class="btn btn--outline btn--small" type="submit">Discard<span class="visually-hidden"> draft of <%= label %></span></button></form>
+      <% } %>
+    </div>
+<% }
   const summaryOf = (name, r) => r.full_name || r.name || r.title || r.category && `${r.fiscal_year} · ${r.category}` || `#${r[tables[name].key]}`;
 %>
 
-<% Object.entries(tables).forEach(([name, cfg]) => { const rows = data[name] || []; %>
+<% Object.entries(tables).forEach(([name, cfg]) => { const rows = data[name] || []; const dg = locals.drafts ? drafts[name] : null; %>
   <details class="card admin-content-group" style="padding:16px 20px;margin-bottom:14px" <%= open === name ? 'open' : '' %> id="t-<%= name %>">
-    <summary style="font-size:1.15rem"><%= cfg.label %> <span class="small">(<%= rows.length %>)</span></summary>
+    <summary style="font-size:1.15rem"><%= cfg.label %> <span class="small">(<%= rows.length %>)</span><% if (dg && dg.count) { %> <span class="badge badge--draft"><%= dg.count %> draft<%= dg.count === 1 ? '' : 's' %></span><% } %></summary>
     <p class="small" style="margin-top:10px"><%= cfg.help %></p>
 
-    <% rows.forEach(r => { const key = r[cfg.key]; %>
-      <details style="border-top:1px solid var(--line);padding:10px 0">
-        <summary><%= summaryOf(name, r) %><% if (r.is_active === false || r.is_published === false) { %> <span class="badge">hidden</span><% } %><% if (r.uploaded) { %> <span class="badge">uploaded PDF</span><% } %></summary>
-        <% if (canEdit) { %>
+    <% (dg ? dg.newRows : []).forEach(d => { %>
+      <div style="border-top:1px solid var(--line);padding:10px 0">
+        <strong><%= summaryOf(name, d.data) %></strong> <span class="badge badge--draft">New · draft</span>
+        <% draftActions(d, summaryOf(name, d.data)) %>
+      </div>
+    <% }) %>
+
+    <% rows.forEach(r => { const key = r[cfg.key]; const draft = dg && dg.byRow[key]; const hist = (dg && dg.history[key]) || [];
+         const shown = draft && draft.action === 'update' ? { ...r, ...draft.data } : r; %>
+      <details style="border-top:1px solid var(--line);padding:10px 0" id="row-<%= name %>-<%= key %>" <%= draft && open === name ? 'open' : '' %>>
+        <summary><%= summaryOf(name, r) %><% if (r.is_active === false || r.is_published === false) { %> <span class="badge">hidden</span><% } %><% if (r.uploaded) { %> <span class="badge">uploaded PDF</span><% } %><% if (draft) { %> <span class="badge badge--draft"><%= draft.action === 'delete' ? 'Draft: remove' : 'Draft' %></span><% } %></summary>
+        <% if (draft) draftActions(draft, summaryOf(name, r)) %>
+        <% if (canEdit && !(draft && draft.action === 'delete')) { %>
           <form method="post" action="/admin/content/<%= name %>/<%= key %>" class="form" style="margin-top:12px">
-            <% cfg.fields.forEach(f => input(f, r, `${name}-${key}`)) %>
-            <div class="btn-row" style="grid-column:1/-1"><button class="btn btn--green" type="submit">Save</button></div>
+            <% cfg.fields.forEach(f => input(f, shown, `${name}-${key}`)) %>
+            <div class="btn-row" style="grid-column:1/-1"><button class="btn btn--green" type="submit"><%= locals.drafts ? (draft ? 'Update Draft' : 'Save Draft') : 'Save' %></button></div>
           </form>
           <% if (isAdmin && !cfg.noDelete) { %>
             <form method="post" action="/admin/content/<%= name %>/<%= key %>/delete" style="margin-top:8px" onsubmit="return confirm('Delete this permanently? To just take it off the site, untick the show/published box instead.')">
               <button class="btn btn--outline" type="submit">Delete</button>
             </form>
           <% } %>
-        <% } else { %>
+        <% } else if (!canEdit) { %>
           <dl style="margin:10px 0 0"><% cfg.fields.forEach(f => { %><dt class="small"><%= f[1] %></dt><dd style="margin:0 0 6px"><%= String(r[f[0]] ?? '') %></dd><% }) %></dl>
+        <% } %>
+        <% if (hist.length) { %>
+          <details class="version-history"><summary>Version history (<%= hist.length %>)</summary>
+            <ol>
+              <% hist.forEach((h, i) => { %>
+                <li><span><%= h.action === 'create' ? 'Created' : 'Updated' %> <%= when(h.published_at) %> by <%= h.publisher || 'staff' %><%= i === 0 ? ' (live now)' : '' %></span>
+                  <% if (canEdit && i > 0) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><button class="link-button" type="submit">Restore this version</button></form><% } %>
+                  <% if (canEdit && i === hist.length - 1 && h.hasPrevious) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><input type="hidden" name="which" value="previous"><button class="link-button" type="submit">Restore the version before this</button></form><% } %>
+                </li>
+              <% }) %>
+            </ol>
+          </details>
         <% } %>
       </details>
     <% }) %>
@@ -50,7 +85,7 @@
         <summary>+ Add to <%= cfg.label.toLowerCase() %></summary>
         <form method="post" action="/admin/content/<%= name %>" class="form" style="margin-top:12px">
           <% cfg.fields.forEach(f => input(f, null, `${name}-new`)) %>
-          <div style="grid-column:1/-1"><button class="btn btn--green" type="submit">Add</button></div>
+          <div style="grid-column:1/-1"><button class="btn btn--green" type="submit"><%= locals.drafts ? 'Save as Draft' : 'Add' %></button></div>
         </form>
       </details>
     <% } %>

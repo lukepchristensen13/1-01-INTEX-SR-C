@@ -214,8 +214,11 @@ app.listen(port, async () => {
   const transcribe = require('./lib/transcribe');
   transcribe.start(db);
   // Photo checks: fingerprint, dark/blurry, and (PHOTO_PRIVACY_CHECK=true) people the officer didn't mention
+  const triage = require('./lib/triage');
+  triage.start(db);
   const photoCheck = require('./lib/photo-check');
   photoCheck.start(db);
   if (photoCheck.status().peopleCheck) console.log(`Photo privacy check on (${photoCheck.status().model}).`);
   if (transcribe.status().enabled) console.log(`Voice transcripts on (${transcribe.status().model}).`);
+  console.log(triage.status().aiEnabled ? `Inquiry triage on (rules + ${triage.status().model}).` : 'Inquiry triage on (rules only).');
 });

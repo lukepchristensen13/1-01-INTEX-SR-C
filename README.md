@@ -45,7 +45,7 @@ Open http://localhost:3000. Every page shows sample data. Any email/password log
    ```
 5. Run `npm run db:check`. It says **Connected** and lists every table and column as **OK**.
 
-> **Already have a database with data in it** (like the shared AWS one)? Don't re-run `schema.sql`, which deletes everything. Run `npm run db:migrate` instead: it adds only the new tables and columns from `db/migrations/` (including the field app's photo-resume, two-versions, shared-phone and voice tables) and is safe to run again.
+> **Already have a database with data in it** (like the shared AWS one)? Don't re-run `schema.sql`, which deletes everything. Run `npm run db:migrate` instead: it adds only the new tables and columns from `db/migrations/` (including the field app's photo-resume, two-versions, shared-phone and voice tables, AI triage and content drafts) and is safe to run again.
 
 > Want a teammate's or a cloud database instead? Set `DATABASE_URL=postgres://user:pass@host:5432/srca` in `.env` and it takes priority.
 

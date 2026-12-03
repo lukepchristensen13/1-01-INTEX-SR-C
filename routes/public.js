@@ -14,6 +14,9 @@ const isPreview = () => process.env.SRCA_PREVIEW === '1';
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
+const OPTIONS = require('../lib/inquiry-options');
+const triage = require('../lib/triage');
+
 const INQUIRY_TYPES = {
   donor: 'Individual donor', funder: 'Foundation or funder', university: 'University',
   business: 'Business or NGO', volunteer: 'Volunteer or mentor', other: 'Other',
@@ -99,7 +102,9 @@ router.post('/privacy-ok', (req, res) => {
 router.get('/contact', wrap(async (req, res) => {
   const [pillars, contacts] = await Promise.all([db('pillars').orderBy('pillar_id'), site.getContacts()]);
   const type = INQUIRY_TYPES[req.query.type] ? req.query.type : '';
-  res.render('contact', { title: 'Contact us', pillars, contacts, types: INQUIRY_TYPES, values: { inquiry_type: type }, errors: [], sent: req.query.sent === '1' });
+  // Remember which page sent them here (e.g. /get-involved/donors), stored as "source page"
+  const from = (req.get('referer') || '').replace(/^https?:\/\/[^/]+/, '');
+  res.render('contact', { title: 'Contact us', pillars, contacts, types: INQUIRY_TYPES, values: { inquiry_type: type, source_page: from.startsWith('/') ? from : '' }, errors: [], sent: req.query.sent === '1', options: OPTIONS });
 }));
 
 // Very small in-memory rate limit: 5 messages per hour per visitor
@@ -121,17 +126,26 @@ router.post('/contact', wrap(async (req, res) => {
   if (!INQUIRY_TYPES[v.inquiry_type]) errors.push('Tell us who you are.');
   if (!String(v.full_name || '').trim()) errors.push('Enter your name.');
   if (!/^\S+@\S+\.\S+$/.test(String(v.email || ''))) errors.push('Enter a valid email.');
-  if (!String(v.country || '').trim()) errors.push('Enter your country or state.');
+  if (!OPTIONS.PLACES.has(String(v.country || ''))) errors.push('Choose your country or state.');
+  if (OPTIONS.ORG_REQUIRED.includes(v.inquiry_type) && !String(v.organization || '').trim()) errors.push('Enter your organization and role.');
+  const pillarIds = [].concat(v.pillars || []).map((x) => parseInt(x, 10)).filter(Boolean);
+  if (!pillarIds.length) errors.push('Choose at least one area that interests you.');
+  const supportTypes = [...new Set([].concat(v.support_types || []).filter((x) => OPTIONS.SUPPORT_TYPES[x]))];
+  if (!supportTypes.length) errors.push('Choose at least one type of support.');
+  const givingRange = OPTIONS.GIVING_TYPES.includes(v.inquiry_type) && OPTIONS.GIVING_RANGES[v.giving_range] ? v.giving_range : null;
+  if (OPTIONS.GIVING_TYPES.includes(v.inquiry_type) && !givingRange) errors.push('Choose a giving range.');
+  const program = v.inquiry_type === 'university' ? String(v.university_program || '').trim().slice(0, 160) : '';
+  if (v.inquiry_type === 'university' && !program) errors.push('Enter your university and program.');
   if (!String(v.message || '').trim()) errors.push('Write a short message.');
   if (!v.consent_to_contact) errors.push('Please agree to be contacted so we can reply.');
   if (tooMany(req.ip)) errors.push('Too many messages from your connection. Please try again later.');
 
   if (errors.length) {
     const [pillars, contacts] = await Promise.all([db('pillars').orderBy('pillar_id'), site.getContacts()]);
-    return res.status(400).render('contact', { title: 'Contact us', pillars, contacts, types: INQUIRY_TYPES, values: v, errors, sent: false });
+    return res.status(400).render('contact', { title: 'Contact us', pillars, contacts, types: INQUIRY_TYPES, values: v, errors, sent: false, options: OPTIONS });
   }
 
-  await db.transaction(async (trx) => {
+  const newId = await db.transaction(async (trx) => {
     const [row] = await trx('inquiries').insert({
       inquiry_type: v.inquiry_type,
       full_name: v.full_name.trim().slice(0, 120),
@@ -143,11 +157,17 @@ router.post('/contact', wrap(async (req, res) => {
       newsletter_opt_in: Boolean(v.newsletter_opt_in),
       consent_to_contact: true,
       source_page: (v.source_page || req.get('referer') || '/contact').slice(0, 200),
+      giving_range: givingRange,
+      university_program: program || null,
     }).returning('inquiry_id');
     const id = row.inquiry_id ?? row;
-    const pillarIds = [].concat(v.pillars || []).map((x) => parseInt(x, 10)).filter(Boolean);
-    if (pillarIds.length) await trx('inquiry_pillars').insert(pillarIds.map((p) => ({ inquiry_id: id, pillar_id: p })));
+    const validPillars = await trx('pillars').whereIn('pillar_id', pillarIds).pluck('pillar_id');
+    if (validPillars.length) await trx('inquiry_pillars').insert(validPillars.map((p) => ({ inquiry_id: id, pillar_id: p })));
+    await trx('inquiry_support_types').insert(supportTypes.map((t) => ({ inquiry_id: id, support_type: t })));
+    return id;
   });
+  // AI triage runs in the background: the visitor never waits for it
+  triage.kick(newId);
   res.redirect('/contact?sent=1');
 }));
 
