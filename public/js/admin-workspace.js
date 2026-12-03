@@ -4,16 +4,6 @@
   const sidebarBackdrop = document.querySelector('.admin-sidebar-backdrop');
   const mobileViewport = window.matchMedia('(max-width: 930px)');
 
-  document.querySelectorAll('.admin-nav-group-toggle').forEach((toggle) => {
-    const group = document.getElementById(toggle.getAttribute('aria-controls'));
-    if (!group) return;
-    toggle.addEventListener('click', () => {
-      const expanded = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', String(!expanded));
-      group.hidden = expanded;
-    });
-  });
-
   const setSidebarOpen = (open) => {
     if (!sidebar || !mobileMenu || !sidebarBackdrop) return;
     sidebar.classList.toggle('is-open', open);
