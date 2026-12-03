@@ -24,30 +24,36 @@
     </div>
     <nav class="admin-nav" aria-label="Admin">
       <% const workspaceActive = ['/admin', '/admin/entries', '/admin/inquiries'].some(href => href === '/admin' ? path === '/admin' || path === '/admin/' : path.startsWith(href)); %>
-      <button class="admin-nav-label admin-nav-group-toggle" type="button" aria-expanded="<%= workspaceActive %>" aria-controls="admin-nav-workspace"><span>Workspace</span><span class="nav-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
-      <div class="admin-nav-group" id="admin-nav-workspace" <%- workspaceActive ? '' : 'hidden' %>>
+      <details class="admin-nav-section" <%- workspaceActive ? 'open' : '' %>>
+      <summary class="admin-nav-label admin-nav-group-toggle"><span>Workspace</span><span class="nav-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></summary>
+      <div class="admin-nav-group" id="admin-nav-workspace">
       <% [['/admin', 'Dashboard', 'OV'], ['/admin/entries', 'Field Entries', 'FE'], ['/admin/inquiries', 'Inquiries', 'IN']].forEach(([href, label, mark]) => { %>
         <a href="<%= href %>" <%- (href === '/admin' ? (path === '/admin' || path === '/admin/') : path.startsWith(href)) ? 'aria-current="page"' : '' %>>
           <span class="nav-mark" aria-hidden="true"><%= mark %></span><span><%= label %></span>
         </a>
       <% }) %>
       </div>
+      </details>
       <% const organizationActive = ['/admin/projects', '/admin/university', '/admin/content'].some(href => path.startsWith(href)); %>
-      <button class="admin-nav-label admin-nav-label--section admin-nav-group-toggle" type="button" aria-expanded="<%= organizationActive %>" aria-controls="admin-nav-organization"><span>Organization</span><span class="nav-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
-      <div class="admin-nav-group" id="admin-nav-organization" <%- organizationActive ? '' : 'hidden' %>>
+      <details class="admin-nav-section" <%- organizationActive ? 'open' : '' %>>
+      <summary class="admin-nav-label admin-nav-label--section admin-nav-group-toggle"><span>Organization</span><span class="nav-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></summary>
+      <div class="admin-nav-group" id="admin-nav-organization">
       <% [['/admin/projects', 'Projects & Businesses', 'PB'], ['/admin/university', 'University Board', 'UB'], ['/admin/content', 'Public Information', 'PI']].forEach(([href, label, mark]) => { %>
         <a href="<%= href %>" <%- path.startsWith(href) ? 'aria-current="page"' : '' %>>
           <span class="nav-mark" aria-hidden="true"><%= mark %></span><span><%= label %></span>
         </a>
       <% }) %>
       </div>
+      </details>
       <% if (isAdmin) { %>
         <% const administrationActive = ['/admin/users', '/admin/audit'].some(href => path.startsWith(href)); %>
-        <button class="admin-nav-label admin-nav-label--section admin-nav-group-toggle" type="button" aria-expanded="<%= administrationActive %>" aria-controls="admin-nav-administration"><span>Administration</span><span class="nav-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
-        <div class="admin-nav-group" id="admin-nav-administration" <%- administrationActive ? '' : 'hidden' %>>
+        <details class="admin-nav-section" <%- administrationActive ? 'open' : '' %>>
+        <summary class="admin-nav-label admin-nav-label--section admin-nav-group-toggle"><span>Administration</span><span class="nav-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></summary>
+        <div class="admin-nav-group" id="admin-nav-administration">
         <a href="/admin/users" <%- path.startsWith('/admin/users') ? 'aria-current="page"' : '' %>><span class="nav-mark" aria-hidden="true">SA</span><span>Staff Accounts</span></a>
         <a href="/admin/audit" <%- path.startsWith('/admin/audit') ? 'aria-current="page"' : '' %>><span class="nav-mark" aria-hidden="true">AL</span><span>Audit Log</span></a>
         </div>
+        </details>
       <% } %>
       <div class="admin-nav-group admin-nav-group--account"><a href="/admin/mfa" <%- path.startsWith('/admin/mfa') ? 'aria-current="page"' : '' %>><span class="nav-mark" aria-hidden="true">2S</span><span>Two-Step Login</span></a></div>
     </nav>
