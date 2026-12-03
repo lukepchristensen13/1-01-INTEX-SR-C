@@ -11,13 +11,13 @@
   const next = {
     'basic-needs': ['Fund a water tank or home repair', '/get-involved/donors'],
     education: ['Sponsor a student, or bring a university team', '/get-involved/universities'],
-    jobs: ['Partner with an SRCA business', '/get-involved/businesses'],
+    jobs: ['Partner with a Solomon Rise & Care business', '/get-involved/businesses'],
   }[pillar.slug] || ['Get involved', '/get-involved'];
 %>
 <main id="main">
   <section class="photo-hero" style="background-image:linear-gradient(90deg,rgba(11,30,70,.9),rgba(11,30,70,.55)),url(<%= pillar.image || '/img/beach.jpg' %>)">
     <div class="wrap">
-      <p class="crumbs"><a href="/our-work">Our work</a> / <%= pillar.name %></p>
+      <%- include("partials/back-link", { href: "/our-work", label: "Back to Our Work" }) %>
       <h1><%= pillar.name %></h1>
       <p><%= pillar.tagline || pillar.summary %></p>
     </div>
@@ -37,7 +37,7 @@
           <div class="stat"><div class="num"><%= n %></div><div><%= label %></div></div>
         <% }) %>
       </div>
-      <p class="small" style="margin-top:10px">Counted from field entries checked and approved by SRCA staff<%= results.asOf ? ` · as of ${fmtDate(results.asOf)}` : '' %>. <a href="/accountability">How we count</a></p>
+      <p class="small" style="margin-top:10px">Counted from field entries checked and approved by Solomon Rise &amp; Care staff<%= results.asOf ? ` · as of ${fmtDate(results.asOf)}` : '' %>. <a href="/accountability">How we count</a></p>
     </div>
   </div></section>
 

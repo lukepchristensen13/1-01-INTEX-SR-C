@@ -266,7 +266,7 @@
       <label class="field">Assign Owner<select name="owner_user_id"><option value="">Unassigned</option><% staff.forEach((person) => { %><option value="<%= person.user_id %>"><%= person.full_name %></option><% }) %></select></label>
       <label class="field">Starting Status<select name="status"><option value="new">New</option><option value="contacted">Contacted</option><option value="in_conversation">In Conversation</option></select></label>
       <label class="field full">Inquiry Message<textarea name="message" rows="4" maxlength="4000" required></textarea></label>
-      <label class="consent-check field full"><input type="checkbox" name="consent_to_contact" value="true" required><span>I confirm this contact has agreed to be contacted by SRCA.</span></label>
+      <label class="consent-check field full"><input type="checkbox" name="consent_to_contact" value="true" required><span>I confirm this contact has agreed to be contacted by Solomon Rise &amp; Care.</span></label>
       <label class="consent-check field full"><input type="checkbox" name="newsletter_opt_in" value="true"><span>The contact opted in to newsletter updates.</span></label>
     </div>
     <div class="inquiry-dialog-footer"><button class="btn btn--outline" type="button" data-dialog-close>Cancel</button><button class="btn btn--green" type="submit">Create Record</button></div>

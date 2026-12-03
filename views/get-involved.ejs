@@ -1,9 +1,11 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
 <main id="main">
-  <section class="page-hero"><div class="wrap">
+  <section class="page-hero page-hero--photo" style="--hero-image:url(/img/community-village.webp)"><div class="wrap">
+    <%- include("partials/back-link", { href: "/", label: "Back to Home" }) %>
+    <p class="eyebrow">Join Our Work</p>
     <h1>Get involved</h1>
-    <p>Pick the path that fits you. Each one ends with a short form that goes straight to a real person at SRCA.</p>
+    <p>Pick the path that fits you. Each one ends with a short form that goes straight to a real person at Solomon Rise &amp; Care.</p>
   </div></section>
   <section class="section"><div class="wrap grid">
     <a class="card path-card" href="/get-involved/donors">
@@ -16,7 +18,7 @@
     </a>
     <a class="card path-card" href="/get-involved/businesses">
       <img src="/img/business-class.jpg" alt="" loading="lazy" width="720" height="380">
-      <div class="card__body"><p class="eyebrow">Companies &amp; NGOs</p><h2 class="card-title">Businesses and NGOs</h2><p>Partner with an SRCA business, offer expertise or mentoring, or donate equipment and supplies.</p><span class="go">Partner with us →</span></div>
+      <div class="card__body"><p class="eyebrow">Companies &amp; NGOs</p><h2 class="card-title">Businesses and NGOs</h2><p>Partner with a Solomon Rise &amp; Care business, offer expertise or mentoring, or donate equipment and supplies.</p><span class="go">Partner with us →</span></div>
     </a>
   </div></section>
 </main>

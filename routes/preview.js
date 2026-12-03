@@ -104,7 +104,7 @@ router.get('/admin/inquiries', async (req, res) => {
       : { ...selectedRow, country: 'Not provided', phone: '', source_page: 'Preview data', message: 'No preview message is available for this inquiry.' };
     selectedPillars = selectedRow.pillar_names ? [selectedRow.pillar_names] : [];
     if (selectedRow.inquiry_id === S.inquiryDetail.inquiry_id) {
-      selectedNotes = [{ full_name: 'SRCA Admin', created_at: new Date(), note: 'Sent the annual report. Follow up next week.' }];
+      selectedNotes = [{ full_name: 'Solomon Rise & Care Admin', created_at: new Date(), note: 'Sent the annual report. Follow up next week.' }];
     }
     others = allInquiries.filter((row) => row.email.toLowerCase() === selectedRow.email.toLowerCase() && row.inquiry_id !== selectedRow.inquiry_id);
   }
@@ -136,7 +136,7 @@ async function previewTriage(inq) {
 }
 router.get('/admin/inquiries/:id', (req, res) => res.render('admin/inquiry', {
   title: 'Inquiry', inquiry: S.inquiryDetail, staff: S.staff, pillars: ['Basic needs'], pillarOptions: S.pillars, others: [],
-  notes: [{ full_name: 'SRCA Admin', created_at: new Date(), note: 'Sent the annual report. Follow up next week.' }],
+  notes: [{ full_name: 'Solomon Rise & Care Admin', created_at: new Date(), note: 'Sent the annual report. Follow up next week.' }],
 }));
 router.get('/admin/projects', (req, res) => res.render('admin/projects', { title: 'Projects & businesses', projects: S.projects, pillars: S.pillars }));
 router.get('/admin/users', (req, res) => res.render('admin/users', { title: 'Staff accounts', users: S.users, error: null }));

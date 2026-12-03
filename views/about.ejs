@@ -1,7 +1,9 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
 <main id="main">
-  <section class="page-hero"><div class="wrap">
+  <section class="page-hero page-hero--photo" style="--hero-image:url(/img/community-village.webp)"><div class="wrap">
+    <%- include("partials/back-link", { href: "/", label: "Back to Home" }) %>
+    <p class="eyebrow">Rising Together, Caring Forever</p>
     <h1>About us</h1>
     <p>Rising together, caring forever. Uplifting families in the Solomon Islands by bridging the gap between need and opportunity.</p>
   </div></section>
@@ -11,8 +13,8 @@
     <div>
       <h2>Our story</h2>
       <p>Corey and Janis Lindley started Solomon Rise &amp; Care Association after an 18-month mission in the Solomon Islands for The Church of Jesus Christ of Latter-day Saints. They saw families carrying water every day, homes that couldn't stand a storm, and children missing school because of fees.</p>
-      <p>They founded SRCA so the help would keep going. Corey was CFO of Nu Skin and CFO and CEO of doTERRA. Janis founded Bridle Up Hope Mapleton, an equine-therapy nonprofit.</p>
-      <p>Today about 115 Solomon Islanders do the work. Local Church leaders and Relief Society sisters identify families in genuine need, a committee decides with donors, and SRCA reports to donors every month.</p>
+      <p>They founded Solomon Rise &amp; Care so the help would keep going. Corey was CFO of Nu Skin and CFO and CEO of doTERRA. Janis founded Bridle Up Hope Mapleton, an equine-therapy nonprofit.</p>
+      <p>Today about 115 Solomon Islanders do the work. Local Church leaders and Relief Society sisters identify families in genuine need, a committee decides with donors, and Solomon Rise &amp; Care reports to donors every month.</p>
     </div>
   </div></section>
 
@@ -33,14 +35,14 @@
         <div class="person"><h3><%= m.full_name %></h3><p class="role"><%= m.role %></p><% if (m.bio) { %><p class="small" style="margin:0"><%= m.bio %></p><% } %></div>
       <% }) %>
     </div>
-    <p style="margin-top:16px">Day-to-day work is led by SRCA's local team in Honiara, where about 115 Solomon Islanders are employed.</p>
+    <p style="margin-top:16px">Day-to-day work is led by Solomon Rise &amp; Care's local team in Honiara, where about 115 Solomon Islanders are employed.</p>
   </div></section>
 
   <section class="section section--white" id="legal"><div class="wrap split" style="align-items:flex-start">
     <div>
       <h2>Legal status</h2>
       <p>Solomon Rise &amp; Care Association is a registered charitable trust in the Solomon Islands, <strong>CT 134 of 2026</strong>, established in 2025.</p>
-      <p>Families are identified by local Church leaders and Relief Society sisters, a committee decides with donors, and SRCA reports to donors every month. Accounts are kept on a cash basis.</p>
+      <p>Families are identified by local Church leaders and Relief Society sisters, a committee decides with donors, and Solomon Rise &amp; Care reports to donors every month. Accounts are kept on a cash basis.</p>
       <p><a href="/accountability">Reports, governance documents and where the money goes →</a></p>
     </div>
     <div id="partners">

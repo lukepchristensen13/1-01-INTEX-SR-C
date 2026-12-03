@@ -1,7 +1,9 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
 <main id="main">
-  <section class="page-hero"><div class="wrap">
+  <section class="page-hero page-hero--photo" style="--hero-image:url(/img/home-construction-feature.webp)"><div class="wrap">
+    <%- include("partials/back-link", { href: "/", label: "Back to Home" }) %>
+    <p class="eyebrow">Local Work, Measurable Results</p>
     <h1>Our work</h1>
     <p>Three pillars, one goal: families who can stand on their own. Choose a pillar to see its goals, projects, stories and results.</p>
   </div></section>

@@ -2,6 +2,8 @@
 <%- include('partials/header') %>
 <main id="main">
   <section class="page-hero"><div class="wrap">
+    <%- include("partials/back-link", { href: "/get-involved", label: "Back to Get Involved" }) %>
+    <p class="eyebrow">Contact Our Team</p>
     <h1>Contact us</h1>
     <p>Tell us a little about yourself and how you'd like to help. A real person on our team will reply.</p>
   </div></section>
@@ -66,7 +68,7 @@
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
         <input type="hidden" name="source_page" value="<%= values.source_page || '' %>">
         <label class="check full"><input type="checkbox" name="newsletter_opt_in" value="1" <%= values.newsletter_opt_in ? 'checked' : '' %>>Send me occasional updates</label>
-        <label class="check full"><input type="checkbox" name="consent_to_contact" value="1" required <%= values.consent_to_contact ? 'checked' : '' %>><span>I agree to be contacted by SRCA about my message (<a href="/privacy">privacy policy</a>)</span></label>
+        <label class="check full"><input type="checkbox" name="consent_to_contact" value="1" required <%= values.consent_to_contact ? 'checked' : '' %>><span>I agree to be contacted by Solomon Rise &amp; Care about my message (<a href="/privacy">privacy policy</a>)</span></label>
         <div class="full"><button class="btn btn--green" type="submit">Send message</button></div>
       </form>
     </div>

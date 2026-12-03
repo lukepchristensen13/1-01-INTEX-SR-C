@@ -1,26 +1,28 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
 <main id="main">
-  <section class="page-hero"><div class="wrap">
+  <section class="page-hero page-hero--photo" style="--hero-image:url(/img/village-waterfront.webp)"><div class="wrap">
+    <%- include("partials/back-link", { href: "/", label: "Back to Home" }) %>
+    <p class="eyebrow">Real Projects, Real Places</p>
     <h1>Impact map</h1>
     <p>Every pin is a project our field staff recorded and our team approved. Click a pin to see what was done.</p>
   </div></section>
   <section class="section"><div class="wrap">
-    <div id="impact-map" class="map" data-key="<%= mapsKey %>" data-fit="country" role="region" aria-label="Map of SRCA projects in the Solomon Islands"></div>
+    <div id="impact-map" class="map" data-key="<%= mapsKey %>" data-fit="country" role="region" aria-label="Map of Solomon Rise &amp; Care projects in the Solomon Islands"></div>
     <ul class="map-legend" aria-label="Map key">
       <li><span class="dot" style="background:#1E5BC6"></span>Clean water</li>
       <li><span class="dot" style="background:#123E8C"></span>Home repair</li>
       <li><span class="dot" style="background:#C99700"></span>Education</li>
-      <li><span class="dot" style="background:#2E7D32"></span>SRCA business</li>
+      <li><span class="dot" style="background:#2E7D32"></span>Solomon Rise &amp; Care business</li>
     </ul>
     <p class="small">To protect families, locations are shown at village level, never exact homes.</p>
 
     <h2 id="map-list" style="margin-top:32px">Projects on the map</h2>
     <p class="small">The same projects as the map, as a list.</p>
-    <% const kind = (p) => (p.type === 'business' ? 'SRCA business' : ({ water: 'Clean water', housing: 'Home repair', education: 'Education', humanitarian: 'Emergency help' }[p.category] || 'Project')); %>
+    <% const kind = (p) => (p.type === 'business' ? 'Solomon Rise & Care business' : ({ water: 'Clean water', housing: 'Home repair', education: 'Education', humanitarian: 'Emergency help' }[p.category] || 'Project')); %>
     <% if (points.length) { %>
     <div class="table-wrap"><table>
-      <caption class="visually-hidden">SRCA projects shown on the map</caption>
+      <caption class="visually-hidden">Solomon Rise &amp; Care projects shown on the map</caption>
       <thead><tr><th scope="col">Project</th><th scope="col">Type</th><th scope="col">Place</th><th scope="col">People served</th><th scope="col">Last update</th></tr></thead>
       <tbody>
         <% points.forEach(p => { %>

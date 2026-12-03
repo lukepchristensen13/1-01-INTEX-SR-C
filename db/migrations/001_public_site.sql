@@ -174,7 +174,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id);
 
 UPDATE pillars SET
   tagline = 'Clean water, safe homes and food for families who need it most.',
-  goals   = E'Give every family we serve a water tank, washing sink and toilet at home\nRepair and storm-proof homes for widows, the elderly and single parents\nProvide food support to widows and single mothers with no other help\nUse local SRCA crews for the building, so the work creates jobs too',
+  goals   = E'Give every family we serve a water tank, washing sink and toilet at home\nRepair and storm-proof homes for widows, the elderly and single parents\nProvide food support to widows and single mothers with no other help\nUse local Solomon Rise & Care crews for the building, so the work creates jobs too',
   image   = '/img/tank-women.jpg'
 WHERE slug = 'basic-needs' AND tagline IS NULL;
 
@@ -186,7 +186,7 @@ WHERE slug = 'education' AND tagline IS NULL;
 
 UPDATE pillars SET
   tagline = 'A job first, then a business of their own, then jobs for others.',
-  goals   = E'Start SRCA-owned businesses that hire local people\nTeach real work skills on the job before anyone borrows to start a business\nHelp proven workers start their own businesses\nReach self-sustaining revenue so each business pays its own way',
+  goals   = E'Start Solomon Rise & Care-owned businesses that hire local people\nTeach real work skills on the job before anyone borrows to start a business\nHelp proven workers start their own businesses\nReach self-sustaining revenue so each business pays its own way',
   image   = '/img/crew.jpg'
 WHERE slug = 'jobs' AND tagline IS NULL;
 
@@ -197,9 +197,9 @@ INSERT INTO board_members (full_name, role, bio, sort_order) VALUES
 ON CONFLICT (full_name) DO NOTHING;
 
 INSERT INTO partners (name, partner_type, description, url, status, sort_order) VALUES
- ('The Church of Jesus Christ of Latter-day Saints', 'church', 'Donates water tanks, and SRCA is an authorized provider of its P-13 education funds. Local leaders help find the families most in need.', 'https://www.churchofjesuschrist.org', 'active', 1),
- ('Orchard Charities', 'funder', 'SRCA''s main funder to date.', NULL, 'active', 2),
- ('BYU Pathway Worldwide', 'university', 'Helps SRCA equip and mentor students for further study.', 'https://www.byupathway.edu', 'active', 3),
+ ('The Church of Jesus Christ of Latter-day Saints', 'church', 'Donates water tanks, and Solomon Rise & Care is an authorized provider of its P-13 education funds. Local leaders help find the families most in need.', 'https://www.churchofjesuschrist.org', 'active', 1),
+ ('Orchard Charities', 'funder', 'Solomon Rise & Care''s main funder to date.', NULL, 'active', 2),
+ ('BYU Pathway Worldwide', 'university', 'Helps Solomon Rise & Care equip and mentor students for further study.', 'https://www.byupathway.edu', 'active', 3),
  ('BYU Information Systems', 'university', 'Student teams built this website and field app (INTEX, fall 2026).', 'https://marriott.byu.edu/is/', 'active', 4),
  ('World Vision', 'ngo', 'Exploring the HER Project pilot: women making reusable sanitary pads, with menstrual health education for girls in Makira Province.', 'https://www.worldvision.org', 'in_discussion', 5)
 ON CONFLICT (name) DO NOTHING;
@@ -207,53 +207,53 @@ ON CONFLICT (name) DO NOTHING;
 INSERT INTO contact_people (full_name, role, helps_with, email, phone, location, sort_order)
 SELECT * FROM (VALUES
  ('Corey Lindley', 'Co-founder', 'Donors, foundations and partnerships', 'solomonriseandcare@gmail.com', NULL, 'Utah, USA', 1),
- ('SRCA Honiara office', 'Local team', 'Projects, field visits and families in the Solomon Islands', 'solomonriseandcare@gmail.com', '+677 715 0132', 'Unit F, ACE Compound, Kukum Highway, Honiara', 2)
+ ('Solomon Rise & Care Honiara office', 'Local team', 'Projects, field visits and families in the Solomon Islands', 'solomonriseandcare@gmail.com', '+677 715 0132', 'Unit F, ACE Compound, Kukum Highway, Honiara', 2)
 ) v(full_name, role, helps_with, email, phone, location, sort_order)
 WHERE NOT EXISTS (SELECT 1 FROM contact_people);
 
--- Estimates until SRCA's 2026 accounts close; staff replace them in Admin > Public info.
+-- Estimates until Solomon Rise & Care's 2026 accounts close; staff replace them in Admin > Public info.
 INSERT INTO fund_allocations (fiscal_year, category, pillar_id, amount_usd, is_estimate, note) VALUES
  (2026, 'Water, sanitation & homes', (SELECT pillar_id FROM pillars WHERE slug='basic-needs'), 0, TRUE, 'Tanks, bathrooms, home repairs, food support'),
  (2026, 'Education',                 (SELECT pillar_id FROM pillars WHERE slug='education'),   0, TRUE, 'School fees, uniforms, books, mentoring'),
- (2026, 'Jobs & small business',     (SELECT pillar_id FROM pillars WHERE slug='jobs'),        0, TRUE, 'Starting SRCA businesses and paying local staff'),
+ (2026, 'Jobs & small business',     (SELECT pillar_id FROM pillars WHERE slug='jobs'),        0, TRUE, 'Starting Solomon Rise & Care businesses and paying local staff'),
  (2026, 'Running costs',             NULL,                                                       0, TRUE, 'Office, transport, accounting')
 ON CONFLICT (fiscal_year, category) DO NOTHING;
 
 INSERT INTO documents (title, doc_type, doc_year, summary, file_path, size_kb) VALUES
- ('2026 impact snapshot', 'annual_report', 2026, 'What SRCA did in its first full year, from SRCA program data (November 2026).', '/docs/srca-2026-impact-snapshot.pdf', 84),
+ ('2026 impact snapshot', 'annual_report', 2026, 'What Solomon Rise & Care did in its first full year, from Solomon Rise & Care program data (November 2026).', '/docs/srca-2026-impact-snapshot.pdf', 84),
  ('Governance summary', 'governance', 2026, 'Legal status, board, how families are chosen and how money is approved.', '/docs/srca-governance-summary.pdf', 84),
  ('Consent and safeguarding policy', 'policy', 2026, 'How we ask permission before sharing anyone''s photo or story, including children.', '/docs/srca-consent-safeguarding-policy.pdf', 84),
  ('How we count results', 'policy', 2026, 'Where every number on this website comes from.', '/docs/srca-how-we-count-results.pdf', 84)
 ON CONFLICT (title) DO NOTHING;
 
 INSERT INTO rubric_criteria (name, description, max_points, sort_order) VALUES
- ('Fit with the need', 'The proposal solves the problem SRCA described, for the people SRCA serves.', 25, 1),
+ ('Fit with the need', 'The proposal solves the problem Solomon Rise & Care described, for the people Solomon Rise & Care serves.', 25, 1),
  ('Plan and feasibility', 'Clear steps, realistic timeline and milestones the team can actually deliver.', 25, 2),
  ('Team skills', 'The team has, or has a plan to get, the skills the problem needs.', 20, 3),
  ('Local fit', 'Works with Solomon Islands conditions: cost, slow or no internet, power, language and culture.', 20, 4),
- ('Handoff', 'SRCA staff can keep using the result after the team finishes.', 10, 5)
+ ('Handoff', 'Solomon Rise & Care staff can keep using the result after the team finishes.', 10, 5)
 ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO university_problems (title, pillar_id, summary, details, skills, funding_usd, apply_by, status) VALUES
- ('Business plan for SRCA''s poultry and garden pilot',
+ ('Business plan for Solomon Rise & Care''s poultry and garden pilot',
   (SELECT pillar_id FROM pillars WHERE slug='jobs'),
   'Plan a 6-month farming pilot that sells chickens, pigs and crops in local markets and pays local workers.',
-  E'Poultry demand in the Solomon Islands is high, and one supplier imports all the day-old chicks. SRCA wants to start a farming business it owns, hire community members, and break even within the pilot.\n\nDeliverables: market sizing for Honiara, a 12-month cash-flow forecast, a supply plan for chicks and feed, and a simple weekly tracking sheet the farm manager can fill in on a phone.',
+  E'Poultry demand in the Solomon Islands is high, and one supplier imports all the day-old chicks. Solomon Rise & Care wants to start a farming business it owns, hire community members, and break even within the pilot.\n\nDeliverables: market sizing for Honiara, a 12-month cash-flow forecast, a supply plan for chicks and feed, and a simple weekly tracking sheet the farm manager can fill in on a phone.',
   'Finance, operations, agriculture, Excel', 2000, '2027-02-15', 'open'),
  ('Location and forecast for a café / shave-ice shop',
   (SELECT pillar_id FROM pillars WHERE slug='jobs'),
-  'Help SRCA''s women''s team choose a site and build a forecast for its first retail pilot.',
-  E'The SRCA women''s team is looking for a location outside the hotels, such as Pematina Plaza or the port. Rent quotes are coming in.\n\nDeliverables: a comparison of 3 sites (foot traffic, rent, risks), a break-even forecast, a starting menu with costs, and a hiring and training plan for 4 to 6 local staff.',
+  'Help Solomon Rise & Care''s women''s team choose a site and build a forecast for its first retail pilot.',
+  E'The Solomon Rise & Care women''s team is looking for a location outside the hotels, such as Pematina Plaza or the port. Rent quotes are coming in.\n\nDeliverables: a comparison of 3 sites (foot traffic, rent, risks), a break-even forecast, a starting menu with costs, and a hiring and training plan for 4 to 6 local staff.',
   'Marketing, finance, retail operations', 1500, '2027-02-15', 'open'),
  ('Water tank care guide in pictures',
   (SELECT pillar_id FROM pillars WHERE slug='basic-needs'),
   'Create a picture-based guide so families can keep their tank, sink and toilet clean and working.',
-  E'SRCA has built 105 water and sanitation stations serving 450+ people. Each one needs simple care: cleaning gutters, checking taps, keeping the water safe.\n\nDeliverables: a one-page picture guide that prints cleanly in one color, a short version in Pijin, and a 90-day visit checklist field staff can use in the SRCA field app.',
+  E'Solomon Rise & Care has built 105 water and sanitation stations serving 450+ people. Each one needs simple care: cleaning gutters, checking taps, keeping the water safe.\n\nDeliverables: a one-page picture guide that prints cleanly in one color, a short version in Pijin, and a 90-day visit checklist field staff can use in the Solomon Rise & Care field app.',
   'Design, public health, Pijin', 1000, '2027-03-01', 'open'),
  ('Tracking school fees for 977 students',
   (SELECT pillar_id FROM pillars WHERE slug='education'),
   'Design a simple way to track fee payments, attendance and results for every sponsored student.',
-  E'SRCA keeps 977 children and youth in school by paying fees from nursery to Form 7. Staff need to know which fees are due, who is still attending, and how students are doing, without a laptop or steady internet.\n\nDeliverables: a data model, a mock-up that works on a low-cost Android phone, and a plan for a monthly report to donors.',
+  E'Solomon Rise & Care keeps 977 children and youth in school by paying fees from nursery to Form 7. Staff need to know which fees are due, who is still attending, and how students are doing, without a laptop or steady internet.\n\nDeliverables: a data model, a mock-up that works on a low-cost Android phone, and a plan for a monthly report to donors.',
   'Information systems, database design, UX', 2500, '2027-03-01', 'open')
 ON CONFLICT (title) DO NOTHING;
 

@@ -8,7 +8,9 @@
   const governance = documents.filter(d => ['governance', 'policy'].includes(d.doc_type));
 %>
 <main id="main">
-  <section class="page-hero"><div class="wrap">
+  <section class="page-hero page-hero--photo" style="--hero-image:url(/img/home-repair-feature.webp)"><div class="wrap">
+    <%- include("partials/back-link", { href: "/", label: "Back to Home" }) %>
+    <p class="eyebrow">Trust Through Transparency</p>
     <h1>Accountability</h1>
     <p>Where the money goes, how we're governed, and the reports we share with donors.</p>
   </div></section>
@@ -27,7 +29,7 @@
           <% }) %>
         </div>
         <p class="small" style="margin-top:14px">Total <%= money(total) %>.
-          <%= isEstimate ? `These are SRCA's estimates for ${year}; they are replaced with final figures when the year's accounts close.` : 'Final figures from SRCA\'s accounts.' %></p>
+          <%= isEstimate ? `These are Solomon Rise & Care's estimates for ${year}; they are replaced with final figures when the year's accounts close.` : 'Final figures from Solomon Rise & Care\'s accounts.' %></p>
       <% } else { %>
         <p>Every dollar goes to one of these four areas. The <%= year || 'current' %> amounts will be published here when the year's accounts close.</p>
         <ul class="list-plain">
@@ -38,7 +40,7 @@
 
     <div>
       <h2>How results are counted</h2>
-      <p>Field staff record each visit on the SRCA field app, with GPS and photos. A staff member in our office checks every entry before it counts. The numbers on this website are calculated from approved entries only, and each one shows the date it was last updated.</p>
+      <p>Field staff record each visit on the Solomon Rise &amp; Care field app, with GPS and photos. A staff member in our office checks every entry before it counts. The numbers on this website are calculated from approved entries only, and each one shows the date it was last updated.</p>
       <p>Photos and stories are shared only with the permission of the people in them (a parent or guardian for children), and come down as soon as permission is withdrawn.</p>
       <p><a href="/impact-map">See every project on the map →</a></p>
     </div>
@@ -52,7 +54,7 @@
           <% reports.forEach(d => { %><li><a href="<%= href(d) %>"><strong><%= d.title %></strong> (PDF<%= d.size_kb ? `, ${d.size_kb} KB` : '' %>)</a><% if (d.summary) { %><br><span class="small"><%= d.summary %></span><% } %></li><% }) %>
         </ul>
       <% } else { %><p>Reports will be posted here.</p><% } %>
-      <p class="small" style="margin-top:12px">SRCA also sends a report to its donors every month. <a href="/get-involved/donors">Become a donor</a> to receive them.</p>
+      <p class="small" style="margin-top:12px">Solomon Rise &amp; Care also sends a report to its donors every month. <a href="/get-involved/donors">Become a donor</a> to receive them.</p>
     </div>
     <div>
       <h2>Governance</h2>
