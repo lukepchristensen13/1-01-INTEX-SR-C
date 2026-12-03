@@ -85,4 +85,10 @@
 <% } %>
 </section>
 <% } %>
+<% if (isAdmin) { %>
+<section class="admin-panel form-panel">
+  <div class="panel-heading"><div><p class="eyebrow">Admins Only</p><h2>Delete This Application</h2><p class="panel-caption">Deletes the application with its scores and milestones. Not possible once funding has been released; decline it instead.</p></div></div>
+  <form method="post" action="/admin/university/applications/<%= app.application_id %>/delete" class="delete-form" onsubmit="return confirm('Delete this application with its scores and milestones? This cannot be undone.')"><button class="btn btn--outline btn--danger btn--small" type="submit">Delete Application</button></form>
+</section>
+<% } %>
 <%- include('_bottom') %>

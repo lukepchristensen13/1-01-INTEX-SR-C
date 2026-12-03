@@ -78,3 +78,12 @@ More detail on how triage works and what data it uses: `docs/ai-triage.md`.
 1. Publish an update (section 6).
 2. Approve a field entry (section 2).
 3. Export the CRM (section 5).
+
+## Deleting records (admins only)
+Admins can permanently delete a **field entry** (with its photos, voice notes and consent records), a **project**, a **staff account**, a **university problem** or a **team application**. Each asks you to confirm and is recorded in the audit log.
+To protect SRCA's records, a delete is refused when other records depend on the item, and the message says what to do instead:
+- A project with field reports: set it to **Inactive**.
+- A staff account with history (reports, reviews, inquiries): set it to **Disabled**. You can't delete your own account.
+- A university problem teams have applied to: set its status to **closed**.
+- A team application whose funding has been released: **decline** it.
+To keep a field entry on record but off the website, **reject** it instead of deleting it.
