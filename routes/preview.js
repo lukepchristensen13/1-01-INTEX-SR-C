@@ -14,7 +14,7 @@ router.get('/', (req, res) => res.render('home', { title: 'Home', results: S.res
 // /our-work, /about, /accountability, /get-involved and /university use lib/site-data.js,
 // which returns sample data in preview mode, so they need no routes here.
 router.get('/businesses', (req, res) => res.render('businesses', { title: 'Our businesses', businesses: S.businesses, results: S.results }));
-router.get('/contact', (req, res) => res.render('contact', { title: 'Contact us', pillars: S.pillars, contacts: require('../lib/sample-site').contacts, types: TYPES, values: { inquiry_type: TYPES[req.query.type] ? req.query.type : '' }, errors: [], sent: req.query.sent === '1' }));
+router.get('/contact', (req, res) => res.render('contact', { title: 'Contact us', pillars: S.pillars, contacts: require('../lib/sample-site').contacts, types: TYPES, values: { inquiry_type: TYPES[req.query.type] ? req.query.type : '' }, errors: [], sent: req.query.sent === '1', options: require('../lib/inquiry-options') }));
 router.post('/contact', (req, res) => res.redirect('/contact?sent=1'));
 router.get('/photos/:id', (req, res) => res.redirect(Number(req.params.id) % 2 ? '/img/home-after.jpg' : '/img/elderly.jpg'));
 
@@ -74,7 +74,7 @@ router.get('/admin/entries', (req, res) => {
 });
 router.get('/admin/entries/:id', (req, res) => res.render('admin/entry', { title: 'Entry', entry: S.entryDetail, photos: [{ photo_id: 1, is_public: true }, { photo_id: 2, is_public: true }], consents: S.consents, audio: [], money: require('../lib/money'), transcripts: { enabled: false }, photoCheck: { peopleCheck: false },
   checks: [{ level: 'warn', text: 'People served: 60. Other reports for this project usually say about 6. Check for a typo.' }, { level: 'info', text: 'Photo 2 looks blurry.' }] }));
-router.get('/admin/inquiries', (req, res) => {
+router.get('/admin/inquiries', async (req, res) => {
   const pillarNames = ['Water & sanitation', 'Education', 'Basic needs'];
   const allInquiries = S.inquiries.map((row, index) => ({
     ...row,
@@ -118,8 +118,23 @@ router.get('/admin/inquiries', (req, res) => {
       relationship_count: allInquiries.filter((row) => row.status === 'partner').length,
     },
     selectedInquiry, selectedNotes, selectedPillars, others,
+    triage: selectedInquiry ? await previewTriage(selectedInquiry) : null,
+    triageAccuracy: { type: { reviewed: 12, agreed: 11 }, pillars: { reviewed: 12, agreed: 9 }, value: { reviewed: 12, agreed: 10 }, spam: { reviewed: 12, agreed: 12 }, owner: { reviewed: 9, agreed: 7 } },
+    support: ['funding'], contacts: [], options: require('../lib/inquiry-options'), triageStatus: require('../lib/triage').status(),
   });
-});router.get('/admin/inquiries/:id', (req, res) => res.render('admin/inquiry', {
+});
+// Preview: run real triage (rules, plus the AI model if it loads) on the sample inquiry
+async function previewTriage(inq) {
+  const r = await require('../lib/triage').analyze(inq);
+  const owner = S.staff[0] || null;
+  return {
+    suggested_type: r.type, likely_value: r.value, is_spam: r.isSpam, method: r.method,
+    suggested_owner_id: owner ? owner.user_id : null, owner_name: owner ? owner.full_name : null,
+    pillars: S.pillars.filter((p) => r.pillars.includes(p.slug)).map((p) => ({ pillar_id: p.pillar_id, name: p.name })),
+    reasons: r.reasons.concat(owner ? `${owner.full_name} has the fewest open inquiries` : []).join('\n'), decisions: {},
+  };
+}
+router.get('/admin/inquiries/:id', (req, res) => res.render('admin/inquiry', {
   title: 'Inquiry', inquiry: S.inquiryDetail, staff: S.staff, pillars: ['Basic needs'], pillarOptions: S.pillars, others: [],
   notes: [{ full_name: 'SRCA Admin', created_at: new Date(), note: 'Sent the annual report. Follow up next week.' }],
 }));

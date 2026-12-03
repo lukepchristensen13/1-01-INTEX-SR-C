@@ -32,19 +32,31 @@ For SRCA staff. No technical knowledge needed. The admin site is at **https://YO
 Open the entry → in *Consent* click **Withdraw** next to the person. Every photo from that entry and its story come off the public site immediately.
 
 ## 4. Handle an inquiry
-1. **Inquiries** lists every message from the contact form. Filter by type, status, pillar or owner. Red "late" badges have had no reply.
-2. Open one: assign an **owner**, move the **status** (New → Contacted → In conversation → Partner/Donor → Closed) and add **notes**.
-3. If the same email has written before, the other messages are listed so you can see the history.
+1. **Inquiries** lists every message from the contact form. Filter by type, status, pillar, owner or **AI flag** (likely high value, possible spam, type may be wrong). An **Overdue** badge means it has been New for 5 business days with no reply.
+2. Open one. The **AI Triage Suggestions** box suggests the type, pillars, likely value, whether it's spam, and an owner, with the reasons under **Why these suggestions**.
+   - Press **Use these suggestions** to copy them into the form, change anything that's wrong, then **Save Changes**. Nothing changes until you save.
+   - Whatever you save is logged next to the suggestion. The **AI Triage Accuracy** card at the bottom shows how often the suggestions were kept.
+   - Possible spam is never deleted automatically. Check it, set **Spam Check** to Spam and close the record.
+3. Assign an **owner**, move the **status** (New → Contacted → In conversation → Partner/Donor → Closed) and add **notes**.
+4. **Other Contacts on This Record**: add extra people (e.g. a foundation's finance contact) with **Add a contact**.
+5. If the same email has written before, the other messages are listed so you can see the history.
+6. The record also shows what they told us on the form: support offered, giving range (donors and funders) and university and program.
+
+More detail on how triage works and what data it uses: `docs/ai-triage.md`.
 
 ## 5. Export the CRM (admins)
 **Inquiries** → set filters → **Export CSV**. Opens in Excel or Google Sheets. Every export is recorded in the audit log.
 
 ## 6. Publish an update to the public site (no developer needed)
-**Public info** → open a section → change the text → **Save**. It is live immediately.
+**Public info** → open a section → change the text → **Save Draft**. The website does **not** change yet.
+1. A yellow **Draft** label marks every waiting change, and a banner at the top counts them.
+2. An editor or admin checks the draft and presses **Publish**. Now it's on the website. (**Discard** throws the draft away.)
+3. **Version history** under each item lists every published version, who published it and when. **Restore this version** copies an old version into a draft; publish it to put it back.
+4. **Projects & Businesses** works the same way: new projects and business profiles appear on the website and in the field app once published.
 - **Pillar pages:** tagline, goals (one per line) and photo.
 - **Board & leadership**, **Partners** (use *in discussion* for unconfirmed partnerships), **Contact people** (the first one also shows on the home page).
 - **Where the money goes:** enter each category's amount for the year; untick *Estimate* when the accounts are final.
-- **Reports & governance documents:** fill in title/type/year, choose a PDF and click **Upload**. Untick *Published* to take one down.
+- **Reports & governance documents:** fill in title/type/year, choose a PDF and click **Upload**. It's saved as a draft; press **Publish** to put it on the Accountability page. Untick *Published* to take one down.
 - To hide anything without deleting it, untick **Show on site** / **Published**.
 
 ## 7. University project board

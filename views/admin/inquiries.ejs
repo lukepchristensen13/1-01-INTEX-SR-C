@@ -10,7 +10,7 @@
   };
   const paramsFor = (selected) => {
     const params = new URLSearchParams();
-    ['q', 'type', 'status', 'pillar', 'owner'].forEach((key) => {
+    ['q', 'type', 'status', 'pillar', 'owner', 'flag'].forEach((key) => {
       if (q[key]) params.set(key, q[key]);
     });
     if (selected) params.set('selected', String(selected));
@@ -19,6 +19,12 @@
   const inquiryCount = inquiries.length;
   const countLabel = inquiryCount === 1 ? 'record' : 'records';
   const firstOverdue = inquiries.find((row) => row.overdue);
+  const tri = locals.triage || null;
+  const opts = locals.options || { SUPPORT_TYPES: {}, GIVING_RANGES: {} };
+  const supportList = locals.support || [];
+  const extraContacts = locals.contacts || [];
+  const valueLabels = { high: 'High', medium: 'Medium', low: 'Low' };
+  const pct = (r) => (r && r.reviewed ? Math.round((100 * r.agreed) / r.reviewed) + '%' : '–');
   const initials = (name) => String(name || '?').split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 %>
 
@@ -36,14 +42,14 @@
 
 <section class="summary-grid" aria-label="Inquiry summary">
   <article class="summary"><div><div class="summary-label">Open Inquiries</div><div class="summary-value"><%= Number(metrics.open_count || 0).toLocaleString() %></div><div class="summary-sub">Needs a next step</div></div><span class="summary-mark" aria-hidden="true">↗</span></article>
-  <article class="summary"><div><div class="summary-label">Response Overdue</div><div class="summary-value"><%= Number(metrics.overdue_count || 0).toLocaleString() %></div><div class="summary-sub">New for more than 7 days</div></div><span class="summary-mark" aria-hidden="true">!</span></article>
+  <article class="summary"><div><div class="summary-label">Response Overdue</div><div class="summary-value"><%= Number(metrics.overdue_count || 0).toLocaleString() %></div><div class="summary-sub">New for 5+ business days</div></div><span class="summary-mark" aria-hidden="true">!</span></article>
   <article class="summary"><div><div class="summary-label">In Conversation</div><div class="summary-value"><%= Number(metrics.conversation_count || 0).toLocaleString() %></div><div class="summary-sub">Active follow-up</div></div><span class="summary-mark" aria-hidden="true">↔</span></article>
   <article class="summary"><div><div class="summary-label">Partners &amp; Donors</div><div class="summary-value"><%= Number(metrics.relationship_count || 0).toLocaleString() %></div><div class="summary-sub">Current relationships</div></div><span class="summary-mark" aria-hidden="true">✦</span></article>
 </section>
 
 <% if (Number(metrics.overdue_count || 0) > 0) { %>
   <div class="attention">
-    <div class="attention-content"><span class="attention-icon" aria-hidden="true">!</span><span><strong>Follow-up needed:</strong> <%= Number(metrics.overdue_count) %> new <%= Number(metrics.overdue_count) === 1 ? 'inquiry has' : 'inquiries have' %> passed the 7-day response target.</span></div>
+    <div class="attention-content"><span class="attention-icon" aria-hidden="true">!</span><span><strong>Follow-up needed:</strong> <%= Number(metrics.overdue_count) %> new <%= Number(metrics.overdue_count) === 1 ? 'inquiry has' : 'inquiries have' %> passed the 5-business-day response target.</span></div>
     <a href="/admin/inquiries?status=new<%= firstOverdue ? '&selected=' + firstOverdue.inquiry_id : '' %>">Review overdue inquiries</a>
   </div>
 <% } %>
@@ -54,6 +60,7 @@
     <label>Type<select name="type"><option value="">All Types</option><% types.forEach((type) => { %><option value="<%= type %>" <%= q.type === type ? 'selected' : '' %>><%= typeLabels[type] || type %></option><% }) %></select></label>
     <label>Status<select name="status"><option value="">All Statuses</option><% Object.entries(statuses).forEach(([key, label]) => { %><option value="<%= key %>" <%= q.status === key ? 'selected' : '' %>><%= label %></option><% }) %></select></label>
     <label>Program Pillar<select name="pillar"><option value="">All Pillars</option><% pillars.forEach((pillar) => { %><option value="<%= pillar.pillar_id %>" <%= String(q.pillar) === String(pillar.pillar_id) ? 'selected' : '' %>><%= pillar.name %></option><% }) %></select></label>
+    <label>AI Flag<select name="flag"><option value="">Any</option><option value="high" <%= q.flag === 'high' ? 'selected' : '' %>>Likely high value</option><option value="spam" <%= q.flag === 'spam' ? 'selected' : '' %>>Possible spam</option><option value="type" <%= q.flag === 'type' ? 'selected' : '' %>>Type may be wrong</option></select></label>
     <label>Owner<select name="owner"><option value="">All Owners</option><% staff.forEach((person) => { %><option value="<%= person.user_id %>" <%= String(q.owner) === String(person.user_id) ? 'selected' : '' %>><%= person.full_name %></option><% }) %></select></label>
     <div class="filter-actions"><button class="btn btn--green" type="submit">Apply Filters</button><a class="btn btn--outline" href="/admin/inquiries">Clear</a></div>
   </form>
@@ -68,10 +75,10 @@
         <tbody>
         <% inquiries.forEach((inquiry) => { const selected = selectedInquiry && String(selectedInquiry.inquiry_id) === String(inquiry.inquiry_id); %>
           <tr class="<%= selected ? 'is-selected' : '' %>" aria-selected="<%= selected ? 'true' : 'false' %>">
-            <td><a class="contact-name" href="/admin/inquiries?<%= paramsFor(inquiry.inquiry_id) %>" <%= selected ? 'aria-current="true"' : '' %>><%= inquiry.full_name %></a><span class="contact-email"><%= inquiry.organization || inquiry.email %></span></td>
+            <td><a class="contact-name" href="/admin/inquiries?<%= paramsFor(inquiry.inquiry_id) %>" <%= selected ? 'aria-current="true"' : '' %>><%= inquiry.full_name %></a><span class="contact-email"><%= inquiry.organization || inquiry.email %></span><% if (inquiry.spam_flag) { %><span class="badge badge--late">Possible spam</span><% } else if (inquiry.value_flag === 'high') { %><span class="badge badge--partner">High value</span><% } %></td>
             <td><%= typeLabels[inquiry.inquiry_type] || inquiry.inquiry_type %></td>
             <td><%= inquiry.pillar_names || '—' %></td>
-            <td><span class="badge badge--<%= inquiry.status %>"><%= statuses[inquiry.status] %></span><% if (inquiry.overdue) { %><span class="badge badge--late">Over 7 Days</span><% } %></td>
+            <td><span class="badge badge--<%= inquiry.status %>"><%= statuses[inquiry.status] %></span><% if (inquiry.overdue) { %><span class="badge badge--late">Overdue</span><% } %></td>
             <td><%= inquiry.owner_name || 'Unassigned' %></td>
             <td><time datetime="<%= new Date(inquiry.created_at).toISOString() %>"><%= new Date(inquiry.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) %></time></td>
           </tr>
@@ -93,8 +100,30 @@
         </div>
         <% if (others.length) { %><div class="crm-note" style="margin-top:10px"><p>Repeat submitter matched by email.</p><span><%= others.length %> other <%= others.length === 1 ? 'inquiry' : 'inquiries' %> from this address</span></div><% } %>
 
+        <% if (tri) {
+             const dec = tri.decisions || {};
+             const triTypeLabel = typeLabels[tri.suggested_type] || tri.suggested_type;
+             const differs = tri.suggested_type !== selectedInquiry.inquiry_type; %>
+          <section class="triage-panel" aria-labelledby="triage-title">
+            <div class="crm-section-label"><span id="triage-title">AI Triage Suggestions</span><span><%= tri.method === 'ai+rules' ? 'AI + rules' : 'Rules only' %></span></div>
+            <dl class="triage-list">
+              <dt>Type</dt><dd><%= triTypeLabel %><% if (differs) { %> <span class="badge badge--late">Form said <%= typeLabels[selectedInquiry.inquiry_type] || selectedInquiry.inquiry_type %></span><% } %></dd>
+              <dt>Pillars</dt><dd><%= tri.pillars.map((p) => p.name).join(', ') || 'No clear pillar' %></dd>
+              <dt>Likely value</dt><dd><%= valueLabels[tri.likely_value] %></dd>
+              <dt>Spam check</dt><dd><%= tri.is_spam ? 'Possible spam' : 'Looks genuine' %></dd>
+              <dt>Suggested owner</dt><dd><%= tri.owner_name || 'No one available' %></dd>
+            </dl>
+            <% if (tri.reasons) { %><details class="triage-why"><summary>Why these suggestions</summary><ul><% tri.reasons.split('\n').forEach((r) => { %><li><%= r %></li><% }) %></ul></details><% } %>
+            <p class="small triage-note">Suggestions only. Nothing changes until you save. <% if (Object.keys(dec).length) { %>Your last saved decisions are logged to measure accuracy.<% } %></p>
+            <% if (canEdit) { %><button type="button" class="btn btn--outline btn--small" data-apply-triage
+                data-type="<%= tri.suggested_type %>" data-owner="<%= tri.suggested_owner_id || '' %>"
+                data-pillars="<%= tri.pillars.map((p) => p.pillar_id).join(',') %>" data-value="<%= tri.likely_value %>"
+                data-spam="<%= tri.is_spam ? 'spam' : 'not_spam' %>">Use these suggestions</button><% } %>
+          </section>
+        <% } %>
+
         <% if (canEdit) { %>
-          <form method="post" action="/admin/inquiries/<%= selectedInquiry.inquiry_id %>" class="inquiry-update-form">
+          <form method="post" action="/admin/inquiries/<%= selectedInquiry.inquiry_id %>" class="inquiry-update-form" data-triage-form>
             <input type="hidden" name="return_q" value="<%= q.q || '' %>">
             <input type="hidden" name="return_type" value="<%= q.type || '' %>">
             <input type="hidden" name="return_status" value="<%= q.status || '' %>">
@@ -106,6 +135,10 @@
               <label class="field">Inquiry Type<select name="inquiry_type" required><% types.forEach((type) => { %><option value="<%= type %>" <%= selectedInquiry.inquiry_type === type ? 'selected' : '' %>><%= typeLabels[type] || type %></option><% }) %></select></label>
               <label class="field">Status<select name="status"><% Object.entries(statuses).forEach(([key, label]) => { %><option value="<%= key %>" <%= selectedInquiry.status === key ? 'selected' : '' %>><%= label %></option><% }) %></select></label>
               <label class="field full">Assigned Owner<select name="owner_user_id"><option value="">Unassigned</option><% staff.forEach((person) => { %><option value="<%= person.user_id %>" <%= String(selectedInquiry.owner_user_id || '') === String(person.user_id) ? 'selected' : '' %>><%= person.full_name %></option><% }) %></select></label>
+              <% if (tri) { const dec = tri.decisions || {}; const curValue = dec.value ? dec.value.chosen : tri.likely_value; const curSpam = dec.spam ? dec.spam.chosen : (tri.is_spam ? 'spam' : 'not_spam'); %>
+              <label class="field">Likely Value<select name="triage_value"><% Object.entries(valueLabels).forEach(([k, label]) => { %><option value="<%= k %>" <%= curValue === k ? 'selected' : '' %>><%= label %></option><% }) %></select></label>
+              <label class="field">Spam Check<select name="triage_spam"><option value="not_spam" <%= curSpam === 'not_spam' ? 'selected' : '' %>>Genuine</option><option value="spam" <%= curSpam === 'spam' ? 'selected' : '' %>>Spam</option></select></label>
+              <% } %>
               <div class="field full"><span>Program Areas</span><input type="hidden" name="pillar_ids_present" value="1"><div class="crm-pillar-options"><% pillars.forEach((pillar) => { %><label class="crm-pillar-option"><input type="checkbox" name="pillar_ids" value="<%= pillar.pillar_id %>" <%= selectedPillars.includes(pillar.name) ? 'checked' : '' %>><span><%= pillar.name %></span></label><% }) %></div></div>
             </div>
             <div class="crm-section-label"><span>Follow-Up Note</span><span>Internal</span></div>
@@ -137,8 +170,32 @@
           <% if (selectedInquiry.phone) { %><dt>Phone</dt><dd><a href="tel:<%= selectedInquiry.phone %>"><%= selectedInquiry.phone %></a></dd><% } %>
           <dt>Country / State</dt><dd><%= selectedInquiry.country || 'Not provided' %></dd>
           <dt>Program Areas</dt><dd><%= selectedPillars.join(', ') || 'Not specified' %></dd>
+          <% if (supportList.length) { %><dt>Support Offered</dt><dd><%= supportList.map((k) => opts.SUPPORT_TYPES[k] || k).join(', ') %></dd><% } %>
+          <% if (selectedInquiry.giving_range) { %><dt>Giving Range</dt><dd><%= opts.GIVING_RANGES[selectedInquiry.giving_range] || selectedInquiry.giving_range %></dd><% } %>
+          <% if (selectedInquiry.university_program) { %><dt>University &amp; Program</dt><dd><%= selectedInquiry.university_program %></dd><% } %>
           <dt>Source</dt><dd><%= selectedInquiry.source_page || 'Not recorded' %></dd>
         </dl>
+        <% if (locals.contacts) { %>
+        <div class="crm-section-label"><span>Other Contacts on This Record</span><span><%= extraContacts.length %></span></div>
+        <% extraContacts.forEach((c) => { %>
+          <div class="crm-note extra-contact"><p><strong><%= c.full_name %></strong><% if (c.role) { %> · <%= c.role %><% } %></p>
+            <span><% if (c.email) { %><a href="mailto:<%= c.email %>"><%= c.email %></a><% } %><% if (c.email && c.phone) { %> · <% } %><% if (c.phone) { %><a href="tel:<%= c.phone %>"><%= c.phone %></a><% } %></span>
+            <% if (canEdit) { %><form method="post" action="/admin/inquiries/<%= selectedInquiry.inquiry_id %>/contacts/<%= c.contact_id %>/delete"><input type="hidden" name="back" value="/admin/inquiries?<%= paramsFor(selectedInquiry.inquiry_id) %>"><button class="link-button" type="submit">Remove<span class="visually-hidden"> <%= c.full_name %></span></button></form><% } %>
+          </div>
+        <% }) %>
+        <% if (canEdit) { %>
+          <details class="add-contact"><summary>Add a contact</summary>
+            <form method="post" action="/admin/inquiries/<%= selectedInquiry.inquiry_id %>/contacts" class="detail-fields">
+              <input type="hidden" name="back" value="/admin/inquiries?<%= paramsFor(selectedInquiry.inquiry_id) %>">
+              <label class="field">Name<input name="contact_name" maxlength="120" required></label>
+              <label class="field">Role<input name="contact_role" maxlength="120" placeholder="e.g. Program officer"></label>
+              <label class="field">Email<input name="contact_email" type="email" maxlength="160"></label>
+              <label class="field">Phone<input name="contact_phone" type="tel" maxlength="40"></label>
+              <div class="field full"><button class="btn btn--outline btn--small" type="submit">Add Contact</button></div>
+            </form>
+          </details>
+        <% } %>
+        <% } %>
         <div class="crm-section-label"><span>Submitted Message</span></div>
         <div class="crm-note"><p class="pre-wrap"><%= selectedInquiry.message || 'No message provided.' %></p></div>
         <% if (others.length) { %>
@@ -156,7 +213,7 @@
   <article class="crm-workflow-card">
     <h3>Follow-Up Queue</h3>
     <div class="crm-workflow-row"><span>New inquiries</span><strong class="crm-workflow-state"><%= inquiries.filter((row) => row.status === 'new').length %> in this view</strong></div>
-    <div class="crm-workflow-row"><span>Response target</span><strong class="crm-workflow-state">7 calendar days</strong></div>
+    <div class="crm-workflow-row"><span>Response target</span><strong class="crm-workflow-state">5 business days</strong></div>
     <p>New records past the response target appear in the follow-up alert above.</p>
   </article>
   <article class="crm-workflow-card">
@@ -165,8 +222,20 @@
     <div class="crm-workflow-row"><span>Repeat submitters</span><strong class="crm-workflow-state">Matched by email</strong></div>
     <p>Related inquiries from the same email are listed with the selected record.</p>
   </article>
+  <% if (locals.triageAccuracy) { const a = locals.triageAccuracy; %>
+  <article class="crm-workflow-card">
+    <h3>AI Triage Accuracy</h3>
+    <div class="crm-workflow-row"><span>Type</span><strong class="crm-workflow-state"><%= pct(a.type) %><% if (a.type) { %> of <%= a.type.reviewed %><% } %></strong></div>
+    <div class="crm-workflow-row"><span>Pillars</span><strong class="crm-workflow-state"><%= pct(a.pillars) %><% if (a.pillars) { %> of <%= a.pillars.reviewed %><% } %></strong></div>
+    <div class="crm-workflow-row"><span>Value</span><strong class="crm-workflow-state"><%= pct(a.value) %><% if (a.value) { %> of <%= a.value.reviewed %><% } %></strong></div>
+    <div class="crm-workflow-row"><span>Spam</span><strong class="crm-workflow-state"><%= pct(a.spam) %><% if (a.spam) { %> of <%= a.spam.reviewed %><% } %></strong></div>
+    <div class="crm-workflow-row"><span>Owner</span><strong class="crm-workflow-state"><%= pct(a.owner) %><% if (a.owner) { %> of <%= a.owner.reviewed %><% } %></strong></div>
+    <p>How often staff kept the AI's suggestion when they saved a record. <% if (locals.triageStatus && locals.triageStatus.problem) { %>The AI model isn't loaded right now, so new suggestions use rules only.<% } %></p>
+  </article>
+  <% } %>
 </section>
 
+<script src="/js/admin-triage.js?v=<%= assetVersion %>" defer></script>
 <% if (canEdit) { %>
 <dialog class="inquiry-dialog" id="inquiry-create-dialog" aria-labelledby="create-inquiry-title">
   <form method="post" action="/admin/inquiries">

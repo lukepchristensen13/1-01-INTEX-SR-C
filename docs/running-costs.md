@@ -17,6 +17,7 @@ Prices checked **2 December 2026** (US dollars, AWS region US East (Ohio), on-de
 | Route 53 | DNS for a custom domain (later, optional) | **~$0.50** | Per hosted zone |
 | Certificate (AWS Certificate Manager) | HTTPS for a custom domain | **$0** | Free with CloudFront or the load balancer |
 | Amazon SES | Auto-replies and staff alerts | **< $1** | $0.10 per 1,000 emails à la carte (new accounts start on the Essentials plan at $0.16 per 1,000, with no monthly fee) |
+| AI (inquiry triage, voice transcripts, photo privacy check) | Open-source models that run on SRCA's own server | **$0** | No per-use fees and no outside AI company. They need the 2 GB server (t4g.small, about $6/month more than t4g.micro) |
 | Google Maps JavaScript API | Impact map | **$0** | 10,000 free map loads every month; then $7 per 1,000 |
 | Domain name (e.g. srca.org) | A custom address (later, optional) | **~$1.25** | About $15 per year. $0 until SRCA buys one |
 | **Total** | | **≈ $55 – 70 / month** | Up to ~$85 if it scales to 2 servers all month |
@@ -29,7 +30,7 @@ Prices checked **2 December 2026** (US dollars, AWS region US East (Ohio), on-de
 - Database stays under 20 GB (photos are compressed to ~150 KB, so 20 GB holds well over 100,000 photos).
 - Fewer than 3,000 emails a month (auto-replies plus staff alerts).
 - No NAT gateway (it would add ~$33/month); servers sit in public subnets behind security groups.
-- AI features, when added, use a pay-per-use API; at SRCA's volume (a few hundred inquiries a month) expect under $5/month.
+- AI features run on SRCA's own server with open-source models, so they add no per-use cost. See docs/ai-triage.md.
 
 ## How to keep it inside SRCA's budget
 1. Create an **AWS Budget** (Billing → Budgets) at SRCA's monthly limit with email alerts at 80% and 100%.

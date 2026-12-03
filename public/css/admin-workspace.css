@@ -382,3 +382,39 @@
 @media (prefers-reduced-motion:reduce) {
  .admin-sidebar { transition:none; }
 }
+
+/* AI triage suggestions (Inquiries page) */
+.triage-panel { margin:12px 0; padding:10px 12px; border:1px solid #cfe0ea; border-radius:6px; background:#f4f9fc; }
+.triage-panel .crm-section-label { margin-top:0; }
+.triage-list { display:grid; grid-template-columns:110px minmax(0,1fr); gap:6px 10px; margin:0 0 8px; font-size:13px; }
+.triage-list dt { color:var(--admin-muted, #5b6b76); }
+.triage-list dd { margin:0; font-weight:600; color:#173348; }
+.triage-why { font-size:13px; margin-bottom:6px; }
+.triage-why summary { cursor:pointer; color:#123E8C; font-weight:600; }
+.triage-why ul { margin:6px 0 0 18px; padding:0; }
+.triage-note { margin:0 0 8px; font-size:12px; color:var(--admin-muted, #5b6b76); }
+.btn--small { min-height:36px; padding:7px 12px; font-size:13px; }
+.extra-contact { position:relative; margin-bottom:6px; }
+.extra-contact p { margin:0 0 2px; }
+.extra-contact form { position:absolute; top:6px; right:8px; }
+.link-button { background:none; border:0; padding:4px; font:inherit; font-size:12px; color:#9b1c1c; text-decoration:underline; cursor:pointer; min-height:24px; }
+.add-contact { margin:6px 0 10px; font-size:13px; }
+.add-contact summary { cursor:pointer; color:#123E8C; font-weight:600; padding:4px 0; }
+
+/* Drafts and version history (Public info, Projects & businesses) */
+.badge--draft { background:#FFF3C4; color:#6b4e00; }
+.draft-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0 4px; padding:8px 10px; border-radius:6px; background:#FFF9E0; border:1px solid #f0dc8a; }
+.draft-bar span { flex:1 1 220px; color:#5a4500; }
+.draft-bar form { margin:0; }
+.version-history { margin-top:10px; font-size:13px; }
+.version-history summary { cursor:pointer; color:#123E8C; font-weight:600; }
+.version-history ol { margin:8px 0 0 18px; padding:0; }
+.version-history li { margin-bottom:4px; }
+.version-history li form { display:inline; margin-left:8px; }
+.link-button { color:#123E8C; }
+.extra-contact .link-button { color:#9b1c1c; }
+
+/* Accessibility fixes (WCAG 2.2 AA): readable sidebar section labels, bigger pillar checkboxes */
+.admin-nav-group-toggle { color:#5b6b76; }
+.crm-pillar-option { align-items:center; min-height:28px; font-size:12px; }
+.crm-pillar-option input { width:20px!important; height:20px; min-height:20px!important; flex:0 0 20px; }

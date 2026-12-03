@@ -3,7 +3,25 @@
   <div><p class="eyebrow">Program Directory</p><h1>Projects &amp; Businesses</h1><p class="page-subtitle">Manage the programs field staff can select and the locations shown on the impact map.</p></div>
 </section>
 
-<% const cats = ['water', 'housing', 'education', 'business', 'humanitarian']; %>
+<% const cats = ['water', 'housing', 'education', 'business', 'humanitarian'];
+   const dg = locals.drafts || null;
+   const when = (d) => new Date(d).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+   function draftActions(d, label) { %>
+    <div class="draft-bar" role="group" aria-label="Draft of <%= label %>">
+      <span class="small">Draft by <%= d.author || 'staff' %>, <%= when(d.created_at) %>. Not on the website yet.</span>
+      <form method="post" action="/admin/versions/<%= d.version_id %>/publish"><button class="btn btn--green btn--small" type="submit">Publish<span class="visually-hidden"> <%= label %></span></button></form>
+      <form method="post" action="/admin/versions/<%= d.version_id %>/discard"><button class="btn btn--outline btn--small" type="submit">Discard<span class="visually-hidden"> draft of <%= label %></span></button></form>
+    </div>
+<% } %>
+<% if (dg && dg.count) { %>
+  <div class="attention"><div class="attention-content"><span class="attention-icon" aria-hidden="true">!</span><span><strong><%= dg.count %> draft<%= dg.count === 1 ? '' : 's' %> waiting to be published.</strong> Changes to projects and business profiles go live when an editor or admin publishes them.</span></div></div>
+<% } %>
+<% if (dg && dg.newRows.length && canEdit) { %>
+<section class="admin-panel">
+  <div class="panel-heading"><div><h2>New, Not Yet Published</h2></div></div>
+  <% dg.newRows.forEach(d => { %><div style="padding:6px 0"><strong><%= d.data.name %></strong> <span class="badge badge--draft">New · draft</span><% draftActions(d, d.data.name) %></div><% }) %>
+</section>
+<% } %>
 <% function fields(p) { p = p || {}; %>
   <label class="field-label">Project or Business Name<input name="name" required value="<%= p.name || '' %>"></label>
   <label class="field-label">Program Pillar<select name="pillar_id"><% pillars.forEach(pl => { %><option value="<%= pl.pillar_id %>" <%= p.pillar_id === pl.pillar_id ? 'selected' : '' %>><%= pl.name %></option><% }) %></select></label>
@@ -22,15 +40,23 @@
   <div class="table-wrap"><table>
     <thead><tr><th scope="col">Name</th><th scope="col">Program Pillar</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>
-    <% projects.forEach(p => { %>
+    <% projects.forEach(p => { const draft = dg && dg.byRow[p.project_id]; const shown = draft ? { ...p, ...draft.data } : p; const hist = (dg && dg.history[p.project_id]) || []; %>
       <tr>
-        <td><span class="table-primary-text"><%= p.name %></span></td><td><%= p.pillar %></td><td><%= [p.village, p.province].filter(Boolean).join(', ') || 'Location not set' %></td><td><span class="badge <%= p.is_active ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_active ? 'Active' : 'Inactive' %></span></td>
-        <td><% if (canEdit) { %><details class="row-editor"><summary>Edit Project</summary>
+        <td><span class="table-primary-text"><%= p.name %></span><% if (draft) { %> <span class="badge badge--draft">Draft</span><% } %></td><td><%= p.pillar %></td><td><%= [p.village, p.province].filter(Boolean).join(', ') || 'Location not set' %></td><td><span class="badge <%= p.is_active ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_active ? 'Active' : 'Inactive' %></span></td>
+        <td><% if (canEdit) { %><details class="row-editor" <%= draft ? 'open' : '' %>><summary>Edit Project</summary>
+          <% if (draft) draftActions(draft, p.name) %>
           <form method="post" action="/admin/projects/<%= p.project_id %>" class="form project-edit-form">
-            <% fields(p) %>
-            <label class="field-label">Project Status<select name="is_active"><option value="true" <%= p.is_active ? 'selected' : '' %>>Active</option><option value="false" <%= !p.is_active ? 'selected' : '' %>>Inactive</option></select></label>
-            <div class="form-span-all"><button class="btn btn--green" type="submit">Save Changes</button></div>
+            <% fields(shown) %>
+            <label class="field-label">Project Status<select name="is_active"><option value="true" <%= shown.is_active ? 'selected' : '' %>>Active</option><option value="false" <%= !shown.is_active ? 'selected' : '' %>>Inactive</option></select></label>
+            <div class="form-span-all"><button class="btn btn--green" type="submit"><%= dg ? (draft ? 'Update Draft' : 'Save Draft') : 'Save Changes' %></button></div>
           </form>
+          <% if (hist.length) { %>
+            <details class="version-history"><summary>Version history (<%= hist.length %>)</summary><ol>
+              <% hist.forEach((h, i) => { %><li><span><%= h.action === 'create' ? 'Created' : 'Updated' %> <%= when(h.published_at) %> by <%= h.publisher || 'staff' %><%= i === 0 ? ' (live now)' : '' %></span>
+                <% if (i > 0) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><button class="link-button" type="submit">Restore this version</button></form><% } %>
+                <% if (i === hist.length - 1 && h.hasPrevious) { %><form method="post" action="/admin/versions/<%= h.version_id %>/restore"><input type="hidden" name="which" value="previous"><button class="link-button" type="submit">Restore the version before this</button></form><% } %></li><% }) %>
+            </ol></details>
+          <% } %>
         </details><% } %></td>
       </tr>
     <% }) %>
@@ -41,10 +67,10 @@
 
 <% if (canEdit) { %>
 <section class="admin-panel form-panel">
-  <div class="panel-heading"><div><p class="eyebrow">Directory Management</p><h2>Add a Project or Business</h2><p class="panel-caption">New records are saved to the project directory and available to field staff.</p></div></div>
+  <div class="panel-heading"><div><p class="eyebrow">Directory Management</p><h2>Add a Project or Business</h2><p class="panel-caption"><%= dg ? 'New records are saved as drafts. Once published they appear on the website and in the field app.' : 'New records are saved to the project directory and available to field staff.' %></p></div></div>
   <form method="post" action="/admin/projects" class="form admin-form">
     <% fields() %>
-    <div class="form-span-all"><button class="btn btn--green" type="submit">Add Project</button></div>
+    <div class="form-span-all"><button class="btn btn--green" type="submit"><%= dg ? 'Save as Draft' : 'Add Project' %></button></div>
   </form>
 </section>
 <% } %>

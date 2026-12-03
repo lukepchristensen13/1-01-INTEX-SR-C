@@ -20,6 +20,11 @@
         <dt>Country / State</dt><dd><%= inquiry.country || 'Not provided' %></dd>
         <dt>Program Areas</dt><dd><%= pillars.join(', ') || 'Not specified' %></dd>
         <dt>Newsletter</dt><dd><%= inquiry.newsletter_opt_in ? 'Opted In' : 'Not Opted In' %></dd>
+        <% const o = locals.options || { SUPPORT_TYPES: {}, GIVING_RANGES: {} }; %>
+        <% if ((locals.support || []).length) { %><dt>Support Offered</dt><dd><%= support.map((k) => o.SUPPORT_TYPES[k] || k).join(', ') %></dd><% } %>
+        <% if (inquiry.giving_range) { %><dt>Giving Range</dt><dd><%= o.GIVING_RANGES[inquiry.giving_range] || inquiry.giving_range %></dd><% } %>
+        <% if (inquiry.university_program) { %><dt>University &amp; Program</dt><dd><%= inquiry.university_program %></dd><% } %>
+        <% (locals.contacts || []).forEach((c) => { %><dt>Other Contact</dt><dd><%= c.full_name %><% if (c.role) { %>, <%= c.role %><% } %><% if (c.email) { %> · <a href="mailto:<%= c.email %>"><%= c.email %></a><% } %><% if (c.phone) { %> · <%= c.phone %><% } %></dd><% }) %>
         <dt>Source</dt><dd><%= inquiry.source_page || 'Not recorded' %></dd>
       </dl>
       <div class="crm-section-label"><span>Submitted Message</span></div>
