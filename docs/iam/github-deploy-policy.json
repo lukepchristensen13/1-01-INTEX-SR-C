@@ -10,6 +10,7 @@
         "elasticbeanstalk:DescribeApplicationVersions",
         "elasticbeanstalk:UpdateEnvironment",
         "elasticbeanstalk:DescribeEnvironments",
+        "elasticbeanstalk:DescribeEnvironmentResources",
         "elasticbeanstalk:DescribeEvents"
       ],
       "Resource": "*"
@@ -24,7 +25,10 @@
         "s3:GetObject",
         "s3:PutObject",
         "s3:GetObjectAcl",
-        "s3:PutObjectAcl"
+        "s3:PutObjectAcl",
+        "s3:GetBucketPolicy",
+        "s3:GetBucketAcl",
+        "s3:DeleteObject"
       ],
       "Resource": [
         "arn:aws:s3:::elasticbeanstalk-*",
