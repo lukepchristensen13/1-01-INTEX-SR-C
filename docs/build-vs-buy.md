@@ -26,17 +26,17 @@ The brief asked us to compare **building**, **configuring an existing tool**, an
 | Configure | WordPress (self-hosted or WordPress.com Business, ~$25/month billed yearly) | $25–40/month plus plugins | Familiar editor and drafts, but results would still need our database, so SRCA would run two systems |
 | Buy | Squarespace (from ~$16–19/month billed yearly) | ~$16–49/month | Easy and pretty; no connection to field data, heavier pages on slow connections |
 
-**Recommendation: build.** The client's core rule, that "results come from data staff record, not from text typed into a page", needs a database behind the site; a page builder would sit beside it and double the work. **Known gap:** our editor saves changes straight away; drafts with editor approval and version history (from the brief) are on the roadmap.
+**Recommendation: build.** The client's core rule, that "results come from data staff record, not from text typed into a page", needs a database behind the site; a page builder would sit beside it and double the work. Changes are saved as drafts, published by an editor or admin, and every published version is kept so it can be restored (`lib/content-versions.js`).
 
-## 3. Email (auto-replies and staff alerts)
+## 3. Email (staff alerts)
 
 | Option | Example | Cost | Fit |
 |---|---|---|---|
 | Build | Run our own mail server | Server time + a lot of upkeep | Emails from a new server usually land in spam. Not sensible |
 | **Configure** (recommended) | Amazon SES, sending from SRCA's own domain with SPF, DKIM and DMARC | ~$0.10–0.16 per 1,000 emails (well under $1/month) | Same AWS account as the website, good deliverability once the domain is verified |
-| Buy | Mailchimp / SendGrid paid plans | Monthly plans | Good for newsletters; more than SRCA needs for a few hundred automatic emails |
+| Buy | Mailchimp / SendGrid paid plans | Monthly plans | Good for newsletters; more than SRCA needs for a few hundred staff alerts |
 
-**Recommendation: configure Amazon SES.** See `email-dns-setup.md` for the exact DNS records. For a newsletter later, Mailchimp's free tier can import the "newsletter opt-in" list from the CRM CSV.
+**Recommendation: configure Amazon SES.** The website emails staff only (new and assigned inquiries); automatic replies to the public were left out of scope, and staff reply personally. See `email-dns-setup.md` for the exact DNS records. For a newsletter later, Mailchimp's free tier can import the "newsletter opt-in" list from the CRM CSV.
 
 ## Summary
 | Part | Decision | Monthly cost |

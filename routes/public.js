@@ -16,6 +16,7 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 
 const OPTIONS = require('../lib/inquiry-options');
 const triage = require('../lib/triage');
+const mailer = require('../lib/mailer');
 
 const INQUIRY_TYPES = {
   donor: 'Individual donor', funder: 'Foundation or funder', university: 'University',
@@ -168,6 +169,8 @@ router.post('/contact', wrap(async (req, res) => {
   });
   // AI triage runs in the background: the visitor never waits for it
   triage.kick(newId);
+  // Alert the team inbox (staff only; no automatic email goes to the sender): sent in the background
+  mailer.inquiryReceived(db, newId).catch((e) => console.error('Email queue:', e.message));
   res.redirect('/contact?sent=1');
 }));
 

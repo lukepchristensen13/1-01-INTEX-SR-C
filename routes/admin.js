@@ -12,6 +12,7 @@ const money = require('../lib/money');
 const triage = require('../lib/triage');
 const OPTIONS = require('../lib/inquiry-options');
 const versions = require('../lib/content-versions');
+const mailer = require('../lib/mailer');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -262,7 +263,8 @@ function inquiryQuery(q, withTriage) {
 
 // Everything the CRM shows about one inquiry beyond the main row: AI triage, support types, extra contacts
 async function inquiryExtras(id, withTriage) {
-  const out = { triage: null, support: [], contacts: [] };
+  const out = { triage: null, support: [], contacts: [], emails: [] };
+  out.emails = await db('email_outbox').where('inquiry_id', id).orderBy('email_id').catch(() => []);
   if (!withTriage) return out;
   const [t, tPillars, decisions, support, contacts] = await Promise.all([
     db('inquiry_triage as t').leftJoin('users as u', 'u.user_id', 't.suggested_owner_id').where('t.inquiry_id', id).select('t.*', 'u.full_name as owner_name').first(),
@@ -293,7 +295,7 @@ router.get('/inquiries', wrap(async (req, res) => {
   let selectedNotes = [];
   let selectedPillars = [];
   let others = [];
-  let extras = { triage: null, support: [], contacts: [] };
+  let extras = { triage: null, support: [], contacts: [], emails: [] };
   if (selectedInquiry) {
     extras = await inquiryExtras(selectedInquiry.inquiry_id, withTriage);
     [selectedNotes, selectedPillars, others] = await Promise.all([
@@ -310,7 +312,8 @@ router.get('/inquiries', wrap(async (req, res) => {
   res.render('admin/inquiries', {
     title: 'Inquiries', inquiries, staff, pillars, types: TYPES, q, metrics,
     selectedInquiry, selectedNotes, selectedPillars, others,
-    triage: extras.triage, support: extras.support, contacts: extras.contacts, triageAccuracy, options: OPTIONS,
+    triage: extras.triage, support: extras.support, contacts: extras.contacts, emails: extras.emails, triageAccuracy, options: OPTIONS,
+    emailStatus: mailer.status(),
     triageStatus: triage.status(),
   });
 }));
@@ -360,6 +363,7 @@ router.post('/inquiries', EDIT, wrap(async (req, res) => {
     return id;
   });
   if (await triageTables()) triage.kick(inquiryId);
+  if (activeOwner) mailer.inquiryAssigned(db, inquiryId, activeOwner.user_id, req.session.user).catch((e) => console.error('Email queue:', e.message));
   flash(req, 'Inquiry created.');
   res.redirect('/admin/inquiries?selected=' + inquiryId);
 }));
@@ -454,6 +458,10 @@ router.post('/inquiries/:id', EDIT, wrap(async (req, res) => {
       });
     }
   });
+  // New owner? Email them (not if they assigned it to themselves)
+  if (activeOwner && activeOwner.user_id !== current.owner_user_id) {
+    mailer.inquiryAssigned(db, id, activeOwner.user_id, req.session.user).catch((e) => console.error('Email queue:', e.message));
+  }
   flash(req, 'Inquiry updated.');
 
   const returnParams = new URLSearchParams();
@@ -487,6 +495,14 @@ router.post('/inquiries/:id/contacts/:cid/delete', EDIT, wrap(async (req, res) =
   flash(req, 'Contact removed.');
   res.redirect(String(req.body.back || '').startsWith('/admin/inquiries') ? req.body.back : `/admin/inquiries?selected=${id}`);
 }));
+// Try sending an email again (e.g. after SES production access is approved)
+router.post('/emails/:id/retry', EDIT, wrap(async (req, res) => {
+  const e = await db('email_outbox').where('email_id', parseInt(req.params.id, 10) || 0).first();
+  if (e) await mailer.retry(db, e.email_id);
+  flash(req, 'Email queued to send again.');
+  res.redirect(e && e.inquiry_id ? `/admin/inquiries?selected=${e.inquiry_id}` : '/admin/inquiries');
+}));
+
 // Run AI triage again (e.g. after the model finishes downloading)
 router.post('/inquiries/:id/triage', EDIT, wrap(async (req, res) => {
   const id = parseInt(req.params.id, 10) || 0;
