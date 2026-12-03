@@ -11,10 +11,13 @@
   if (btn && window.ReadAloud && window.ReadAloud.supported) {
     var label = btn.querySelector('.listen__text');
     var hint = btn.querySelector('.visually-hidden');
+    // Labels come from the page, so they are already in the visitor's language
+    var offLabel = label.textContent, offHint = hint ? hint.textContent : '';
+    var onLabel = btn.getAttribute('data-stop') || 'Stop', onHint = btn.getAttribute('data-stop-hint') || ' reading aloud';
     var setState = function (on) {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      label.textContent = on ? 'Stop' : 'Listen';
-      if (hint) hint.textContent = on ? ' reading aloud' : ' to this page';
+      label.textContent = on ? onLabel : offLabel;
+      if (hint) hint.textContent = on ? onHint : offHint;
     };
     btn.hidden = false;
     btn.addEventListener('click', function () {

@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="<%= locals.lang === 'pjn' ? 'pis' : 'en' %>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= title %> | Solomon Rise &amp; Care Association</title>
 <meta name="description" content="Solomon Rise & Care Association helps Solomon Islands families with clean water, safe homes, school and jobs.">
 <link rel="icon" href="/img/favicon.png">
-<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/site.css?v=<%= assetVersion %>">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
