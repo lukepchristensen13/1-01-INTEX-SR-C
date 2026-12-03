@@ -1,7 +1,7 @@
 {
-  "name": "SRCA Field App",
-  "short_name": "SRCA Field",
-  "description": "Record SRCA project visits, business numbers and stories, even with no signal.",
+  "name": "Solomon Rise & Care Field App",
+  "short_name": "Solomon Rise & Care",
+  "description": "Record Solomon Rise & Care project visits, business numbers and stories, even with no signal.",
   "start_url": "/field/",
   "scope": "/field/",
   "display": "standalone",

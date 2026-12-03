@@ -141,7 +141,7 @@
   // ---------- words (English + DRAFT Pijin) ----------
   const T = {
     en: {
-      app: 'SRCA Field App', back: 'Back', signal: 'Signal', noSignal: 'No signal',
+      app: 'Solomon Rise & Care Field App', back: 'Back', signal: 'Signal', noSignal: 'No signal',
       newEntry: 'New report', myEntries: 'My reports', logOut: 'Log out',
       ready: 'Ready to work', noneWaiting: 'No reports waiting.',
       allSent: 'All reports sent', lastSent: 'Last sent', never: 'not yet',
@@ -192,10 +192,10 @@
       voiceNote: 'Or say it out loud', recordVoice: 'Record a voice note', recording: 'Recording… tap to stop', voiceNoteShort: 'Voice note',
       removeVoice: 'Remove', recordYes: 'Record them saying YES (best)', recordParentYes: 'Record the parent saying YES (best)', micNo: 'Allow the microphone to record.',
       addPersonTitle: 'Add a person',
-      listen: 'Listen', stopListening: 'Stop reading', pinCount: '{n} of 4 numbers', homeTitle: 'SRCA Field App home', stepOf: 'Step {a} of 4',
+      listen: 'Listen', stopListening: 'Stop reading', pinCount: '{n} of 4 numbers', homeTitle: 'Solomon Rise & Care Field App home', stepOf: 'Step {a} of 4',
     },
     pjn: {
-      app: 'SRCA Fild App', back: 'Go bak', signal: 'Netwok', noSignal: 'No netwok',
+      app: 'Solomon Rise & Care Fild App', back: 'Go bak', signal: 'Netwok', noSignal: 'No netwok',
       newEntry: 'Niu ripot', myEntries: 'Ripot blong mi', logOut: 'Lusim app',
       ready: 'Redi fo wok', noneWaiting: 'No eni ripot hem weit.',
       allSent: 'Evri ripot hem go finis', lastSent: 'Las taem hem go', never: 'no yet',
@@ -246,7 +246,7 @@
       voiceNote: 'O talem nomoa', recordVoice: 'Rekodim voes', recording: 'Hem rekod… tapim fo stopem', voiceNoteShort: 'Voes not',
       removeVoice: 'Tekaotem', recordYes: 'Rekodim olketa talem YES (best)', recordParentYes: 'Rekodim mami o dadi talem YES (best)', micNo: 'Letem maekrofon fo rekod.',
       addPersonTitle: 'Addim nara man',
-      listen: 'Lisin', stopListening: 'Stopem rid', pinCount: '{n} long 4 namba', homeTitle: 'SRCA Fild App', stepOf: 'Step {a} long 4',
+      listen: 'Lisin', stopListening: 'Stopem rid', pinCount: '{n} long 4 namba', homeTitle: 'Solomon Rise & Care Fild App', stepOf: 'Step {a} long 4',
     },
   };
   let lang = (document.cookie.match(/(?:^|;\s*)srca_lang=(\w+)/) || [])[1] || 'en';
@@ -742,7 +742,7 @@
     const noBack = ['home', 'done'].concat(me() || officers().length ? [] : ['login'], state.locked || !me() ? ['people'] : [], state.afterPin ? [] : ['pinset']);
     $('#back').hidden = noBack.includes(r);
     $('#back-text').textContent = t('back');
-    $('#title').textContent = ['home', 'done', 'login', 'people'].includes(r) ? t('app') : 'SRCA Field';
+    $('#title').textContent = ['home', 'done', 'login', 'people'].includes(r) ? t('app') : 'Solomon Rise & Care';
     paint();
     // Nobody using the phone: log in, or (if others are still on it) pick who you are
     if (!me() && r !== 'login' && !(officers().length && ['people', 'pin'].includes(r))) return officers().length ? screens.people() : screens.login();

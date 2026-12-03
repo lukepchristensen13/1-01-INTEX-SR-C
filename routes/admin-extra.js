@@ -119,7 +119,7 @@ router.get('/university/applications/:id', wrap(async (req, res, next) => {
     return res.render('admin/application', {
       title: 'Application', rubric: S.rubric, myScores: {}, myComments: {},
       app: { application_id: 1, team_name: 'Cougar Consulting (sample)', university: 'Brigham Young University', program: 'Information Systems', lead_name: 'Sample Student', lead_email: 'student@example.edu', team_size: 4, faculty_advisor: 'Sample Professor', proposal: 'We will interview feed suppliers and market vendors, build a 12-month cash-flow model, and hand over a one-page weekly tracking sheet.', status: 'approved', problem: S.problems[0].title, problem_id: 1, access_token: 'preview', created_at: new Date() },
-      reviews: [{ reviewer: 'SRCA Admin', total: 86 }, { reviewer: '[Editor name]', total: 82 }],
+      reviews: [{ reviewer: 'Solomon Rise & Care Admin', total: 86 }, { reviewer: '[Editor name]', total: 82 }],
       milestones: S.team.milestones, teamLink: '/university/team/preview',
     });
   }
@@ -228,7 +228,7 @@ const TABLES = {
     label: 'Partners', key: 'partner_id', order: ['sort_order', 'partner_id'],
     help: 'Shown on the About page. Use "in discussion" for partnerships that aren\'t final.',
     fields: [['name', 'Name', 'text', 160, true], ['partner_type', 'Type', 'select', ['church', 'funder', 'university', 'ngo', 'business'], true],
-      ['description', 'What they do with SRCA', 'textarea', 400, true], ['url', 'Website', 'text', 300],
+      ['description', 'What they do with Solomon Rise & Care', 'textarea', 400, true], ['url', 'Website', 'text', 300],
       ['status', 'Status', 'select', ['active', 'in_discussion'], true], ['sort_order', 'Order', 'number'], ['is_active', 'Show on site', 'bool']],
   },
   contact_people: {
@@ -423,7 +423,7 @@ router.get('/audit', ADMIN, wrap(async (req, res) => {
   if (isPreview()) {
     const now = Date.now();
     const rows = [
-      { created_at: new Date(now - 6e5), user_label: 'SRCA Admin', action: 'export', method: 'GET', path: '/admin/inquiries.csv', details: { filters: '{"status":"new"}' }, status_code: 200, ip: '203.0.113.5' },
+      { created_at: new Date(now - 6e5), user_label: 'Solomon Rise & Care Admin', action: 'export', method: 'GET', path: '/admin/inquiries.csv', details: { filters: '{"status":"new"}' }, status_code: 200, ip: '203.0.113.5' },
       { created_at: new Date(now - 36e5), user_label: '[Editor name]', action: 'review', method: 'POST', path: '/admin/entries/10/review', details: { review_status: 'approved' }, status_code: 302, ip: '203.0.113.9' },
       { created_at: new Date(now - 72e5), user_label: 'Mary K. (sample)', action: 'field_sync', method: 'POST', path: '/api/field/entries', details: { entry_type: 'story' }, status_code: 201, ip: '202.0.2.40' },
       { created_at: new Date(now - 9e6), user_label: 'unknown@example.com', action: 'login_failed', method: 'POST', path: '/login', details: null, status_code: 401, ip: '198.51.100.7' },

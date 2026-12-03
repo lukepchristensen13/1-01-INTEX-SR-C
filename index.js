@@ -189,7 +189,7 @@ async function ensureAdmin() {
   const existing = await db('users').where({ role: 'admin' }).first();
   if (existing) return;
   await db('users').insert({
-    full_name: process.env.ADMIN_NAME || 'SRCA Admin',
+    full_name: process.env.ADMIN_NAME || 'Solomon Rise & Care Admin',
     email,
     password_hash: await bcrypt.hash(password, 12),
     role: 'admin',
@@ -199,7 +199,7 @@ async function ensureAdmin() {
 
 const port = process.env.PORT || 3000;
 app.listen(port, async () => {
-  console.log(`SRCA site running at http://localhost:${port}`);
+  console.log(`Solomon Rise & Care site running at http://localhost:${port}`);
   if (PREVIEW) {
     console.log('PREVIEW MODE: sample data, no database. Any email/password logs in.');
     return;

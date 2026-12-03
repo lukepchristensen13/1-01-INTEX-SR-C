@@ -6,7 +6,7 @@
   if (!el) return;
 
   var COLORS = { water: '#1E5BC6', housing: '#123E8C', education: '#C99700', business: '#2E7D32', humanitarian: '#9B1C1C' };
-  var LABELS = { water: 'Clean water', housing: 'Home repair', education: 'Education', business: 'SRCA business', humanitarian: 'Humanitarian aid' };
+  var LABELS = { water: 'Clean water', housing: 'Home repair', education: 'Education', business: 'Solomon Rise & Care business', humanitarian: 'Humanitarian aid' };
   // Whole country: Shortland Islands (west) to Temotu (east)
   var BOUNDS = { south: -12.4, west: 155.4, north: -6.4, east: 167.4 };
 

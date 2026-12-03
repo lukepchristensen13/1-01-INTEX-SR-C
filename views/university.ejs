@@ -2,9 +2,11 @@
 <%- include('partials/header') %>
 <% const money = (n) => '$' + Number(n).toLocaleString('en-US'); const fmt = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; %>
 <main id="main">
-  <section class="page-hero"><div class="wrap">
+  <section class="page-hero page-hero--photo" style="--hero-image:url(/img/education-community.webp)"><div class="wrap">
+    <%- include("partials/back-link", { href: "/", label: "Back to Home" }) %>
+    <p class="eyebrow">Student Project Board</p>
     <h1>University project board</h1>
-    <p>Real problems from SRCA for university student teams. Apply with a short plan; selected teams receive funding released at each milestone.</p>
+    <p>Real problems from Solomon Rise &amp; Care for university student teams. Apply with a short plan; selected teams receive funding released at each milestone.</p>
   </div></section>
 
   <section class="section"><div class="wrap">
@@ -27,9 +29,9 @@
       <h2>How it works</h2>
       <ol class="steps">
         <li>Choose a problem and apply with your team and plan.</li>
-        <li>SRCA reviewers score each application with the rubric on this page.</li>
+        <li>Solomon Rise &amp; Care reviewers score each application with the rubric on this page.</li>
         <li>Selected teams agree on milestones and get a private progress page.</li>
-        <li>At each milestone, your team posts a short progress report and SRCA releases that milestone's funding.</li>
+        <li>At each milestone, your team posts a short progress report and Solomon Rise &amp; Care releases that milestone's funding.</li>
       </ol>
     </div>
     <div>

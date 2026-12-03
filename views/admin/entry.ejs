@@ -32,7 +32,7 @@
 
 <section class="admin-panel detail-panel">
   <% const expected = Math.max(entry.photo_count || 0, photos.length); %>
-  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= expected > photos.length ? `${photos.length} of ${expected} photos received` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} attached` %><%= photoCheck.peopleCheck ? ' · Photo privacy check on (made on the SRCA server)' : '' %></p></div></div>
+  <div class="panel-heading"><div><h2>Photos</h2><p class="panel-caption"><%= expected > photos.length ? `${photos.length} of ${expected} photos received` : `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} attached` %><%= photoCheck.peopleCheck ? ' · Photo privacy check on (made on the Solomon Rise & Care server)' : '' %></p></div></div>
   <% if (expected > photos.length) { %><p class="alert alert--error" style="margin:0 18px 14px">The rest are still on the field officer's phone and will arrive when it has signal. Wait for them before approving.</p><% } %>
   <% if (photos.length) { %><div class="photos admin-photos">
     <% photos.forEach((p, i) => { const flagged = p.ai_person_flag && !p.ai_reviewed_at; %><figure><img src="/photos/<%= p.photo_id %>" alt="Field photo <%= i + 1 %> of <%= photos.length %>"><figcaption>
@@ -53,7 +53,7 @@
 
 <section class="admin-panel detail-panel">
   <% const expectedAudio = Math.max(entry.audio_count || 0, audio.length); %>
-  <div class="panel-heading"><div><h2>Voice Recordings</h2><p class="panel-caption"><%= expectedAudio > audio.length ? `${audio.length} of ${expectedAudio} recordings received` : `${audio.length} ${audio.length === 1 ? 'recording' : 'recordings'}` %> · Staff only, never shown on the public site<%= transcripts.enabled ? ' · AI transcripts are made on the SRCA server; no recording is sent to an outside AI company' : '' %></p></div></div>
+  <div class="panel-heading"><div><h2>Voice Recordings</h2><p class="panel-caption"><%= expectedAudio > audio.length ? `${audio.length} of ${expectedAudio} recordings received` : `${audio.length} ${audio.length === 1 ? 'recording' : 'recordings'}` %> · Staff only, never shown on the public site<%= transcripts.enabled ? ' · AI transcripts are made on the Solomon Rise & Care server; no recording is sent to an outside AI company' : '' %></p></div></div>
   <% if (expectedAudio > audio.length) { %><p class="alert alert--error" style="margin:0 18px 14px">The rest are still on the field officer's phone and will arrive when it has signal.</p><% } %>
   <% if (audio.length) { %><div class="table-wrap"><table>
     <thead><tr><th scope="col">Recording</th><th scope="col">Length</th><th scope="col">Listen</th></tr></thead>
@@ -70,7 +70,7 @@
           <% } else if (a.transcript_status === 'failed') { %>
             <p class="transcript-label">The AI could not transcribe this recording<%= a.transcript_error ? `: ${a.transcript_error}` : '' %>.</p>
           <% } else if (transcripts.enabled) { %>
-            <p class="transcript-label">AI transcript coming. It is made on the SRCA server; refresh in a minute or two.<%= transcripts.problem ? ` (Waiting: ${transcripts.problem})` : '' %></p>
+            <p class="transcript-label">AI transcript coming. It is made on the Solomon Rise &amp; Care server; refresh in a minute or two.<%= transcripts.problem ? ` (Waiting: ${transcripts.problem})` : '' %></p>
           <% } else { %>
             <p class="transcript-label">AI transcripts are turned off (TRANSCRIBE_AUDIO in the server settings).</p>
           <% } %>

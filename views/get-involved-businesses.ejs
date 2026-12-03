@@ -1,14 +1,16 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
 <main id="main">
-  <section class="page-hero"><div class="wrap">
-    <p class="crumbs"><a href="/get-involved">Get involved</a> / Businesses and NGOs</p>
+  <section class="page-hero page-hero--photo" style="--hero-image:url(/img/field-officers.webp)"><div class="wrap">
+    <%- include("partials/back-link", { href: "/get-involved", label: "Back to Get Involved" }) %>
+    <p class="eyebrow">Growing Local Enterprise</p>
+    
     <h1>For businesses and NGOs</h1>
-    <p>SRCA's job model is simple: a job first, then a business of their own, then jobs for others. Partners help each step go further.</p>
+    <p>Solomon Rise &amp; Care's job model is simple: a job first, then a business of their own, then jobs for others. Partners help each step go further.</p>
   </div></section>
 
   <section class="section" aria-labelledby="ways"><div class="wrap"><h2 id="ways">Ways to partner</h2><div class="grid">
-    <div class="card"><div class="card__body"><h3>Buy from or invest in an SRCA business</h3><p>Our businesses employ local people and work toward paying their own way. See their progress on <a href="/businesses">Our businesses</a>.</p></div></div>
+    <div class="card"><div class="card__body"><h3>Buy from or invest in a Solomon Rise &amp; Care business</h3><p>Our businesses employ local people and work toward paying their own way. See their progress on <a href="/businesses">Our businesses</a>.</p></div></div>
     <div class="card"><div class="card__body"><h3>Share expertise</h3><p>Mentor a manager, train a crew, or help plan a new pilot such as our farming or café businesses.</p></div></div>
     <div class="card"><div class="card__body"><h3>Give in kind</h3><p>Tools, building materials, water tanks, school supplies or equipment for a new business.</p></div></div>
     <div class="card"><div class="card__body"><h3>NGO partnerships</h3><p>Work with us in the Solomon Islands. We're exploring a pilot with World Vision; see <a href="/about#partners">our current partners</a>.</p></div></div>
@@ -17,7 +19,7 @@
   <section class="wrap" style="padding:0 24px 56px">
     <div class="cta-band">
       <div><h2>Let's talk</h2><p>The form opens with "business or NGO" already selected.</p></div>
-      <a class="btn btn--sun" href="/contact?type=business">Partner with SRCA</a>
+      <a class="btn btn--sun" href="/contact?type=business">Partner with Solomon Rise &amp; Care</a>
     </div>
   </section>
 </main>

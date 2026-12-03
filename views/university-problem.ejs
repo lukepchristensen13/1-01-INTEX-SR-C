@@ -3,7 +3,7 @@
 <% const money = (n) => '$' + Number(n).toLocaleString('en-US'); const fmt = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; %>
 <main id="main">
   <section class="page-hero"><div class="wrap">
-    <p class="crumbs"><a href="/university">University project board</a> / <%= problem.pillar %></p>
+    <%- include("partials/back-link", { href: "/university", label: "Back to University Projects" }) %>
     <h1><%= problem.title %></h1>
     <p><%= problem.summary %></p>
   </div></section>
@@ -25,7 +25,7 @@
     <div>
       <h2>Apply as a team</h2>
       <% if (sent) { %>
-        <div class="alert alert--ok" role="status"><strong>Application received.</strong> SRCA reviewers will score it and email your team lead with a decision.</div>
+        <div class="alert alert--ok" role="status"><strong>Application received.</strong> Solomon Rise &amp; Care reviewers will score it and email your team lead with a decision.</div>
       <% } else if (problem.status !== 'open') { %>
         <p>A team has already been selected for this problem. <a href="/university">See other open problems</a>.</p>
       <% } else { %>
@@ -43,7 +43,7 @@
           <label class="full">Your plan: what you'd deliver, your milestones, and why your team fits
             <textarea name="proposal" rows="7" required minlength="80" maxlength="6000"><%= values.proposal || '' %></textarea></label>
           <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-          <label class="check full"><input type="checkbox" name="consent_to_contact" value="1" required <%= values.consent_to_contact ? 'checked' : '' %>><span>I agree to be contacted by SRCA about this application (<a href="/privacy">privacy policy</a>)</span></label>
+          <label class="check full"><input type="checkbox" name="consent_to_contact" value="1" required <%= values.consent_to_contact ? 'checked' : '' %>><span>I agree to be contacted by Solomon Rise &amp; Care about this application (<a href="/privacy">privacy policy</a>)</span></label>
           <div class="full"><button class="btn btn--green" type="submit">Send application</button></div>
         </form>
       <% } %>
