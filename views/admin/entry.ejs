@@ -9,7 +9,7 @@
 <section class="admin-panel detail-panel review-checks" aria-labelledby="checks-h">
   <div class="panel-heading"><div><h2 id="checks-h">Reviewer Checks</h2><p class="panel-caption">Automatic checks to help you review. They can be wrong: you decide.</p></div></div>
   <ul class="check-list">
-    <% checks.forEach(c => { %><li class="check-item check-item--<%= c.level %>"><span class="check-tag"><%= c.level === 'warn' ? 'Check' : 'Note' %></span><span><%= c.text %><% if (c.link) { %> <a href="<%= c.link %>">Open it</a><% } %></span></li><% }) %>
+    <% checks.forEach(c => { %><li class="check-item check-item--<%= c.level %>"><span class="check-tag"><%= c.level === 'warn' ? 'Check' : 'Note' %></span><span><%= c.text %><% if (c.link) { %> <a href="<%= c.link %>">Open It</a><% } %></span></li><% }) %>
   </ul>
 </section>
 <% } %>
@@ -40,8 +40,8 @@
         <span class="badge badge--late">AI saw a person · Private</span>
         <p class="small" style="margin:6px 0">The officer said no one is in this photo. Look at it: can anyone be recognised?</p>
         <% if (canEdit) { %><form method="post" action="/admin/photos/<%= p.photo_id %>/privacy" class="btn-row" style="gap:6px">
-          <button class="btn btn--outline btn--compact" name="decision" value="allow" type="submit">No one can be recognised: allow</button>
-          <button class="btn btn--outline btn--compact btn--danger" name="decision" value="private" type="submit">Keep private</button>
+              <button class="btn btn--outline btn--compact" name="decision" value="allow" type="submit">No One Can Be Recognised: Allow</button>
+          <button class="btn btn--outline btn--compact btn--danger" name="decision" value="private" type="submit">Keep Private</button>
         </form><% } %>
       <% } else { %>
         <span class="badge <%= p.is_public ? 'badge--approved' : 'badge--inactive' %>"><%= p.is_public ? 'Approved for Public Use' : (p.ai_person_flag ? 'Private · Reviewer kept it private' : 'Private · No Consent') %></span>
@@ -80,7 +80,7 @@
                 <label class="field-label">Transcript<textarea name="transcript" rows="4" maxlength="5000"><%= a.transcript || '' %></textarea></label>
                 <div class="btn-row"><button class="btn btn--green btn--compact" type="submit">Save Transcript</button></div>
               </form>
-              <% if (transcripts.enabled) { %><form method="post" action="/admin/audio/<%= a.audio_id %>/transcribe" style="padding:8px 0 0"><button class="btn btn--outline btn--compact" type="submit">Ask the AI to transcribe it again</button></form><% } %>
+              <% if (transcripts.enabled) { %><form method="post" action="/admin/audio/<%= a.audio_id %>/transcribe" style="padding:8px 0 0"><button class="btn btn--outline btn--compact" type="submit">Ask the AI to Transcribe It Again</button></form><% } %>
             </details>
           <% } %>
         </td></tr>
@@ -106,7 +106,7 @@
 <% if (canEdit) { %>
 <section class="admin-panel form-panel">
   <div class="panel-heading"><div><p class="eyebrow">Corrections</p><h2>Correct the Numbers or Note</h2><p class="panel-caption">Saving makes a new version. If the field officer is fixing this report on their phone at the same time, their phone shows both versions and lets them choose.</p></div></div>
-  <details style="padding:0 18px 18px"><summary>Open the correction form</summary>
+  <details style="padding:0 18px 18px"><summary>Open the Correction Form</summary>
   <form method="post" action="/admin/entries/<%= entry.entry_id %>/edit" class="form admin-form" style="padding:14px 0 0">
     <label class="field-label">Date<input type="date" name="entry_date" value="<%= new Date(entry.entry_date).toISOString().slice(0, 10) %>"></label>
     <label class="field-label">People Served<input type="number" min="0" name="people_served" value="<%= entry.people_served == null ? '' : entry.people_served %>"></label>

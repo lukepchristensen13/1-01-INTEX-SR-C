@@ -290,7 +290,7 @@ router.get('/inquiries', wrap(async (req, res) => {
     withTriage ? triage.accuracy(db) : null,
   ]);
 
-  const requestedId = parseInt(req.query.selected, 10) || (inquiries[0] && inquiries[0].inquiry_id);
+  const requestedId = parseInt(req.query.selected, 10) || null;
   const selectedInquiry = inquiries.find((row) => String(row.inquiry_id) === String(requestedId)) || null;
   let selectedNotes = [];
   let selectedPillars = [];

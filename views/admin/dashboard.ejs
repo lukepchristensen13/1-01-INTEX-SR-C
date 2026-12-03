@@ -8,9 +8,9 @@
 <% } %>
 
 <section class="stats" aria-label="Current workload">
-  <a class="stat stat--blue" href="/admin/entries?status=pending"><span class="stat-icon" aria-hidden="true">FE</span><span class="stat-label">Pending Field Entries</span><strong class="num"><%= pending %></strong><span class="stat-foot">Awaiting review <span aria-hidden="true">→</span></span></a>
-  <a class="stat stat--green" href="/admin/inquiries"><span class="stat-icon" aria-hidden="true">IN</span><span class="stat-label">Open Inquiries</span><strong class="num"><%= openInq %></strong><span class="stat-foot">All active inquiries <span aria-hidden="true">→</span></span></a>
-  <a class="stat stat--gold" href="/admin/inquiries?status=new"><span class="stat-icon" aria-hidden="true">!</span><span class="stat-label">New Inquiries Older Than 7 Days</span><strong class="num"><%= overdue %></strong><span class="stat-foot">No reply in over 7 calendar days <span aria-hidden="true">→</span></span></a>
+  <a class="stat stat--blue" href="/admin/entries?status=pending"><span class="stat-icon" aria-hidden="true">FE</span><span class="stat-copy"><span class="stat-label">Pending Field Entries</span><strong class="num"><%= pending %></strong></span><span class="stat-foot">Awaiting review <span aria-hidden="true">→</span></span></a>
+  <a class="stat stat--green" href="/admin/inquiries"><span class="stat-icon" aria-hidden="true">IN</span><span class="stat-copy"><span class="stat-label">Open Inquiries</span><strong class="num"><%= openInq %></strong></span><span class="stat-foot">All Active Inquiries <span aria-hidden="true">→</span></span></a>
+  <a class="stat stat--gold" href="/admin/inquiries?status=new"><span class="stat-icon" aria-hidden="true">!</span><span class="stat-copy"><span class="stat-label">New Inquiries Older Than 7 Days</span><strong class="num"><%= overdue %></strong></span><span class="stat-foot">No Reply in Over 7 Calendar Days <span aria-hidden="true">→</span></span></a>
 </section>
 
 <section class="admin-panel admin-impact-panel">

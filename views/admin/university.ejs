@@ -28,9 +28,9 @@
 <% function fields(p) { p = p || {}; %>
   <label class="field-label">Title<input name="title" required maxlength="160" value="<%= p.title || '' %>"></label>
   <label class="field-label">Pillar<select name="pillar_id"><% pillars.forEach(pl => { %><option value="<%= pl.pillar_id %>" <%= p.pillar_id === pl.pillar_id ? 'selected' : '' %>><%= pl.name %></option><% }) %></select></label>
-  <label class="field-label" style="grid-column:1/-1">Summary (one sentence)<input name="summary" required maxlength="300" value="<%= p.summary || '' %>"></label>
-  <label class="field-label" style="grid-column:1/-1">Details and deliverables<textarea name="details" rows="5" required><%= p.details || '' %></textarea></label>
-  <label class="field-label">Helpful skills<input name="skills" maxlength="200" value="<%= p.skills || '' %>"></label>
+  <label class="field-label" style="grid-column:1/-1">Summary (One Sentence)<input name="summary" required maxlength="300" value="<%= p.summary || '' %>"></label>
+  <label class="field-label" style="grid-column:1/-1">Details and Deliverables<textarea name="details" rows="5" required><%= p.details || '' %></textarea></label>
+  <label class="field-label">Helpful Skills<input name="skills" maxlength="200" value="<%= p.skills || '' %>"></label>
   <label class="field-label">Funding (USD)<input name="funding_usd" type="number" min="0" step="50" required value="<%= p.funding_usd ?? '' %>"></label>
   <label class="field-label">Apply by<input name="apply_by" type="date" value="<%= iso(p.apply_by) %>"></label>
   <label class="field-label">Status<select name="status"><% ['open', 'filled', 'closed'].forEach(s => { %><option <%= p.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></label>
@@ -60,7 +60,7 @@
 <div class="panel-heading"><div><p class="eyebrow">Board Management</p><h2>Post a New Problem</h2><p class="panel-caption">Publish an opportunity for university teams to review.</p></div></div>
 <form method="post" action="/admin/university/problems" class="form admin-form" style="max-width:820px">
   <% fields({ status: 'open' }) %>
-  <div><button class="btn btn--green" type="submit">Post to the board</button></div>
+  <div><button class="btn btn--green" type="submit">Post to the Board</button></div>
 </form>
 </section>
 <% } %>

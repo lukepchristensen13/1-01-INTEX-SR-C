@@ -14,7 +14,7 @@
     <h2>Application Details</h2>
     <p><strong>Team lead:</strong> <%= app.lead_name %> · <a href="mailto:<%= app.lead_email %>"><%= app.lead_email %></a><br>
        <strong>Team size:</strong> <%= app.team_size %><% if (app.faculty_advisor) { %> · <strong>Advisor:</strong> <%= app.faculty_advisor %><% } %></p>
-    <h3 style="font-size:1rem">Their plan</h3>
+    <h3 style="font-size:1rem">Their Plan</h3>
     <p style="white-space:pre-line"><%= app.proposal %></p>
   </div></section>
 
@@ -24,7 +24,7 @@
     <ul class="list-plain"><% reviews.forEach(r => { %><li><%= r.reviewer %>: <%= r.total %> / <%= max %></li><% }) %></ul>
     <% if (canEdit && app.status === 'submitted') { %>
       <form method="post" action="/admin/university/applications/<%= app.application_id %>/decide" class="btn-row" style="margin-top:12px">
-        <button class="btn btn--green" name="decision" value="approved" type="submit">Approve team</button>
+        <button class="btn btn--green" name="decision" value="approved" type="submit">Approve Team</button>
         <button class="btn btn--outline" name="decision" value="declined" type="submit">Decline</button>
       </form>
     <% } else { %>
@@ -50,7 +50,7 @@
     <% }) %>
     </tbody>
   </table></div>
-  <p style="margin-top:14px"><button class="btn btn--green" type="submit">Save my scores</button></p>
+  <p style="margin-top:14px"><button class="btn btn--green" type="submit">Save My Scores</button></p>
 </form>
 </section>
 <% } %>
@@ -60,7 +60,7 @@
 <div class="panel-heading"><div><h2>Milestones &amp; Funding</h2><p class="panel-caption">Track reports and funding releases for this team.</p></div></div>
 <% if (teamLink) { %><p>Team's private progress link (email this to <%= app.lead_email %>): <code><%= teamLink %></code></p><% } %>
 <div class="table-wrap"><table>
-  <thead><tr><th scope="col">#</th><th scope="col">Milestone</th><th scope="col">Due</th><th scope="col">Amount</th><th scope="col">Progress report</th><th scope="col">Status</th></tr></thead>
+  <thead><tr><th scope="col">#</th><th scope="col">Milestone</th><th scope="col">Due</th><th scope="col">Amount</th><th scope="col">Progress Report</th><th scope="col">Status</th></tr></thead>
   <tbody>
   <% if (!milestones.length) { %><tr><td colspan="6"><div class="empty-state"><strong>No Milestones Yet</strong><span>Add milestones for this team below.</span></div></td></tr><% } %>
   <% milestones.forEach(m => { %>
@@ -69,7 +69,7 @@
       <td style="white-space:pre-line;max-width:320px"><%= m.report_text || '—' %></td>
       <td><%= msLabel[m.status] %>
         <% if (isAdmin && m.status === 'report_submitted') { %>
-          <form method="post" action="/admin/university/milestones/<%= m.milestone_id %>/release" style="margin-top:8px"><button class="btn btn--green" type="submit">Release funding</button></form>
+          <form method="post" action="/admin/university/milestones/<%= m.milestone_id %>/release" style="margin-top:8px"><button class="btn btn--green" type="submit">Release Funding</button></form>
         <% } %></td>
     </tr>
   <% }) %>
@@ -78,9 +78,9 @@
 <% if (canEdit) { %>
 <form method="post" action="/admin/university/applications/<%= app.application_id %>/milestones" class="form admin-form" style="max-width:820px">
   <label class="field-label" style="grid-column:1/-1">Milestone<input name="title" required maxlength="120"></label>
-  <label class="field-label">Due date<input name="due_date" type="date" required></label>
-  <label class="field-label">Amount released (USD)<input name="amount_usd" type="number" min="0" step="50" required></label>
-  <div><button class="btn btn--green" type="submit">Add milestone</button></div>
+  <label class="field-label">Due Date<input name="due_date" type="date" required></label>
+  <label class="field-label">Amount Released (USD)<input name="amount_usd" type="number" min="0" step="50" required></label>
+  <div><button class="btn btn--green" type="submit">Add Milestone</button></div>
 </form>
 <% } %>
 </section>

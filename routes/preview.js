@@ -92,7 +92,7 @@ router.get('/admin/inquiries', async (req, res) => {
     const term = String(q.q).toLowerCase();
     inquiries = inquiries.filter((row) => [row.full_name, row.email, row.organization].some((value) => String(value || '').toLowerCase().includes(term)));
   }
-  const requestedId = parseInt(q.selected, 10) || (inquiries[0] && inquiries[0].inquiry_id);
+  const requestedId = parseInt(q.selected, 10) || null;
   const selectedRow = inquiries.find((row) => row.inquiry_id === requestedId) || null;
   let selectedInquiry = null;
   let selectedNotes = [];
