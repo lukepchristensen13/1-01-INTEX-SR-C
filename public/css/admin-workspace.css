@@ -334,15 +334,11 @@
 
 .global-search[hidden] { display:none!important; }
 
-<<<<<<< HEAD
 /* Accessibility (WCAG 2.2 AA): visible keyboard focus in the search box, 24 px tap height */
 .global-search:focus-within { outline: 3px solid rgba(244,197,66,.9); outline-offset: 2px; }
 .global-search input { min-height: 24px; }
-=======
-/* Keep the navigation anchored and let its own contents scroll when needed. */
-.admin-shell { display:block; min-height:100vh; }
-.admin-sidebar { position:fixed; inset:0 auto 0 0; z-index:8; width:232px; height:100vh; height:100dvh; overflow-y:auto; overscroll-behavior:contain; }
-.admin-workspace { margin-left:232px; }
+/* Keep the sidebar anchored without changing the dashboard grid. */
+.admin-sidebar { z-index:8; overflow-y:auto; overscroll-behavior:contain; }
 .admin-nav-section { display:grid; gap:3px; }
 .admin-nav-section > summary { list-style:none; }
 .admin-nav-section > summary::-webkit-details-marker { display:none; }
@@ -359,14 +355,9 @@
 .admin-mobile-menu { display:none; align-items:center; justify-content:center; width:38px; height:38px; flex:0 0 38px; padding:0; border:1px solid var(--admin-line); border-radius:4px; color:var(--admin-blue); background:#fff; cursor:pointer; }
 .admin-sidebar-backdrop { position:fixed; z-index:19; inset:0; border:0; background:rgba(8,35,54,.42); }
 .admin-sidebar-backdrop[hidden] { display:none!important; }
-@media (max-width:1180px) {
- .admin-sidebar { width:210px; }
- .admin-workspace { margin-left:210px; }
-}
 @media (max-width:930px) {
  .admin-sidebar { position:fixed; inset:0 auto 0 0; z-index:20; width:min(300px,86vw); height:100vh; height:100dvh; padding:21px 14px 16px; overflow-y:auto; border-right:1px solid var(--admin-line); border-bottom:0; transform:translateX(-105%); transition:transform .2s ease; }
  .admin-sidebar.is-open { transform:translateX(0); box-shadow:0 12px 38px rgba(7,31,46,.2); }
- .admin-workspace { margin-left:0; }
  .sidebar-top { display:block; margin-bottom:19px; }
  .admin-brand { min-height:53px; margin:0 0 13px; padding:0 8px; }
  .admin-brand img { width:186px; height:48px; }
@@ -391,4 +382,3 @@
 @media (prefers-reduced-motion:reduce) {
  .admin-sidebar { transition:none; }
 }
->>>>>>> 18456a1 (Make admin sidebar navigation collapsible)
