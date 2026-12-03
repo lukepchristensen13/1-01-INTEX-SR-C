@@ -494,3 +494,6 @@
 @media (prefers-reduced-motion:reduce) {
   .admin-body a,.admin-body button,.stats .stat { transition:none; }
 }
+/* Admin-only delete buttons */
+.delete-form { margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.delete-form .small { color:var(--admin-muted, #5b6b76); }

@@ -127,4 +127,10 @@
   </form>
 </section>
 <% } %>
+<% if (isAdmin) { %>
+<section class="admin-panel form-panel">
+  <div class="panel-heading"><div><p class="eyebrow">Admins Only</p><h2>Delete This Entry</h2><p class="panel-caption">For duplicates and test entries. Deletes the entry with its photos, voice notes and consent records, and can't be undone. To keep a record but leave it off the website, reject it instead.</p></div></div>
+  <form method="post" action="/admin/entries/<%= entry.entry_id %>/delete" class="delete-form" onsubmit="return confirm('Delete this field entry, its photos, voice notes and consent records? This cannot be undone.')"><button class="btn btn--outline btn--danger btn--small" type="submit">Delete Entry</button></form>
+</section>
+<% } %>
 <%- include('_bottom') %>

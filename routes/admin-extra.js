@@ -112,6 +112,32 @@ router.post('/university/problems/:id', EDIT, wrap(async (req, res) => {
   res.redirect('/admin/university');
 }));
 
+// Delete a problem (admins), only if no team has applied to it
+router.post('/university/problems/:id/delete', ADMIN, wrap(async (req, res) => {
+  try {
+    const n = await db('university_problems').where('problem_id', parseInt(req.params.id, 10) || 0).del();
+    flash(req, n ? 'Problem deleted.' : 'That problem was already deleted.');
+  } catch (err) {
+    if (err.code !== '23503') throw err;
+    flash(req, 'Teams have applied to this problem, so it can\'t be deleted. Close it instead (Edit → Status).');
+  }
+  res.redirect('/admin/university');
+}));
+
+// Delete a team application (admins). Its scores and milestones go with it, so it is refused
+// once any funding has been released: that money must stay on record.
+router.post('/university/applications/:id/delete', ADMIN, wrap(async (req, res) => {
+  const id = parseInt(req.params.id, 10) || 0;
+  const paid = await db('milestones').where('application_id', id).whereNotNull('released_at').first();
+  if (paid) {
+    flash(req, 'Funding has been released to this team, so the application must stay on record. Decline it instead.');
+    return res.redirect(`/admin/university/applications/${id}`);
+  }
+  await db('team_applications').where('application_id', id).del();
+  flash(req, 'Application deleted, with its scores and milestones.');
+  res.redirect('/admin/university');
+}));
+
 router.get('/university/applications/:id', wrap(async (req, res, next) => {
   const id = parseInt(req.params.id, 10) || 0;
   if (isPreview()) {

@@ -63,7 +63,14 @@ Field voice notes and spoken consent get an AI transcript written **on this serv
 ### Restore test record (fill in before launch)
 | Date | Restored to time | Who | Tables OK (`db:check`) | Data matched live site | Restored instance deleted |
 |---|---|---|---|---|---|
-| | | | | | |
+| Dec 3, 2026 | Automated snapshot `rds:srca-db-2026-12-03-07-45` (Dec 3, 12:45 am MT) | Tate Van Komen | ✅ All 31 tables present; `schema_migrations` 8/8 | ✅ 21 tables identical; 10 differ only by activity after the backup (see notes) | ✅ `srca-restore-test` deleted Dec 3, 4:23 pm MT |
+
+**Notes on the Dec 3, 2026 test**
+- Restored with *Snapshots → Restore snapshot* as `srca-restore-test` (db.t3.micro, Single-AZ, same VPC, subnet group `srca-public-subnets`, security group `srca-db-sg`, public access on for the pgAdmin check). Started 3:54 pm MT, available about 15 minutes later.
+- Checked in pgAdmin by counting rows in every `public` table on both the restored copy and live `srca-db`.
+- Identical (21): application_scores, board_members, consents, contact_people, documents, entry_audio, entry_photos, field_entries (16), fund_allocations, inquiry_contacts, inquiry_notes, milestones, partners, pillars, projects (10), rubric_criteria, schema_migrations (8), team_applications, triage_reviews, university_problems, users (4).
+- Different, live vs. restored (activity after 12:45 am: test inquiries, the staff alert email test, logins): audit_log 40/26, content_versions 3/0, email_outbox 4/0, field_tokens 2/0, inquiries 3/1, inquiry_pillars 4/1, inquiry_support_types 1/0, inquiry_triage 3/1, inquiry_triage_pillars 1/0, session 5/4.
+- Result: **pass.** The backup restores to a working database holding the data as of the backup time. Screenshots of both query results are kept with the IS 404 deliverables.
 
 ## The site is down or slow
 1. `/health` fails → Beanstalk *Events* and *Logs*. A bad deploy: roll back (above).

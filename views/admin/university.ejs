@@ -48,7 +48,8 @@
         <form method="post" action="/admin/university/problems/<%= p.problem_id %>" class="form" style="margin-top:12px;min-width:520px">
           <% fields(p) %>
           <div><button class="btn btn--green" type="submit">Save</button></div>
-        </form></details><% } %></td>
+        </form>
+        <% if (isAdmin) { %><form method="post" action="/admin/university/problems/<%= p.problem_id %>/delete" class="delete-form" onsubmit="return confirm('Delete this problem? Only possible if no team has applied. This cannot be undone.')"><button class="btn btn--outline btn--danger btn--small" type="submit">Delete Problem<span class="visually-hidden"> <%= p.title %></span></button></form><% } %></details><% } %></td>
     </tr>
   <% }) %>
   </tbody>
