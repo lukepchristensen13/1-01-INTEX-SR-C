@@ -13,6 +13,7 @@ const triage = require('../lib/triage');
 const OPTIONS = require('../lib/inquiry-options');
 const versions = require('../lib/content-versions');
 const mailer = require('../lib/mailer');
+const QRCode = require('qrcode');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -50,18 +51,27 @@ async function triageTables() {
 }
 
 // ---------- MFA setup (authenticator app) ----------
+async function renderMfaSetup(req, res, user, error = null) {
+  const secret = req.session.mfaSetup || (req.session.mfaSetup = totp.newSecret());
+  const url = totp.otpauthUrl(secret, user.email);
+  // Build the QR locally so the shared MFA secret is not sent to an outside QR service.
+  const qrDataUrl = await QRCode.toDataURL(url, { errorCorrectionLevel: 'M', margin: 2, width: 240 });
+  return res.status(error ? 400 : 200).render('admin/mfa', {
+    title: 'Two-step login', enabled: false, secret, url, qrDataUrl, error,
+  });
+}
+
 router.get('/mfa', wrap(async (req, res) => {
   const user = await db('users').where('user_id', req.session.user.id).first();
   if (user.mfa_enabled) return res.render('admin/mfa', { title: 'Two-step login', enabled: true, secret: null, url: null, error: null });
-  req.session.mfaSetup = req.session.mfaSetup || totp.newSecret();
-  res.render('admin/mfa', { title: 'Two-step login', enabled: false, secret: req.session.mfaSetup, url: totp.otpauthUrl(req.session.mfaSetup, user.email), error: null });
+  return renderMfaSetup(req, res, user);
 }));
 
 router.post('/mfa', wrap(async (req, res) => {
   const user = await db('users').where('user_id', req.session.user.id).first();
   const secret = req.session.mfaSetup;
   if (!secret || !totp.verify(secret, req.body.code)) {
-    return res.status(400).render('admin/mfa', { title: 'Two-step login', enabled: false, secret, url: secret ? totp.otpauthUrl(secret, user.email) : null, error: "That code didn't match. Type the newest code from the app." });
+    return renderMfaSetup(req, res, user, "That code didn't match. Type the newest code from the app.");
   }
   await db('users').where('user_id', user.user_id).update({ mfa_secret: secret, mfa_enabled: true });
   delete req.session.mfaSetup;

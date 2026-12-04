@@ -204,6 +204,8 @@
 .setup-key { display:grid; gap:5px; margin-top:10px; }
 .setup-key span { color:#5b6b76; font:700 9px Newsreader,Georgia,serif; }
 .setup-key code { display:block; overflow-wrap:anywhere; padding:9px 10px; border:1px solid var(--admin-line); border-radius:3px; color:var(--admin-ink); background:#f8faf9; font-size:12px; }
+.mfa-qr { display:inline-grid; place-items:center; max-width:100%; padding:9px; border:1px solid var(--admin-line); border-radius:4px; background:#fff; }
+.mfa-qr img { display:block; width:220px; max-width:100%; height:auto; image-rendering:pixelated; }
 .mfa-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:9px; }
 .mfa-form .field-label { flex:0 1 220px; }
 .mfa-form input { letter-spacing:.18em; }
