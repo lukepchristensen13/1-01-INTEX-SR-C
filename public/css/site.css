@@ -12,7 +12,7 @@
   --line: #E3E6DE;
   --ground: #F7F8F4;
   --radius: 12px;
-  --max: 1240px;
+  --max: clamp(1240px, 92vw, 1920px);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
