@@ -106,6 +106,9 @@ function decodePhoto(dataUrl) {
 }
 
 // ---------- Public map data ----------
+// The map reads only this public, village-level endpoint. Keeping exact household
+// coordinates and unreviewed reports out of it protects families and keeps
+// public claims tied to entries that staff have approved.
 // One pin per project that has an approved entry
 router.get('/map/points', wrap(async (req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
@@ -181,6 +184,9 @@ router.get('/field/overdue', requireLogin, wrap(async (req, res) => {
 }));
 
 // ---------- Receive one entry from the phone ----------
+// Reports have a stable phone-generated id so retries after a signal drop are
+// safe. The entry can arrive before its larger media, allowing essential results
+// to reach the office promptly and each photo or recording to resume separately.
 // Safe to send twice: the phone's client_uuid makes it idempotent, so a
 // retry after a dropped connection never creates a duplicate.
 router.post('/field/entries', requireLogin, wrap(async (req, res) => {
@@ -251,7 +257,9 @@ const noPeople = b.photos_without_people === true;
       })));
     }
 
-    // A photo is public only if everyone recorded for the entry said yes
+  // A photo is public only if everyone recorded for the entry said yes. This
+  // server-side rule makes consent the gate even when uploads finish later or
+  // a field phone retries after losing connectivity.
     const everyoneAgreed = consents.length ? consents.every((c) => c.consent_given) : noPeople;
     for (const dataUrl of photos) {
       const photo = decodePhoto(dataUrl);

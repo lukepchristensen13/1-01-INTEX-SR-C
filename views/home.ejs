@@ -1,6 +1,7 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
 <main id="main">
+  <%# Lead with SRCA's mission and direct paths to results and engagement, so a new visitor can quickly assess the work and take a next step. %>
   <section class="hero">
     <div class="wrap">
       <div class="hero__inner">
@@ -29,6 +30,7 @@
     </div>
   </section>
 
+  <%# Reuse the shared results component so public impact uses the same approved-entry totals shown to staff. %>
   <section class="wrap" aria-label="Results">
     <%- include('partials/results', { results }) %>
   </section>
@@ -46,6 +48,7 @@
     </div>
   </section>
 
+  <%# Show locations only at village level, and link to detailed accountability pages for donors who want supporting information. %>
   <section class="wrap" style="display:flex;flex-wrap:wrap;gap:24px;padding-bottom:56px">
     <div style="flex:1 1 520px;min-width:0">
       <h2>Impact map</h2>

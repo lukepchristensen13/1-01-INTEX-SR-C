@@ -284,6 +284,8 @@
     : KINDS[k].qs.map((q) => ({ key: q[0], pic: q[1], text: lang === 'pjn' ? q[3] : q[2], step: 1 })));
 
   // ---------- storage on the phone (IndexedDB: outbox + draft) ----------
+  // Keep drafts and unsent reports on the device so a visit can be completed
+  // without signal; IndexedDB also handles the larger photo and audio payloads.
   // Version 2 adds the "kv" store for the unfinished draft. The "outbox" from version 1 is kept as is.
   let dbPromise;
   function idb() {
@@ -365,6 +367,8 @@
   }
 
   // ---------- data saver ----------
+  // Field staff may pay for mobile data themselves, so media can wait for Wi-Fi
+  // while the small text report is sent promptly for office review.
   const month = () => new Date().toISOString().slice(0, 7);
   function countData(bytes) {
     const d = store.get('srca.data', { month: month(), bytes: 0 });
@@ -419,6 +423,8 @@
   }
 
   // ---------- sending to the office ----------
+  // The resumable outbox bridges intermittent connectivity: a failed upload
+  // leaves the report and progress on the phone for the next sync attempt.
   // Outbox items (IndexedDB "outbox"):
   //  - op 'create': a new report. The report goes first, then each photo on its own.
   //    sentPhotos remembers which photos arrived, so a dropped signal resumes, never restarts.
@@ -909,6 +915,8 @@
     },
 
     // ----- Step 3: photo, with consent as YES / NO -----
+    // Ask about people and permission at capture time, while the officer can
+    // check with them, so photos without valid consent stay out of public use.
     photo() {
       const d = state.draft;
       if (!d || !d.project_id) return go('work');

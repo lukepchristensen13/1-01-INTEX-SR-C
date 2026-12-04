@@ -1,6 +1,8 @@
 // Impact Map: Google Maps centered on the Solomon Islands.
 // Pins come from /api/map/points (approved field entries only, village level).
 // Needs GOOGLE_MAPS_API_KEY in .env. Without a key it shows a simple list instead.
+// The public map makes work easier to discover; the approved, generalized data
+// and text fallback keep it useful when Maps is unavailable or hard to access.
 (function () {
   var el = document.getElementById('impact-map');
   if (!el) return;

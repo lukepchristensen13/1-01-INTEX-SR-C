@@ -1,4 +1,5 @@
 <%- include('_top') %>
+<%# Put field values, upload status, photos, recordings, and consent beside the review controls so decisions use the source record. %>
 <p class="back-link"><a href="/admin/entries">← Back to Field Entries</a></p>
 <section class="page-heading detail-page-heading">
   <div><p class="eyebrow">Field Entry · <%= entry.entry_type.replace(/_/g, ' ') %></p><h1><%= entry.project %></h1><p class="page-subtitle">Recorded by <strong><%= entry.recorder %></strong> on <%= new Date(entry.entry_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) %> · Version <%= entry.version || 1 %><%= entry.updater ? ` (last changed by ${entry.updater})` : '' %></p></div>

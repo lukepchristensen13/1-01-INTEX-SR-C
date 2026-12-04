@@ -1,4 +1,5 @@
 <%- include('_top') %>
+<%# Keep student applications, rubric scores, and funding milestones in one queue so SRCA can manage partnership decisions through completion. %>
 <% const fmt = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; // Local date parts (not toISOString), so dates don't shift a day in US time zones
    const iso = (d) => { if (!d) return ''; const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }; %>
 <section class="page-heading page-heading--actions">

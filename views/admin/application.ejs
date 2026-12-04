@@ -1,4 +1,5 @@
 <%- include('_top') %>
+<%# Keep the submitted proposal, rubric scores, decision, and funding milestones together so partnership review has a traceable record. %>
 <% const fmt = (d) => d ? new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
    const max = rubric.reduce((s, c) => s + c.max_points, 0);
    const avg = reviews.length ? Math.round(reviews.reduce((s, r) => s + Number(r.total), 0) / reviews.length) : null;

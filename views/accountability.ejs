@@ -1,5 +1,6 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
+<%# Keep financial allocations, results methodology, governance, and reports together so donors can verify both outcomes and stewardship. %>
 <%
   const money = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
   const TYPE = { annual_report: 'Annual report', donor_report: 'Donor report', governance: 'Governance', policy: 'Policy' };

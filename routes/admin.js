@@ -71,6 +71,9 @@ router.post('/mfa', wrap(async (req, res) => {
 }));
 
 // ---------- Dashboard (logged-in metric for IS 403) ----------
+// Put review backlog, active inquiries, and aging new inquiries on the first
+// staff screen so a small team can spot field reports and donor/partner requests
+// that need attention without manually checking several lists.
 router.get('/', wrap(async (req, res) => {
   const [[{ pending }], [{ openInq }], [{ overdue }], results, recentEntries] = await Promise.all([
     db('field_entries').where('review_status', 'pending').count({ pending: '*' }),
