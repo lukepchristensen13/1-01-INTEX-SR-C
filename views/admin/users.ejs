@@ -26,6 +26,7 @@
             </div>
             <button class="btn btn--green" type="submit">Save Account Changes</button>
           </form>
+          <% if (u.user_id !== user.id) { %><form method="post" action="/admin/users/<%= u.user_id %>/delete" class="delete-form" onsubmit="return confirm('Delete this account? Only possible if the person has no history. This cannot be undone.')"><button class="btn btn--outline btn--danger btn--small" type="submit">Delete Account<span class="visually-hidden"> for <%= u.full_name %></span></button><span class="small"> Only for accounts with no history; otherwise set it to Disabled.</span></form><% } %>
         </details></td>
       </tr>
     <% }) %>
